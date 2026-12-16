@@ -2,6 +2,8 @@
 
 ## Personal portraits, notebooks, JERRY and partner study
 
+- [x] Check natural website questions, link directly to Study Room shelves and account forms, and give role-appropriate routes for Teacher Studio. Keep lesson explanations separate from similarly named settings.
+
 - [x] Use each learner’s own portrait by the garden. Make it editable and keep the illustrated fallback and guest refresh behavior.
 - [x] Remove the separate Field notes gallery, duplicate photo downloads and repeated branch thumbnails. Preserve lesson references, attribution and distinct subject motion.
 - [x] Add a full-screen rich notebook with named collections, image insertion, cross-tab conflict handling, local autosave, draft recovery and search.

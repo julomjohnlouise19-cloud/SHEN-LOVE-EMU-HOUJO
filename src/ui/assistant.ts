@@ -21,6 +21,27 @@ interface OnDeviceAI {
     destroy: () => void;
   }>;
 }
+const followUps: Partial<Record<HelpTopic, string[]>> = {
+  assistant: ["Study plan", "Science videos", "Photosynthesis"],
+  welcome: ["Website tour", "How do I start a quiz?"],
+  signup: ["Can I try as a guest?", "How do I sign in?"],
+  login: ["How do I sign up?", "Can I try as a guest?"],
+  notebook: ["How do I export my notes?", "How do I insert an image?"],
+  image: ["How do I format text?", "How do I export my notes?"],
+  format: ["How do I insert an image?", "How do I export my notes?"],
+  chat: ["How do I play with a friend?", "How do I add friends?"],
+  duel: ["How do I join a room?", "How do I add friends?"],
+  photo: ["How do I edit my banner?", "Who sees my profile photo?"],
+  profile: ["How do I edit my banner?", "Where is sound?"],
+  display: ["How do I edit my banner?", "Where is sound?"],
+  plan: ["How many flowers today?", "What should I review?"],
+  review: ["How many flowers today?", "What is my level?"],
+  progress: ["My daily quests", "How do I earn badges?"],
+  guide: ["Periodic table", "Science videos", "PDF handbooks"],
+  island: ["What are the branches?", "How do I unlock Skills Lab?"],
+  teacher: ["Where are class reports?", "Lab settings"],
+};
+
 export function assistant() {
   const owner = currentUser()?.id;
   const model = (globalThis as { LanguageModel?: OnDeviceAI }).LanguageModel;
@@ -51,33 +72,30 @@ export function assistant() {
   let topic: HelpTopic | undefined;
   function pointTo(title: string, target: string) {
     const learner = currentUser();
-    const allowed = !!learner;
-    const label =
-      target === "logout" && !learner
-        ? "Close chat"
-        : target === "about" || target === "tour"
-          ? title
-          : allowed
-            ? ((
-                {
-                  settings: "Open preferences",
-                  profile: "Open profile",
-                  photo: "Edit profile photo",
-                  account:
-                    learner.id === "guest" ? "Account options" : "Open profile",
-                  search: "Search the lab",
-                  room: "Open chat & games",
-                  calendar: "Open learning calendar",
-                } as Record<string, string>
-              )[target] ??
-              (target === "/growth"
-                ? "My growth"
-                : target === "/suggestions"
-                  ? "Suggestion box"
-                  : title))
-            : target === "account"
-              ? "Sign in"
-              : "Explore as guest";
+    const showAuth =
+      (target === "account" || target === "signup") &&
+      (!learner || learner.id === "guest");
+    const labels: Record<string, string> = {
+      about: title,
+      tour: "Website tour",
+      signup: title,
+      logout: learner ? title : "Close chat",
+      account: showAuth ? "Sign in" : "Open profile",
+    };
+    if (learner)
+      Object.assign(labels, {
+        settings: "Open preferences",
+        profile: "Open profile",
+        photo: "Edit profile photo",
+        search: "Search the lab",
+        room: "Open chat & games",
+        calendar: "Open learning calendar",
+        "/growth": "My growth",
+        "/suggestions": "Suggestion box",
+        "/notebook": "My notebook",
+        "/": "My lab",
+      });
+    const label = labels[target] ?? (learner ? title : "Explore as guest");
     return button(
       h("span", null, label, icon("arrow", 16)),
       async () => {
@@ -91,14 +109,14 @@ export function assistant() {
             );
           return;
         }
+        if (showAuth) {
+          close();
+          authModal(target === "signup");
+          return;
+        }
         if (!learner) {
           if (target === "logout") {
             close();
-            return;
-          }
-          if (target === "account") {
-            close();
-            authModal();
             return;
           }
           await guestSession();
@@ -157,6 +175,10 @@ export function assistant() {
     pending = true;
     submit.disabled = true;
     question.focus();
+    if (welcome.isConnected) {
+      dialog.querySelector(".modal-identity")?.prepend(mascot);
+      welcome.remove();
+    }
     log.append(h("p", { class: "bubble mine" }, text));
     const reply = h(
       "article",
@@ -183,32 +205,15 @@ export function assistant() {
           h("p", null, answer.body),
           pointTo(answer.title, answer.target),
         );
-        const next =
-          requested === "notebook" ||
-          requested === "format" ||
-          requested === "image"
-            ? ["How do I export my notes?", "How do I insert an image?"]
-            : requested === "chat" || requested === "duel"
-              ? ["How do I play with a friend?", "How do I add friends?"]
-              : requested === "photo" ||
-                  requested === "display" ||
-                  requested === "profile"
-                ? ["How do I edit my banner?", "Where is sound?"]
-                : requested === "plan" || requested === "review"
-                  ? ["How many flowers today?", "What is my level?"]
-                  : ["How do I start a quiz?", "Show my progress"];
+        const next = followUps[requested] ?? [
+          "How do I start a quiz?",
+          "Show my progress",
+        ];
         prompts.replaceChildren(...next.map(suggest));
         void activitySound("hint");
         return;
       }
       const result = findAnswer(text, last);
-      if (
-        /^(hi|hello|hey|help|who are you)[ !?.]*(jerry)?[ !?.]*$/i.test(text)
-      ) {
-        reply.textContent =
-          "Hi, I’m JERRY! Ask me about a lesson, or try “What force accelerates a 2 kg cart at 3 m/s²?”";
-        return;
-      }
       if (!result) {
         reply.replaceChildren(
           h(
@@ -293,6 +298,12 @@ export function assistant() {
       pending = false;
       submit.disabled = false;
       log.scrollTop = log.scrollHeight;
+      // On a short phone keep the first step of a long answer visible.
+      if (reply.offsetHeight > log.clientHeight - 32)
+        log.scrollTop +=
+          reply.getBoundingClientRect().top -
+          log.getBoundingClientRect().top -
+          8;
     }
   };
   const suggest = (s: string) =>
@@ -313,15 +324,15 @@ export function assistant() {
     suggest("Website tour"),
     suggest("Photosynthesis"),
   );
-  log.append(
-    h(
-      "div",
-      { class: "jerry-welcome" },
-      jerry(),
-      h("h3", null, "Hi, I’m JERRY!"),
-      mode,
-    ),
+  const mascot = jerry();
+  const welcome = h(
+    "div",
+    { class: "jerry-welcome" },
+    mascot,
+    h("h3", null, "Hi, I’m JERRY!"),
+    mode,
   );
+  log.append(welcome);
   const device = h("p", { class: "ai-mode" }, "Lab help · 27 science guides");
   if (model)
     void model

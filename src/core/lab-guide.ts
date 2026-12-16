@@ -1,7 +1,8 @@
-import { deckById, decks } from "../data/catalog";
+import { branches, deckById, decks } from "../data/catalog";
 import { activeLearningStreak, learningGrowth } from "./growth";
 import { LEARNING_DAY_GOAL } from "./learning-calendar";
 import { notebooks } from "./notebooks";
+import { questDefinitions } from "./rules";
 import type { AppState, User } from "./types";
 
 type Article = {
@@ -12,6 +13,12 @@ type Article = {
 // All destinations come from this catalog. A generated response never controls
 // navigation, interprets student data as commands or changes a learning record.
 const entries = {
+  assistant: [
+    "Meet JERRY",
+    "jerry assistant chatbot axolotl",
+    "Hi, I’m JERRY, your science axolotl! I can show you around the lab, suggest what to practise, explain lessons and work through calculations. Ask “Where are the videos?” or “What force accelerates a 2 kg cart at 3 m/s²?”",
+    "tour",
+  ],
   creators: [
     "About us",
     "creator developer author researchers made built developed created team behind students school project",
@@ -27,7 +34,7 @@ const entries = {
   count: [
     "Quiz library",
     "questions number many count lessons decks total subjects branch categories",
-    "There are 27 science decks across five branches, with 972 reviewed cards in the original question bank. A full discovery uses eight cards. The welcome page also has three-question previews that do not affect scores.",
+    `There are ${decks.length} science decks and 972 cards in the original bank. The five branches are ${branches.map((b) => b.name).join(", ")}. Each full quiz has eight cards. Welcome previews have three and do not affect scores.`,
     "/island",
   ],
   welcome: [
@@ -59,6 +66,12 @@ const entries = {
     "streak flowers bloom garden watering daily goal answers today how many reset midnight",
     "",
     "/",
+  ],
+  quests: [
+    "Daily quests",
+    "quest quests tasks challenge daily mission",
+    "Answer eight questions and get five right to finish both daily quests. Collect each reward on the quests page. Try the shared eight-card challenge below the quests for extra practice merits.",
+    "/quests",
   ],
   diary: [
     "Learning calendar",
@@ -120,6 +133,42 @@ const entries = {
     "Open Study Room and choose a study guide, handbook, video, illustration or the periodic table. Use Focus & practise for a study session. Each guide includes an example, key terms and a question to check yourself.",
     "/sources",
   ],
+  videos: [
+    "Science videos",
+    "video videos watch youtube playback",
+    "In Study Room, choose Science videos. Search for a topic or filter by branch and select Watch here. The videos stream from YouTube, so you need an internet connection.",
+    "/sources?view=videos",
+  ],
+  periodic: [
+    "Periodic table",
+    "periodic table chemical elements",
+    "In Study Room, choose Periodic table. Search by name, symbol or atomic number. Try typing 6 and opening Carbon to see its protons and other properties.",
+    "/sources?view=periodic",
+  ],
+  documents: [
+    "PDF documents",
+    "pdf documents handbooks books textbook print download",
+    "Open PDF documents in Study Room and choose a branch. Read a chapter in the lab or choose Download PDF to keep the complete handbook for offline reading or printing.",
+    "/sources?view=documents",
+  ],
+  illustrations: [
+    "Illustrations",
+    "diagrams labels illustration illustrations interactive models",
+    "In Study Room, choose Illustrations and open Explore illustration on a model. Select a label to see what each part does. The circuit model lets you try opening and closing a switch.",
+    "/sources?view=illustrations",
+  ],
+  offline: [
+    "Offline study",
+    "offline internet connection wifi cached",
+    "Visit the lab online first and let it finish loading. On the same browser, cached quizzes, study notes, handbooks and your notebook can work offline. Sign-in, classroom updates, streaming videos and chat between devices need a connection.",
+    "/sources?view=documents",
+  ],
+  refresh: [
+    "Website updates",
+    "refresh reload updated cache outdated",
+    "Check that your notebook says Saved in this browser first. Connect to the internet, close older lab tabs and reopen the website. On a computer, try Ctrl Shift R or ⌘ Shift R. Clearing site data can erase your local notes.",
+    "/",
+  ],
   games: [
     "Discovery Activities",
     "discovery activities games matching word hunt flashcards planet explorer passport badges practice minigames",
@@ -171,7 +220,7 @@ const entries = {
   rewards: [
     "Daily rewards",
     "credits merits currency earn daily gift claims claim bonus rewards reminders notification bell points get",
-    "Open the gift in the header to see the daily reward calendar. Claim an available day and check the bell for updates. Class credits and practice merits are separate. Classroom rewards depend on your teacher’s settings.",
+    "Correct quiz answers, Daily spin and the gift calendar can earn rewards. Class credits depend on teacher settings and the daily limit. Check the bell for reminders and the Supply shop for what you can spend.",
     "/daily-rewards",
   ],
   photo: [
@@ -189,7 +238,7 @@ const entries = {
   profile: [
     "Scientist profile",
     "account profile personal edit grade section name settings customize bio change scientist",
-    "Open the portrait in the header. You can edit your name, grade and section, choose a banner, or use Appearance to adjust the site. Save the section you changed.",
+    "Open the portrait in the header. Under Profile details, edit your name, grade or section and choose Save my profile. This changes your displayed name. Your login stays the same. Use Appearance for colors and your introduction.",
     "profile",
   ],
   display: [
@@ -210,6 +259,24 @@ const entries = {
     "On the welcome page, choose Sign in for an existing account or Create account for a new one. For password recovery, choose Forgot your password? and follow the latest reset link. Never paste a password or verification code into chat.",
     "account",
   ],
+  signup: [
+    "Create account",
+    "signup register registration join create account",
+    "Choose Create account on the welcome page. Enter your own email and profile details. If asked to verify, use only the newest code from your inbox. Check spam before requesting another code. Keep your code and password private.",
+    "signup",
+  ],
+  password: [
+    "Change password",
+    "password change security",
+    "Open your profile, choose Account settings, then Change my password. If you forgot your password, use Forgot your password? on the sign-in screen. Never put a password or reset link in chat.",
+    "account",
+  ],
+  guest: [
+    "Guest practice",
+    "guest visitor trial account difference",
+    "Choose Explore as guest to practise without signing in. Guest practice and notebooks stay in this browser. A classroom account lets you save completed quizzes online, connect with classmates and use class credits. Export guest notes before switching profiles.",
+    "/",
+  ],
   feedback: [
     "Suggestion box",
     "suggestion box report bug feedback error problem contact broken teacher idea wrong question",
@@ -218,7 +285,7 @@ const entries = {
   ],
   logout: [
     "Log out",
-    "logout exit sign out log off switch accounts",
+    "logout exit signout logoff switch accounts",
     "Use Log out in the top bar, then choose Log out now. On a shared device, check that the welcome screen appears before you leave. Your notebook stays in this browser.",
     "logout",
   ],
@@ -282,10 +349,64 @@ const entries = {
     "Teacher Studio is available to authorized teachers. Use Scientists for student profiles, Class reports for saved quiz evidence and Stock & pricing for supplies. Students can send feedback through the Suggestion box.",
     "/teacher",
   ],
+  students: [
+    "Scientists",
+    "student profiles manage students class roster",
+    "In Teacher Studio, open Scientists to find a student, review the profile and check classroom account access or credit history.",
+    "/teacher/students",
+  ],
+  reports: [
+    "Class reports",
+    "class reports quiz results submitted answers teacher note",
+    "Teachers can filter completed quizzes in Class reports, inspect submitted answers and leave a teacher note. Students can check their own completed quizzes in Saved records.",
+    "/teacher/reports",
+  ],
+  inbox: [
+    "Suggestion inbox",
+    "inbox suggestions teacher feedback messages",
+    "Teachers can read student feedback in the Suggestion inbox. To send an idea, use the Suggestion box and describe the change you would like.",
+    "/teacher/suggestions",
+  ],
+  health: [
+    "Record care",
+    "integrity archived archive restore record care",
+    "In Teacher Studio, use Record care to check classroom records and balances. Review archived results before restoring them. Archiving preserves original scores and credits.",
+    "/teacher/health",
+  ],
+  stock: [
+    "Stock & pricing",
+    "stock pricing inventory edit prices supplies",
+    "Teachers can open Stock & pricing to update the available quantity, price and details of a supply. Students can check availability and cost in the Supply shop.",
+    "/teacher/shop",
+  ],
+  claims: [
+    "Claims desk",
+    "claims desk verify reservations cancel pickup code",
+    "At the Claims desk, a teacher checks a reservation code before marking the item collected. Cancellations return the credits and stock. Students can find their reservation details through the bell.",
+    "/teacher/claims",
+  ],
+  content: [
+    "Science cards",
+    "manage question bank edit questions teacher cards",
+    "In Teacher Studio, choose Science cards to review the class question bank and edit a card. Students can report a confusing card in the Suggestion box.",
+    "/teacher/content",
+  ],
+  rules: [
+    "Lab settings",
+    "teacher rules timezone daily limits configure rewards",
+    "Teachers can set class rewards, practice limits and the classroom timezone in Lab settings. Students can change their own appearance and sound in their profile.",
+    "/teacher/settings",
+  ],
+  activity: [
+    "Activity history",
+    "audit teacher activity history edits changes",
+    "Teachers can open Activity history to review classroom changes. For your own day-by-day practice history, use the learning calendar in My lab.",
+    "/teacher/activity",
+  ],
 } as const;
 export type HelpTopic = keyof typeof entries;
 const stop = new Set(
-  "i me my a the an is am are was that you can will do does did there it how what why when to of on for from this could would please where want like we our us with about show tell give and help should get go have in if at some use lets open as your".split(
+  "i me my a the an is am are was that you can will do does did there it how what why when to of on for from this could would please where want like we our us with about show tell give and help should get go have in if at some use lets open as your turn off up new find send".split(
     " ",
   ),
 );
@@ -299,6 +420,95 @@ const terms = (s: string) => [
       ?.filter((w) => !stop.has(w)) ?? [],
   ),
 ];
+// Prefer named controls and destinations over verbs shared by many tasks.
+// Leave general science terms like 'force' or 'element' to the lesson index.
+const destinations: [RegExp, HelpTopic][] = [
+  [/\babout us\b/, "creators"],
+  [
+    /\b(sign ?up|register|registration|create (?:an? |my )?account|verification code|verify (?:my )?email)\b/,
+    "signup",
+  ],
+  [
+    /\b(sign ?in|log ?in|forgot|reset (?:my )?password|recover (?:my )?account)\b/,
+    "login",
+  ],
+  [/\b(log ?out|log ?off|sign ?out|switch accounts?)\b/, "logout"],
+  [/\bchange (?:my )?password\b/, "password"],
+  [/\bguest\b/, "guest"],
+  [/\b(class reports?|class results|teacher notes?)\b/, "reports"],
+  [
+    /\b(scientists|class roster|manage students|student profiles)\b/,
+    "students",
+  ],
+  [/\b(record care|archived results|record integrity)\b/, "health"],
+  [/\b(suggestion inbox|feedback inbox)\b/, "inbox"],
+  [/\b(stock (?:and )?pricing|edit prices|manage stock|inventory)\b/, "stock"],
+  [/\b(claims desk|verify a reservation|cancel a reservation)\b/, "claims"],
+  [
+    /\b(science cards|edit (?:a |the )?(?:question|card)|question bank)\b/,
+    "content",
+  ],
+  [
+    /\b(lab settings|classroom settings|teacher settings|classroom timezone)\b/,
+    "rules",
+  ],
+  [/\b(activity history|audit log)\b/, "activity"],
+  [/\b(teacher studio|studio overview)\b/, "teacher"],
+  [
+    /\b(feedback|suggestion box|report (?:a |an )?(?:bug|error|problem|question))\b/,
+    "feedback",
+  ],
+  [/\b(daily challenge|quests?|missions?)\b/, "quests"],
+  [/\b(discovery passport|passport stamps)\b/, "passport"],
+  [/\bflash ?cards?\b/, "cards"],
+  [/\b(badges?|achievements?|cozy buddies)\b/, "achievements"],
+  [/\b(learning calendar|learning history|little week)\b/, "diary"],
+  [/\b(streaks?|daily goal)\b/, "goal"],
+  [/\b(focus (?:and )?practi[cs]e|timer|pomodoro)\b/, "focus"],
+  [/\b(periodic table)\b/, "periodic"],
+  [/\b(videos?|youtube)\b/, "videos"],
+  [/\b(pdfs?|handbooks?)\b/, "documents"],
+  [/\b(illustrations?|diagrams?)\b/, "illustrations"],
+  [/\b(tiny lab|interactive lab|science lab experiment|simulation)\b/, "lab"],
+  [/\b(skills lab|science skills)\b/, "skills"],
+  [/\b(science island)\b/, "island"],
+  [/\b(offline|without (?:the )?internet|no connection)\b/, "offline"],
+  [
+    /\b(refresh|outdated|site updates?|website updates?|old version)\b/,
+    "refresh",
+  ],
+  [
+    /\b(dark mode|light mode|animations?|reduced motion|color palette)\b/,
+    "display",
+  ],
+  [/\b(branches|subjects|what (?:are the )?topics)\b/, "count"],
+  [
+    /\b(format|formatting|bold|italic|underline|font|bullets?|highlight|alignment|text size)\b/,
+    "format",
+  ],
+  [/\b(export|back ?up|recover)\b.*\b(notes?|notebooks?|pages?)\b/, "backup"],
+  [
+    /\b(classmate chat|chat (?:with|room)|room code|(?:create|join|start) (?:a |my |the )?room)\b/,
+    "chat",
+  ],
+  [
+    /\b(chat (?:and )?games|definition duel|science scramble|multiplayer)\b/,
+    "duel",
+  ],
+  [/\b(science friends|friend requests?)\b/, "friends"],
+  [/\b(supply shop|shop|buy|spend|stock|pickup)\b/, "shop"],
+  [/\b(daily spin|wheel|spin)\b/, "spin"],
+  [/\b(leaderboard|rankings?)\b/, "leaderboard"],
+  [/\b(daily rewards?|gift|notifications?|bell)\b/, "rewards"],
+  [/\b(saved records|completed quizzes)\b/, "records"],
+  [/\b(search|search bar|ctrl k)\b/, "search"],
+  [/\bfind (?:a |my |the )?(?:lessons?|topics?|notes?)\b/, "search"],
+  [/\b(?:find|start|take|begin|try) (?:a |my |the )?(?:quiz|test)\b/, "island"],
+  [
+    /\b(?:what|which) (?:should|can|to) (?:i )?(?:study|learn|practi[cs]e)\b/,
+    "plan",
+  ],
+];
 const topics = (Object.keys(entries) as HelpTopic[]).map((key) => {
   const [title, aliases, body, target] = entries[key];
   return {
@@ -308,6 +518,8 @@ const topics = (Object.keys(entries) as HelpTopic[]).map((key) => {
     label: terms(title),
   };
 });
+// A real lesson term like “stars” must not be corrected to the command “start”.
+const lessonWords = new Set(decks.flatMap((deck) => terms(deck.name)));
 const frequency = new Map<string, number>();
 for (const t of topics)
   for (const w of t.words) frequency.set(w, (frequency.get(w) ?? 0) + 1);
@@ -333,7 +545,16 @@ export function helpTopic(
   prior?: HelpTopic,
 ): HelpTopic | undefined {
   const words = terms(query),
-    q = query.toLowerCase();
+    q = query
+      .toLowerCase()
+      .replace(/[-&\s]+/g, " ")
+      .trim();
+  if (
+    /^(hi|hello|hey|help|who are you|who is jerry|what can (?:you|jerry) do)[ !?.,]*(jerry)?[ !?.]*$/.test(
+      q,
+    )
+  )
+    return "assistant";
   if (
     /\b(made|created|built|developed|behind|researchers|creators?|developers?)\b/.test(
       q,
@@ -342,6 +563,13 @@ export function helpTopic(
   )
     return "creators";
   if (/\b(tour|walkthrough|navigate|features)\b/.test(q)) return "tour";
+  if (
+    /^(how (?:can|do) i (?:get )?start|where (?:can|do) i begin)[?.!]*$/.test(
+      q,
+    ) &&
+    !prior
+  )
+    return "welcome";
   if (
     /^(what is (this |the )?(web ?site|site|cozy science lab|app)|tell me about (this |the )?(web ?site|site|lab|app)|what can (jerry|you) do|what is this for)/.test(
       q,
@@ -355,6 +583,50 @@ export function helpTopic(
     !/today|due|review|left/.test(q)
   )
     return "count";
+  if (/quiz me|show me an example|give me an example/.test(q)) return;
+  if (/\b(force|speed|current)\b/.test(q) && /\d/.test(q)) return;
+  // Several controls share names with lessons (light, sound, motion).
+  // Explanations belong to the tutor, while navigation requests keep their links.
+  if (
+    /\b(why|explain|what (?:is|are|does)|define|tell me about|calculate|solve|teach me)\b/.test(
+      q,
+    ) &&
+    (words.some(
+      (w) =>
+        lessonWords.has(w) &&
+        ![
+          "lab",
+          "our",
+          "data",
+          "table",
+          "system",
+          "units",
+          "systems",
+          "s",
+        ].includes(w),
+    ) ||
+      /\b(cell|physics|speed|force|newton|gravity|planets?|osmosis|mass|elements?|atom|wave|electric current|current in|current through)\b/.test(
+        q,
+      )) &&
+    !/\b(mode|effects?|settings?|reduced?|videos?|explorer|simulator|level|streak|credits?|rank|score|progress|quest|grade|class|balance|goal|xp|profile)\b/.test(
+      q,
+    )
+  )
+    return;
+  if (
+    /\b(photos?|pictures?|images?|diagrams?|illustrations?)\b/.test(q) &&
+    (/(notebook|note|page|insert|paste)/.test(q) ||
+      (prior === "notebook" && !q.includes("profile")))
+  )
+    return "image";
+  if (
+    /^(?:(?:where (?:is|can i find)|open|find) (?:the )?)?science lab[?.!]*$/.test(
+      q,
+    )
+  )
+    return "lab";
+  const matched = destinations.find(([pattern]) => pattern.test(q));
+  if (matched) return matched[1];
   if (
     /\b(progress|level|xp|how am i doing)\b/.test(q) &&
     !/skill|unlock|unfinished|continue|save|resume/.test(q)
@@ -363,19 +635,16 @@ export function helpTopic(
   if (/\b(change|edit|update)\b/.test(q) && q.includes("username"))
     return "profile";
   if (/\b(profile pic|pfp)\b/.test(q)) return "photo";
-  if (/\b(force|speed|current)\b/.test(q) && /\d/.test(q)) return;
-  if (/\b(log ?out|sign ?out|switch accounts?)\b/.test(q)) return "logout";
   if (
-    /\b(credit|credits|merits?|points?)\b/.test(q) &&
+    /\b(credits?|merits?|points?|coins?)\b/.test(q) &&
     !/rank|leader|shop|buy|spend/.test(q)
   )
     return "rewards";
   if (
-    /\b(private|visible|sharing|hide|privacy)\b/.test(q) &&
+    /\b(private|visible|sharing|hide|privacy|who (?:can )?sees?)\b/.test(q) &&
     /profile|avatar|photo|bio/.test(q)
   )
     return "photosafe";
-  if (/quiz me|show me an example|give me an example/.test(q)) return;
   if (/(word hunt|wordwood)/.test(q)) return "words";
   if (/planet explorer|stamps?/.test(q)) return "planets";
   if (/start (a |my )?(quiz|lesson)|take (a )?quiz/.test(q)) return "island";
@@ -386,19 +655,7 @@ export function helpTopic(
     !q.includes("review")
   )
     return "plan";
-  if (
-    /\b(help|start|hi|hello|hey|who are you|what can you do|how does this work)\b/.test(
-      q,
-    ) &&
-    !words.length
-  )
-    return "welcome";
-  if (
-    /(photo|picture|image|diagram)/.test(q) &&
-    (/(notebook|note|page|insert|paste)/.test(q) ||
-      (prior === "notebook" && !q.includes("profile")))
-  )
-    return "image";
+  if (/^how does this work[?.!]*$/.test(q)) return "welcome";
   if (
     /\b(play|game|compete)\b/.test(q) &&
     /friend|classmate|partner|together/.test(q)
@@ -407,20 +664,11 @@ export function helpTopic(
   if (/\b(review|mistakes|missed)\b/.test(q)) return "review";
   if (/garden|flower/.test(q) && !/photo|picture|avatar/.test(q)) return "goal";
   if (
-    /\b(grade|profile)\b/.test(q) &&
-    /change|update|edit/.test(q) &&
-    !/photo|picture|banner|cover/.test(q)
+    /\bprofile\b/.test(q) &&
+    !/photo|picture|banner|cover|avatar|image/.test(q)
   )
     return "profile";
-  if (
-    /\b(why|explain|what is|what are|calculate|solve|quiz me|example)\b/.test(
-      q,
-    ) &&
-    /\b(cell|cells|physics|speed|energy|force|gravity|planets?|osmosis|photosynthesis|examples?|mass|genetics|current|quiz me)\b/.test(
-      q,
-    )
-  )
-    return;
+  if (/\bgrade\b/.test(q) && /change|update|edit/.test(q)) return "profile";
   if (
     prior &&
     /^(and )?(how do i (open|find|do|use) (that|it)|tell me more|where is (it|that)|show me how)[?!. ]*$/.test(
@@ -447,7 +695,11 @@ export function helpTopic(
           total +=
             Math.log(1 + topics.length / (frequency.get(w) ?? 1)) +
             (t.label.includes(w) ? 1.6 : 0);
-        else if (!frequency.has(w) && t.words.some((x) => near(w, x)))
+        else if (
+          !frequency.has(w) &&
+          !lessonWords.has(w) &&
+          t.words.some((x) => near(w, x))
+        )
           total += 2.5;
       }
       return {
@@ -469,6 +721,29 @@ export function helpArticle(
   online: boolean,
 ): Article {
   const article: Article = { ...topics.find((t) => t.key === key)!.article };
+  if (
+    article.target.startsWith("/teacher") &&
+    (user?.role !== "admin" || !online)
+  ) {
+    article.body = "This area is for classroom teachers. " + article.body;
+    if (!user) article.target = "account";
+    else if (key === "reports") {
+      article.target = online && user.id !== "guest" ? "/records" : "calendar";
+      article.title =
+        article.target === "/records"
+          ? "My saved records"
+          : "My learning calendar";
+    } else if (key === "stock" || key === "claims") {
+      article.target = "/shop";
+      article.title = "Supply shop";
+    } else article.target = "/suggestions";
+  }
+  if (user && user.id !== "guest" && (key === "login" || key === "signup")) {
+    article.target = "profile";
+    article.body =
+      "You’re already signed in. To switch accounts, log out first. " +
+      article.body;
+  }
   if (user) {
     const growth = learningGrowth(user, state.rules);
     const due = user.review.filter(
@@ -507,6 +782,22 @@ export function helpArticle(
       article.body = `You’re Level ${growth.level}, ${growth.title.name}, with ${user.xp} XP. You need ${growth.remainingXP} more XP for the next level. Visit My growth for badges and the next goal.`;
     if (key === "goal")
       article.body = `You’ve answered ${todayCount} questions today. ${Math.min(todayCount, LEARNING_DAY_GOAL)} of ${LEARNING_DAY_GOAL} flowers are open. Your streak is ${activeLearningStreak(user, today)} days. Each of your first eight answers grows a flower. The garden resets at classroom midnight.`;
+    if (key === "quests") {
+      const daily = user.daily[today];
+      article.body =
+        questDefinitions
+          .map((q) => {
+            const count = daily?.[q.key] ?? 0;
+            const status = daily?.quests.includes(q.id)
+              ? "collected"
+              : count >= q.target
+                ? "ready to collect"
+                : `${count} of ${q.target}`;
+            return `${q.description} (${status}).`;
+          })
+          .join(" ") +
+        ` Each quest earns ${state.rules.questReward} practice merits. Open Daily quests to collect rewards or try today’s challenge.`;
+    }
     if (key === "skills") {
       const remaining = Math.max(0, state.rules.skillsLevel - growth.level);
       article.body = remaining
@@ -526,8 +817,6 @@ export function helpArticle(
         "Your current session keeps practice on this device. Open the learning calendar to view daily answers and accuracy.";
       article.title = "My learning calendar";
     }
-    if (key === "teacher" && (user.role !== "admin" || !online))
-      article.target = "/suggestions";
     if ((key === "chat" || key === "duel") && (user.id === "guest" || !online))
       article.body +=
         " Your current session supports two tabs in the same browser. For separate devices, both partners need signed-in classroom accounts.";
@@ -536,15 +825,14 @@ export function helpArticle(
       (!online || user.id === "guest") &&
       ["shop", "spin", "rewards", "leaderboard"].includes(key)
     )
-      article.body =
-        "This session uses practice merits. Quizzes and the daily spin earn merits that you can use in the practice shop. Shared class credits require a connected classroom.";
+      article.body +=
+        " This session uses practice merits. Shared class credits require a connected classroom account.";
   } else if (!article.body)
     article.body =
       "Explore as a guest or sign in first. I can then check your practice progress and guide you to the next step.";
-  if (!online && key === "login")
+  if (!online && (key === "login" || key === "signup"))
     article.body =
       "This is the local demo. Create an account with a username and password on the welcome screen. Local accounts stay in this browser.";
-  if (!user && key === "teacher") article.target = "account";
   if (!user && key === "skills") {
     article.body =
       "Science Skills Lab opens at Level " +

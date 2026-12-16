@@ -1,6 +1,7 @@
 import { it, expect, describe } from "vitest";
 import { helpTopic, helpArticle } from "../src/core/lab-guide";
 import { findAnswer } from "../src/core/tutor";
+import { decks } from "../src/data/catalog";
 import { gameRounds, isPacket } from "../src/core/study-room";
 import { validPage } from "../src/core/notebooks";
 import { initialState } from "../src/store/seed";
@@ -9,6 +10,47 @@ import { seededRng } from "../src/core/random";
 import type { Command } from "../src/core/types";
 
 describe("JERRY", () => {
+  it("explains every lesson even when its name overlaps a website control", () => {
+    for (const deck of decks) {
+      const question = "Explain " + deck.name;
+      expect(helpTopic(question, "display"), question).toBeUndefined();
+      expect(findAnswer(question)?.deckId, question).toBe(deck.id);
+    }
+  });
+  it("recognizes website tasks without confusing other tools that share a verb", () => {
+    for (const [input, key] of Object.entries({
+      "How do I sign up?": "signup",
+      "Who are you?": "assistant",
+      "How do I sign in?": "login",
+      "Can I try as a guest?": "guest",
+      "How do I change my password?": "password",
+      "Where is my profile?": "profile",
+      "Who sees my profile photo?": "photosafe",
+      "How do I turn off animations?": "display",
+      "How do I turn off sound?": "sound",
+      "How do I format my notes?": "format",
+      "Can I play offline?": "offline",
+      "Where do I find the lesson videos?": "videos",
+      "How do I use the study timer?": "focus",
+      "How do I download the handbooks?": "documents",
+      "Can you show me the periodic table?": "periodic",
+      "How do I find science illustrations?": "illustrations",
+      "What are the branches?": "count",
+      "How do I get a new badge?": "achievements",
+      "What are my learning streaks?": "goal",
+      "How do daily quests work?": "quests",
+      "How do I create a room?": "chat",
+      "How do I send feedback?": "feedback",
+      "Where do I see class reports?": "reports",
+      "Who can edit the question bank?": "content",
+      "How can I open Stock & pricing?": "stock",
+      "How do I change the classroom timezone?": "rules",
+      "Where do I see the suggestion inbox?": "inbox",
+      "Where is the claims desk?": "claims",
+      "How do I refresh the website?": "refresh",
+    }))
+      expect(helpTopic(input), input).toBe(key);
+  });
   it("distinguishes navigation from lesson questions and keeps topic context", () => {
     for (const [input, key] of Object.entries({
       "How do I create a notebook?": "notebook",
@@ -45,6 +87,23 @@ describe("JERRY", () => {
     const state = initialState("", "", 0);
     const owner = state.users.find((u) => u.id === "guest")!;
     const today = "2026-12-16";
+    const teacher = { ...owner, id: "teacher", role: "admin" as const };
+    expect(helpArticle("reports", teacher, state, today, true).target).toBe(
+      "/teacher/reports",
+    );
+    expect(
+      helpArticle("reports", { ...owner, id: "student" }, state, today, true)
+        .target,
+    ).toBe("/records");
+    expect(helpArticle("reports", owner, state, today, true).target).toBe(
+      "calendar",
+    );
+    expect(helpArticle("reports", undefined, state, today, true).target).toBe(
+      "account",
+    );
+    expect(helpArticle("quests", owner, state, today, true).body).toContain(
+      "0 of 8",
+    );
     owner.review = [
       { box: 1, due: today, deckId: "life.cells", questionId: "x" },
     ];

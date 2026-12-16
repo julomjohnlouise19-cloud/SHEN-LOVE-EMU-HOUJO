@@ -134,6 +134,41 @@ test("JERRY opens from any page, explains science and navigates the lab", async 
   await check(page, ".assistant-dialog");
 });
 
+test("JERRY opens signup and goes straight to the requested study shelf", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const ask = async (question: string, action: string) => {
+    await press(page, "Ask JERRY");
+    const input = page.getByLabel("Ask JERRY a question");
+    await input.fill(question);
+    await input.press("Enter");
+    await page
+      .getByRole("log")
+      .getByRole("button", { name: action, exact: true })
+      .click();
+  };
+  await ask("How do I sign up?", "Create account");
+  await expect(
+    page.getByRole("button", { name: "Join the lab", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Escape");
+  await press(page, "Explore as guest");
+  await ask("Where can I find the periodic table?", "Periodic table");
+  await expect(page.locator('[data-reading-shelf="periodic"]')).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await ask("Where do I find the handbooks?", "PDF documents");
+  await expect(
+    page.locator('[data-reading-shelf="documents"]'),
+  ).toHaveAttribute("aria-pressed", "true");
+  await ask("What are my daily quests?", "Daily quests");
+  await expect(
+    page.getByRole("heading", { name: "Stay curious" }),
+  ).toBeVisible();
+});
+
 test("two study partners chat, finish a duel, start a scramble and leave", async ({
   page,
   context,

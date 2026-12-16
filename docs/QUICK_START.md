@@ -4,6 +4,8 @@ Open **[The Cozy Science Lab](https://julomjohnlouise19-cloud.github.io/SHEN-LOV
 
 **Ask JERRY.** Tap the axolotl at the bottom left on the welcome page or in the lab. Try “How do I change my picture?”, “What should I review?” or “Explain photosynthesis”. Ask for an example or a quiz after a lesson. JERRY can open the relevant feature for you. On a phone you can slide the icon up the left edge.
 
+Try “Where are the science videos?” to jump straight to a Study Room shelf or “What are my daily quests?” to check today’s progress. For help with accounts, ask “How do I sign up?” and use the button beneath the answer. Only enter passwords or verification codes in the account form.
+
 **Find something.** Choose Search lessons and notes in My lab, Search & tools in the sidebar, or press Ctrl K or ⌘ K. You can also switch Dark mode and Sound effects here.
 
 **Keep a notebook.** My notebook → New notebook creates a collection. Select it to rename it. A fresh little page opens a full-screen editor. Select text to format it, or use Insert image to add a picture. Swipe the toolbar on a phone to reach more options. A page can have up to 20,000 characters and six pictures. Wait for “Saved in this browser” and export a backup before clearing browser data.
