@@ -1,208 +1,289 @@
 .my-lab {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   max-width: 1080px;
-  margin: 0 auto;
+  gap: 16px;
+  margin-inline: auto;
 }
-.my-lab .page-heading {
-  margin-bottom: 24px;
+.my-lab-welcome,
+.my-lab-details {
+  grid-column: 1/-1;
+  margin: 0;
 }
 .my-lab-welcome {
-  padding: clamp(22px, 4vw, 40px);
+  padding: 24px 32px;
+  background: var(--lab-soft);
   color: var(--lab-ink);
+  border-radius: 24px;
   border: 1px solid var(--lab-line);
-  border-radius: 28px;
-  background: var(--lab-wash, var(--lab-soft));
 }
-.my-lab-welcome-top {
+.my-lab-welcome-top,
+.my-lab-next-step,
+.discovery-actions,
+.my-lab-next-step h2,
+.my-lab-next-step .button > span,
+.my-lab-details dt {
   display: flex;
   align-items: center;
+  gap: 8px;
+}
+.my-lab-welcome-top,
+.my-lab-next-step {
   justify-content: space-between;
-  gap: 24px;
+  gap: 16px;
 }
-.my-lab-welcome-top .eyebrow {
-  margin: 0 0 12px;
-  font-size: 11px;
-}
-.my-lab-welcome h2 {
+.my-lab-welcome h1 {
   margin: 0;
   font:
-    500 clamp(30px, 4.4vw, 46px)/1.18 "Fredoka",
+    550 clamp(28px, 4vw, 46px)/1.1 "Fredoka",
     sans-serif;
-}
-.my-lab-art {
-  display: grid;
-  place-items: center;
-  width: 170px;
-  height: 170px;
-  flex-shrink: 0;
-  border: 1px dashed var(--lab-brand-deep);
-  border-radius: 48% 48% 40% 40%;
-  background: var(--lab-surface);
-  transform: rotate(3deg);
-}
-.my-lab-art > .science-diary-sticker {
-  width: 155px;
-  height: 155px;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
 }
 .my-lab-introduction {
-  max-width: 670px;
-  margin: 20px 0 26px;
+  margin: 8px 0 0;
+  line-height: 1.5;
   font-size: 16px;
-  line-height: 1.8;
+}
+.garden-note {
+  margin: 4px 0 0;
+  color: var(--lab-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.lab-garden {
+  display: flex;
+  align-items: end;
+  width: min(45%, 432px);
+  flex: none;
+}
+.garden-rack {
+  display: block;
+  width: 71%;
+  flex: none;
+}
+.lab-garden .subject-art {
+  width: 32%;
+  margin-left: -8px;
+}
+.garden-rack .flower {
+  display: none;
+}
+.garden-rack .flower.in-bloom {
+  display: inline;
+}
+@keyframes garden-open {
+  from {
+    transform: scale(0.5);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduce"]) .garden-rack .in-bloom {
+    animation: garden-open 340ms ease-out both;
+    transform-box: fill-box;
+    transform-origin: bottom;
+  }
+}
+.my-lab-art,
+.my-lab-art > .science-diary-sticker {
+  flex: none;
+  display: block;
+  width: 32px;
+  height: 32px;
 }
 .my-lab-next-step {
-  display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  padding: 22px;
-  border: 1px solid var(--lab-line);
-  border-radius: 20px;
-  background: var(--lab-surface);
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid color-mix(in srgb, var(--lab-brand) 26%, transparent);
 }
-.my-lab-next-step .eyebrow {
-  margin: 0 0 6px;
-  font-size: 10px;
-  color: var(--lab-muted);
-}
-.my-lab-next-step h3 {
-  margin: 0 0 6px;
-  font-size: 20px;
-}
-.my-lab-next-step p:not(.eyebrow) {
+.my-lab-next-step h2 {
+  font:
+    500 24px/1.2 "Fredoka",
+    sans-serif;
   margin: 0;
-  color: var(--lab-muted);
-  font-size: 13px;
-  line-height: 1.75;
+}
+.my-lab-next-step p {
+  font-size: 14px;
+  margin: 8px 0 0;
+}
+.my-lab-next-step .progress {
+  margin: 8px 0 0;
+  height: 8px;
 }
 .my-lab-next-step .button {
   min-height: 48px;
   font-size: 14px;
 }
-.my-lab-next-step .button > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
+.discovery-actions {
+  flex-wrap: wrap;
 }
 .my-lab-details {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-  margin: 22px 0;
+  background: var(--lab-surface);
+  border: 1px solid var(--lab-line);
+  border-radius: 24px;
+  padding: 24px 0;
 }
 .my-lab-details > div {
+  padding-inline: 24px;
   min-width: 0;
-  padding: 20px;
-  border: 1px solid var(--lab-line);
-  border-radius: 20px;
-  background: var(--lab-surface);
+}
+.my-lab-details > div + div {
+  border-inline-start: 1px solid var(--lab-line);
+}
+.my-lab-details dt,
+.my-lab-details small {
+  color: var(--lab-muted);
+  font:
+    500 14px/1.5 "DM Sans",
+    sans-serif;
 }
 .my-lab-details dt {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  color: var(--lab-muted);
-  font-size: 12px;
-  line-height: 1.7;
+  min-height: 32px;
+}
+.my-lab-details dt .icon {
+  color: var(--lab-brand);
+  flex: none;
 }
 .my-lab-details dd {
-  margin: 10px 0 6px;
-  font:
-    500 23px/1.35 "Fredoka",
-    sans-serif;
+  margin: 8px 0 0;
   color: var(--lab-ink);
+  font:
+    500 24px/1.25 "Fredoka",
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 .my-lab-details small {
   display: block;
-  margin-top: 6px;
-  font-family: "DM Sans", sans-serif;
-  color: var(--lab-muted);
-  font-size: 12px;
-  line-height: 1.8;
+  margin-top: 4px;
 }
 .my-lab-details .progress {
-  height: 7px;
-  margin: 14px 0 0;
+  height: 8px;
+  margin: 16px 0 0;
 }
-.my-lab-small-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-bottom: 16px;
+.my-lab > :is(.learning-week, .daily-vocabulary) {
+  min-width: 0;
+  max-width: none;
+  border-radius: 24px;
+  margin: 0;
+  padding: 24px;
 }
-.my-lab-small-links .button {
-  display: inline-flex;
+.my-lab .vocabulary-heading {
   align-items: center;
-  justify-content: center;
   gap: 8px;
-  min-height: 44px;
-  font-size: 13px;
 }
-.my-lab > .daily-vocabulary {
-  margin: 22px 0;
-  padding: clamp(22px, 4vw, 32px);
-}
-.my-lab .daily-vocabulary .button {
-  min-height: 44px;
-  font-size: 14px;
+.my-lab .vocabulary-heading h2 {
+  margin: 0;
 }
 .my-lab .vocabulary-actions {
-  gap: 10px;
+  gap: 8px;
+  flex-wrap: wrap;
+  display: flex;
 }
-@media (max-width: 600px) {
-  .my-lab-welcome {
-    border-radius: 22px;
-    padding: 22px 18px;
+.my-lab .daily-vocabulary .button {
+  font-size: 14px;
+  min-height: 44px;
+}
+.my-lab .vocabulary-meaning {
+  border: 1px solid var(--lab-line);
+  padding: 16px;
+}
+.my-lab .learning-week-heading {
+  flex-wrap: wrap;
+}
+.my-lab .learning-week-navigation {
+  margin: 16px 0;
+}
+.my-lab .learning-week-day {
+  padding: 8px 0;
+}
+@media (min-width: 1180px) {
+  .my-lab {
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+}
+@media (max-width: 760px) {
+  .my-lab-welcome,
+  .my-lab > :is(.learning-week, .daily-vocabulary) {
+    padding: 16px;
   }
   .my-lab-welcome-top {
-    gap: 12px;
-  }
-  .my-lab-welcome-top .eyebrow {
-    font-size: 9px;
-    line-height: 1.8;
-  }
-  .my-lab-welcome h2 {
-    font-size: 29px;
-  }
-  .my-lab-art {
-    width: 84px;
-    height: 100px;
-  }
-  .my-lab-art > .science-diary-sticker {
-    width: 82px;
-    height: 82px;
-  }
-  .my-lab-introduction {
-    font-size: 14px;
-    margin: 18px 0 22px;
-  }
-  .my-lab-next-step {
-    padding: 18px 14px;
-    gap: 16px;
-  }
-  .my-lab-next-step .button {
-    width: 100%;
-  }
-  .my-lab-details {
     gap: 8px;
   }
+  .my-lab-introduction,
+  .my-lab-next-step p {
+    font-size: 14px;
+  }
+  .my-lab-details {
+    padding: 16px 0;
+  }
   .my-lab-details > div {
-    padding: 14px 9px;
-    border-radius: 15px;
+    padding-inline: 8px;
+  }
+  .my-lab-details dt,
+  .my-lab-details small {
+    font-size: 12px;
   }
   .my-lab-details dt {
-    font-size: 10px;
-    gap: 5px;
-    flex-wrap: wrap;
+    flex-direction: column;
+    align-items: start;
+    gap: 4px;
   }
   .my-lab-details dd {
     font-size: 18px;
-    overflow-wrap: anywhere;
   }
-  .my-lab-details small {
-    font-size: 11px;
+  .discovery-actions {
+    width: 100%;
   }
-  .my-lab-small-links .button {
-    flex: 1 1 180px;
+  .discovery-actions .button {
+    flex: 1 0 auto;
+  }
+}
+@media (max-width: 580px), (min-width: 761px) and (max-width: 890px) {
+  .my-lab-welcome-top {
+    flex-direction: column;
+    align-items: start;
+  }
+  .lab-garden {
+    width: min(100%, 344px);
+    align-self: center;
+  }
+}
+@media (max-width: 480px) {
+  .discovery-actions .button {
+    width: 100%;
+  }
+  .my-lab-details {
+    grid-template-columns: 1fr;
+    padding: 0 16px;
+  }
+  .my-lab-details > div {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    align-items: center;
+    padding: 16px 0;
+  }
+  .my-lab-details > div + div {
+    border-inline-start: 0;
+    border-top: 1px solid var(--lab-line);
+  }
+  .my-lab-details dt {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+  }
+  .my-lab-details dd {
+    text-align: right;
+    margin: 0;
+  }
+  .my-lab-details .progress {
+    margin-top: 8px;
   }
 }

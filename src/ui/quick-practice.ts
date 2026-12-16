@@ -1,0 +1,218 @@
+import { seededRng, shuffle } from "../core/random";
+import { isCorrect } from "../core/rules";
+import type { Question } from "../core/types";
+import { branchById, deckById } from "../data/catalog";
+import { button, h, modal, progress } from "./dom";
+import { icon } from "./svg";
+import { fieldAssets, subjectArt, subjectPhotos } from "./subject-art";
+
+// Signed-out previews read only published cards. Never read classroom edits,
+// start a session, or submit answers to the learner's notebook.
+const samples = {
+  "life.cells": () => import("../data/questions/life/cells.json"),
+  "chemistry.atoms": () => import("../data/questions/chemistry/atoms.json"),
+  "physics.forces": () => import("../data/questions/physics/forces.json"),
+  "earth.solar": () => import("../data/questions/earth/solar.json"),
+};
+type Sample = keyof typeof samples;
+
+function preview(id: Sample, trigger: HTMLElement) {
+  const deck = deckById(id)!;
+  const body = h("div", { class: "sample-body" });
+  const { dialog, close } = modal(deck.name, [body], false, trigger);
+  dialog.classList.add("sample-dialog");
+  dialog.dataset.branch = deck.branch;
+
+  function summary(cards: Question[], missed: Question[]) {
+    const score = cards.length - missed.length;
+    const title = h(
+      "h3",
+      { tabIndex: -1 },
+      score + " of " + cards.length + " correct",
+    );
+    body.replaceChildren(
+      title,
+      progress((score / cards.length) * 100, "Quiz score"),
+      h(
+        "p",
+        null,
+        missed.length
+          ? "Take another look at the questions you missed, or pick a different subject."
+          : "You got them all. Try another subject when you’re ready.",
+      ),
+    );
+    if (missed.length) {
+      body.append(
+        button(
+          "Retry missed questions",
+          () => show(missed, 0, []),
+          "button primary full",
+        ),
+      );
+    }
+    body.append(
+      button(
+        "Back to subjects",
+        close,
+        missed.length ? "button outline full" : "button primary full",
+      ),
+      h("small", null, deck.sourceNote),
+    );
+    dialog.scrollTop = 0;
+    title.focus({ preventScroll: true });
+  }
+
+  function show(cards: Question[], index: number, missed: Question[]) {
+    const card = cards[index];
+    const title = h("h3", { tabIndex: -1 }, card.prompt);
+    const feedback = h("div", { role: "status", class: "sample-feedback" });
+    const last = index === cards.length - 1;
+    const next = button(
+      last ? "See my score" : "Next question",
+      () => (last ? summary(cards, missed) : show(cards, index + 1, missed)),
+      "button primary full",
+      { hidden: true },
+    );
+    const choices = h("div", { class: "sample-options" });
+    const options = card.options!;
+    const answer = options.find((o) => isCorrect(card, o.id))!;
+    function choose(choice: string) {
+      if (!next.hidden) return;
+      const correct = isCorrect(card, choice);
+      if (!correct) missed.push(card);
+      for (const el of choices.querySelectorAll("button")) {
+        el.setAttribute("aria-disabled", "true");
+        el.tabIndex = -1;
+        if (el.value === answer.id || el.value === choice) {
+          const right = el.value === answer.id;
+          el.classList.add(right ? "right" : "miss");
+          el.append(icon(right ? "check" : "close", 20));
+        }
+      }
+      feedback.append(
+        h("strong", null, correct ? "That’s right!" : "Answer: " + answer.text),
+        h("p", null, card.explanation),
+      );
+      next.hidden = false;
+      next.focus({ preventScroll: true });
+      next.scrollIntoView({ block: "nearest" });
+    }
+    const rng = seededRng(crypto.getRandomValues(new Uint32Array(1))[0]);
+    for (const option of shuffle(options, rng)) {
+      choices.append(
+        button(option.text, () => choose(option.id), "button outline", {
+          value: option.id,
+        }),
+      );
+    }
+    body.replaceChildren(
+      h(
+        "p",
+        { class: "sample-count" },
+        "Practice · Question " + (index + 1) + " of " + cards.length,
+      ),
+      title,
+      choices,
+      feedback,
+      next,
+      h("small", null, "Practice only. Your answers aren’t saved."),
+    );
+    dialog.scrollTop = 0;
+    title.focus({ preventScroll: true });
+  }
+
+  async function load() {
+    body.replaceChildren(
+      h("p", { class: "sample-loading", role: "status" }, "Loading questions…"),
+    );
+    try {
+      const questions = (await samples[id]()).default as Question[];
+      if (!dialog.open) return;
+      // These three reviewed items per deck cover different concepts.
+      const previewIds = ["002", "003", "006"].map((n) => id + ".e." + n);
+      const cards = questions.filter(
+        (q) =>
+          q.reviewed &&
+          q.type === "mcq" &&
+          q.level === "easy" &&
+          q.options?.some((o) => isCorrect(q, o.id)) &&
+          previewIds.includes(q.id),
+      );
+      if (cards.length !== 3) throw new Error("No preview available");
+      show(cards, 0, []);
+    } catch {
+      if (dialog.open)
+        body.replaceChildren(
+          h(
+            "p",
+            { role: "alert" },
+            "Couldn’t open these questions. Check your connection and try again.",
+          ),
+          button("Try again", load, "button outline"),
+        );
+    }
+  }
+  void load();
+}
+
+// Tilt the artwork inside a stationary hit target. Touch and keyboard users
+// get the same action without having to track a moving pointer target.
+function practiceButton(id: Sample) {
+  const deck = deckById(id)!;
+  const branch = branchById(deck.branch)!;
+  const tile = h(
+    "span",
+    { class: "sample-tile" },
+    subjectArt(branch.id),
+    branch.id !== "skills"
+      ? h("img", {
+          class: "sample-photo",
+          src: fieldAssets + subjectPhotos[branch.id] + ".webp",
+          alt: "",
+          loading: "lazy",
+        })
+      : null,
+    h("span", { class: "sample-label" }, branch.name, icon("arrow", 20)),
+  );
+  const tilt = matchMedia(
+    "(hover: hover) and (prefers-reduced-motion: no-preference)",
+  );
+  const trigger = button(tile, () => preview(id, trigger), "sample-trigger", {
+    "aria-label": "Try " + branch.name + " questions",
+    "aria-haspopup": "dialog",
+    "data-branch": branch.id,
+  });
+  trigger.addEventListener("pointermove", (event) => {
+    if (
+      event.pointerType !== "mouse" ||
+      document.documentElement.dataset.motion === "reduce" ||
+      !tilt.matches
+    )
+      return;
+    const rect = trigger.getBoundingClientRect();
+    const x = (event.clientX - rect.left) / rect.width,
+      y = (event.clientY - rect.top) / rect.height;
+    tile.style.setProperty("--rx", (0.5 - y) * 9 + "deg");
+    tile.style.setProperty("--ry", (x - 0.5) * 9 + "deg");
+    tile.style.setProperty("--shine", x * 100 + "% " + y * 100 + "%");
+  });
+  return trigger;
+}
+
+export function practiceShelf() {
+  return h(
+    "section",
+    { class: "practice-shelf", "aria-labelledby": "practice-title" },
+    h(
+      "div",
+      { class: "practice-heading" },
+      h("h2", { id: "practice-title" }, "Try a quick quiz"),
+      h("p", null, "3 questions · No sign-in needed"),
+    ),
+    h(
+      "div",
+      { class: "sample-grid" },
+      ...(Object.keys(samples) as Sample[]).map(practiceButton),
+    ),
+  );
+}

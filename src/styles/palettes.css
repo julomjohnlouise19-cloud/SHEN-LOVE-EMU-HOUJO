@@ -18,11 +18,7 @@
   --lab-input: var(--lab-surface);
 }
 :root[data-color-mode="light"][data-theme] .teacher-sidebar {
-  background: linear-gradient(
-    170deg,
-    var(--lab-brand-deep),
-    color-mix(in srgb, var(--lab-brand-deep), #17202a 25%)
-  );
+  background: var(--lab-brand-deep);
   border-color: var(--lab-brand-deep);
 }
 :root[data-color-mode="dark"] {
@@ -52,7 +48,7 @@
   --lab-lilac: #403756;
   --lab-blue: #2d3c50;
   --lab-yellow: #4d402c;
-  --lab-wash: linear-gradient(125deg, #312b48, #293d50 65%, #493040);
+  --lab-wash: var(--lab-soft);
 }
 :root[data-color-mode="dark"][data-theme="sunset"] {
   --lab-brand: #f4b3a7;
@@ -131,7 +127,6 @@
 }
 :root[data-theme]
   :is(
-    .welcome-hero,
     .hero-card,
     .discovery-hero,
     .calendar-hero,

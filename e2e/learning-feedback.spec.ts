@@ -37,7 +37,10 @@ test("incorrect cell choices explain the confusion and medium evidence checks le
   await page.goto(`/#/play/${id}`);
   await page.reload();
   const wrong = question.options!.find((o) => /mitochondri/i.test(o.text))!;
-  await page.getByRole("button", { name: wrong.text, exact: false }).click();
+  const choice = page.getByRole("button", { name: wrong.text, exact: false });
+  await choice.press("Enter");
+  await expect(choice).toBeFocused();
+  await expect(choice).toHaveAttribute("aria-pressed", "true");
   await page
     .getByRole("button", { name: "Check my answer", exact: true })
     .click();

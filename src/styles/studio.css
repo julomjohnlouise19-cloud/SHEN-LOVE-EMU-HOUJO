@@ -31,7 +31,7 @@
   --lab-lilac: #e3d9f6;
   --lab-blue: #dcecf6;
   --lab-yellow: #f5edce;
-  --lab-wash: linear-gradient(120deg, #e9def7, #deedf5 65%, #f4dce8);
+  --lab-wash: var(--lab-soft);
 }
 :root[data-theme="sunset"] {
   --lab-brand: #8a454e;
@@ -283,17 +283,35 @@ body {
 .auth-fields .segmented {
   background: var(--lab-soft);
   border-color: var(--lab-line);
-  padding: 5px;
-  border-radius: 13px;
+  padding: 4px;
+  gap: 4px;
+  margin-bottom: 16px;
+  border-radius: var(--control-radius);
 }
 .auth-fields .segmented button {
   color: var(--lab-muted);
-  min-height: 36px;
+  min-height: 44px;
+  border: 1px solid transparent;
+  font-size: 14px;
+  border-radius: 8px;
 }
 .auth-fields .segmented button.selected {
   color: var(--lab-brand-deep);
   background: var(--lab-surface);
-  box-shadow: 0 2px 7px #172c3912;
+  border-color: var(--lab-brand);
+  font-weight: 700;
+  box-shadow: none;
+}
+.auth-fields .form-row {
+  gap: 16px;
+}
+@media (max-width: 480px) {
+  .auth-fields .form-row {
+    flex-direction: column;
+  }
+  .auth-fields .form-row .field {
+    margin: 0;
+  }
 }
 .auth-fields form > .field {
   margin-bottom: 16px;
@@ -335,12 +353,13 @@ body {
 .auth-email-wait:empty {
   display: none;
 }
-.auth-email-wait:not(:empty) {
-  padding: 12px 14px;
+.auth-email-wait:not(:empty),
+.record-feedback-note {
+  padding: 16px;
   background: var(--lab-soft);
-  border-left: 3px solid var(--lab-brand-deep);
-  border-radius: 8px;
-  font-size: 12px;
+  border: 1px solid var(--lab-line);
+  border-radius: var(--control-radius);
+  font-size: 14px;
   line-height: 1.6;
 }
 .auth-confirmation h3:focus {
@@ -362,11 +381,6 @@ body {
   to {
     transform: rotate(360deg);
   }
-}
-.password-visibility {
-  background: var(--lab-soft);
-  color: var(--lab-brand-deep);
-  min-height: 30px;
 }
 .modal.profile-dialog {
   width: min(850px, calc(100vw - 28px));
@@ -987,13 +1001,7 @@ body {
   grid-column: 1/-1;
 }
 .record-feedback-note {
-  padding: 14px;
-  background: var(--lab-soft);
-  border-left: 3px solid var(--lab-brand);
-  border-radius: 10px;
   margin: 16px 0;
-  font-size: 12px;
-  line-height: 1.7;
 }
 .record-loading {
   padding: 24px;
@@ -1021,11 +1029,6 @@ body {
 .shop-item:hover {
   box-shadow: 0 10px 26px #263c3115;
   transform: translateY(-3px);
-}
-.welcome-hub {
-  background:
-    radial-gradient(ellipse at 95% 12%, #e5e0f5, transparent 40%),
-    radial-gradient(ellipse at 10% 55%, #e0efdc, transparent 45%), var(--lab-bg);
 }
 .welcome-story,
 .welcome-card {

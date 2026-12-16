@@ -32,9 +32,13 @@ export function vocabularyCard() {
       "Reveal the meaning",
       () => {
         meaning.hidden = !meaning.hidden;
-        reveal.textContent = meaning.hidden
-          ? "Reveal the meaning"
-          : "Hide the meaning";
+        reveal.replaceChildren(
+          h(
+            "span",
+            { class: "swap-label" },
+            meaning.hidden ? "Reveal the meaning" : "Hide the meaning",
+          ),
+        );
         reveal.setAttribute("aria-expanded", String(!meaning.hidden));
         if (
           !meaning.hidden &&
@@ -55,12 +59,7 @@ export function vocabularyCard() {
           { class: "vocabulary-icon", "aria-hidden": true },
           icon("sprout", 27),
         ),
-        h(
-          "div",
-          null,
-          h("p", { class: "eyebrow" }, "ONE LITTLE WORD. A NEW CONNECTION."),
-          h("h2", null, "Vocabulary of the day"),
-        ),
+        h("div", null, h("h2", null, "Vocabulary of the day")),
       ),
       h("p", { class: "vocabulary-topic" }, deck.name),
       h("h3", { class: "vocabulary-word" }, word.term),

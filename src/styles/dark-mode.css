@@ -7,7 +7,7 @@
   padding: 20px;
   border: 1px solid #cad6db;
   border-radius: 18px;
-  background: linear-gradient(125deg, #eef4f2, #eeedf9);
+  background: var(--lab-soft);
 }
 .display-mode-copy h4 {
   display: flex;
@@ -115,7 +115,7 @@
   --lab-lilac: #35354f;
   --lab-blue: #263f4b;
   --lab-yellow: #453b25;
-  --lab-wash: linear-gradient(125deg, #20392e, #30334c 65%, #3c302a);
+  --lab-wash: var(--lab-soft);
   --muted: var(--lab-muted);
   --cream: var(--lab-bg);
   --paper: var(--lab-surface);
@@ -130,16 +130,9 @@
   background: var(--lab-bg);
   color: var(--lab-ink);
 }
-:root[data-color-mode="dark"] .welcome-hero {
-  background: var(--lab-wash);
-  border-color: var(--lab-line);
-}
 :root[data-color-mode="dark"]
   :is(
     .welcome-notice,
-    .welcome-features > article,
-    .welcome-features > div,
-    .welcome-storage,
     .auth-confirmation,
     .auth-confirmation-notice,
     .auth-fields .segmented,
@@ -151,7 +144,6 @@
 }
 :root[data-color-mode="dark"]
   :is(
-    .welcome-tagline,
     .welcome-description,
     .welcome-copy,
     .welcome-footer,
@@ -250,7 +242,6 @@
     .league-week-card,
     .podium-place,
     .handbook-cover,
-    .welcome-guide,
     .suggestion-hero,
     .teacher-welcome,
     .activity-passport-preview,
@@ -801,13 +792,8 @@
 :root[data-color-mode="dark"] .calendar-summary > span {
   color: var(--lab-muted);
 }
-:root[data-color-mode="dark"] :is(.welcome-hero, .about-intro, .auth-benefit) {
+:root[data-color-mode="dark"] :is(.about-intro, .auth-benefit) {
   background: var(--lab-wash);
-  color: var(--lab-ink);
-  border-color: var(--lab-line);
-}
-:root[data-color-mode="dark"] .welcome-features > * {
-  background: var(--lab-surface);
   color: var(--lab-ink);
   border-color: var(--lab-line);
 }

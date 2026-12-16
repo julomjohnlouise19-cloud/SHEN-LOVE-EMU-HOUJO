@@ -1,4 +1,19 @@
 const paths: Record<string, string> = {
+  camera:
+    '<path d="M4 6h3l2-3h6l2 3h3a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/><path d="M18 9h1"/>',
+  pencil: '<path d="m3 21 1-6L16 3q2-2 4 0t0 4L8 19Zm10-15 5 5M4 15l4 4"/>',
+  microscope:
+    '<path d="m10 2 6 3-5 10-6-3Zm-3 11-1 3 2 1 2-3m-6 4h10m-3 0v3M4 22h16m-5-14a7 7 0 0 1 1 13" fill="var(--lab-surface)"/><circle cx="14" cy="9" r="2" fill="var(--lab-yellow)"/>',
+
+  labhome:
+    '<path d="M2 10 12 2l10 8M4 9v10q0 2 2 2h12q2 0 2-2V9"/><path d="M10 9h4m-3 0v4l-3 5h8l-3-5V9" fill="var(--lab-yellow)"/>',
+  coast:
+    '<path d="M2 20q3-2 5 0t5 0 5 0 5 0M4 16q7-6 16 0Z" fill="var(--lab-yellow)"/><path d="M9 13q4-4 1-8M4 9q0-5 6-4 0-4-6-2m6 2q3-5 7-1-5 0-7 1 4 0 5 5"/><circle cx="19" cy="9" r="2" fill="var(--lab-peach)"/>',
+  library:
+    '<rect x="3" y="5" width="5" height="16" rx="1" fill="var(--lab-blue)"/><rect x="8" y="2" width="5" height="19" rx="1"/><path d="M14 6l4-1 4 15-4 1Z" fill="var(--lab-peach)"/><path d="M4 9h3m3 8h1m6-2 3-1"/>',
+  classmates:
+    '<circle cx="9" cy="7.5" r="4" fill="var(--lab-peach)"/><path d="M2 20q0-7 7-7t7 7Zm13-16a4 4 0 0 1 0 8m2 2q5 0 5 6h-3"/>',
+
   moonlight:
     '<path d="M20 14a8 8 0 0 1-10-10A9 9 0 1 0 20 14Z"/><path d="m18 2 .8 2.2L21 5l-2.2.8L18 8l-.8-2.2L15 5l2.2-.8Z"/>',
   gift: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v9h14v-9M12 8v13M12 8H8a3 3 0 1 1 3-3l1 3Zm0 0h4a3 3 0 1 0-3-3l-1 3Z"/>',
@@ -94,6 +109,7 @@ export function icon(name: string, size = 20) {
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${paths[name] ?? paths.flask}</svg>`,
     "icon",
   );
+  el.dataset.icon = name;
   el.style.width = `${size}px`;
   el.style.height = `${size}px`;
   return el;
@@ -116,27 +132,6 @@ export function mascot(name: string, className = "", label?: string) {
     label,
   );
 }
-const heroArt = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 530 330" fill="none">
-<path d="M83 257c-74-113 25-225 164-210s213 78 154 208" fill="#cadba4" opacity=".5"/>
-<path d="M117 258h320" stroke="#7b8c58" stroke-width="3" stroke-linecap="round"/>
-<path d="m109 40 6 11 12 2-9 9 2 13-11-6-11 6 2-13-9-9 13-2Z" fill="#f6e9b3" stroke="#6f8056" stroke-width="2"/>
-<path d="m438 120 4 9 10 2-7 7 1 10-8-5-9 5 2-10-7-7 10-2Z" fill="#fff6cf" stroke="#6f8056" stroke-width="2"/>
-<path d="M425 47v15m-8-8h16M57 166v11m-6-6h12M336 31v12m-6-6h12" stroke="#7b8d5d" stroke-width="2" stroke-linecap="round"/>
-<g transform="translate(39 123) rotate(-9)"><rect x="0" y="0" width="107" height="110" rx="5" fill="#faf8e9" stroke="#7c8b60" stroke-width="2"/><path d="M10 0h86l-5-11H17z" fill="#e9d6ad" stroke="#7c8b60" stroke-width="2"/><path d="M19 31h68M19 43h61M19 55h35" stroke="#ccd4b6" stroke-width="3" stroke-linecap="round"/><path d="m31 84 9-6 9 6 11-20 19 20" stroke="#8da06c" stroke-width="2"/><circle cx="78" cy="56" r="5" fill="#ebcf84"/></g>
-<g transform="translate(20 181) scale(.48)">${mascotArt.apple}</g>
-<g transform="translate(96 22) scale(1.3)"><path d="M80 35h40M86 35v37l-36 65q-8 16 8 18h84q16-2 8-18l-36-65V35" stroke="#5f7252" stroke-width="2.5" fill="#fafbea" stroke-linecap="round"/><path d="m68 105-18 34q-4 13 11 13h78q15-1 10-13l-19-34q-31 9-62 0Z" fill="#a6c37e"/><path d="M62 123q38 8 76-1" stroke="#c5dba4" stroke-width="2"/><circle cx="85" cy="129" r="3" fill="#475d40"/><circle cx="114" cy="129" r="3" fill="#475d40"/><path d="M96 137q5 5 10 0" stroke="#475d40" stroke-width="2" stroke-linecap="round"/><ellipse cx="76" cy="135" rx="6" ry="3" fill="#dfab91"/><ellipse cx="124" cy="135" rx="6" ry="3" fill="#dfab91"/><circle cx="105" cy="91" r="5" fill="#dce8c4"/><circle cx="91" cy="76" r="3" fill="#b4cc91"/><path d="M98 30V9m0 9q-19 3-23-12 18-6 23 12Zm1-3q2-17 20-16-1 17-20 16Z" fill="#89aa69" stroke="#5f7252" stroke-width="2"/></g>
-<g transform="translate(287 116) scale(.98)">${mascotArt.cat}</g>
-<path d="M292 261h122v15H288z" fill="#ecd4a5" stroke="#7b7957" stroke-width="2"/><path d="M301 276h123v14H298z" fill="#c0cdaa" stroke="#7b7957" stroke-width="2"/><path d="M314 264v9m81-9v9m-76 6v8" stroke="#7b7957" stroke-width="2"/>
-<g transform="translate(386 31) rotate(12)"><rect width="78" height="59" rx="7" fill="#fff6d4" stroke="#91966b" stroke-width="2"/><path d="m17 29 8 8 14-18" stroke="#87a16a" stroke-width="3" stroke-linecap="round"/><path d="M47 23h16m-16 9h11" stroke="#c5bd92" stroke-width="3" stroke-linecap="round"/></g>
-<path d="M234 287q14 7 28 0m-21 10q14 7 27 0" stroke="#8c9f6e" stroke-width="2" stroke-linecap="round"/>
-<circle cx="79" cy="100" r="4" fill="#c3aa70"/><circle cx="467" cy="222" r="4" fill="#91a973"/><path d="m281 64 6-5m-1 12h9" stroke="#7d925e" stroke-width="2" stroke-linecap="round"/>
-</svg>`;
-export const heroIllustration = () =>
-  svg(
-    heroArt,
-    "hero-illustration",
-    "A smiling beaker with a sprout, Apple and Tabby the science cat, surrounded by notes and little stars",
-  );
 const diagramArt: Record<string, string> = {
   cell: '<ellipse cx="160" cy="100" rx="125" ry="75" fill="#e6eecf"/><ellipse cx="160" cy="100" rx="125" ry="75"/><ellipse cx="150" cy="95" rx="35" ry="28" fill="#d1bfe2"/><circle cx="155" cy="94" r="10" fill="#ab93bf"/><path d="M85 66q30-30 36 2t-28 4m101 60q25-29 35 0t-26 3" fill="#eec59a"/><path d="M181 64q28-14 43 2M70 119q20 18 33-2M171 143q-25-17-35 2"/><circle cx="200" cy="92" r="4"/><circle cx="98" cy="95" r="4"/>',
   plant:
@@ -175,16 +170,72 @@ const diagramArt: Record<string, string> = {
     '<circle cx="50" cy="147" r="22" fill="#c1d6a7"/><circle cx="160" cy="100" r="22" fill="#f3d58b"/><circle cx="270" cy="53" r="22" fill="#c9bad7"/><path d="m76 137 58-26m-15-2 15 2-6 12m62-22 56-28m-15-1 15 1-6 12"/><text x="23" y="188" font-size="13">plant</text><text x="134" y="145" font-size="13">insect</text><text x="250" y="100" font-size="13">bird</text>',
   beakers:
     '<path d="M40 35v125h85V35m-95 0h105M195 35v125h85V35m-95 0h105"/><path d="M42 90h81v68H42Z" fill="#d1dfb9"/><path d="M197 70h81v88h-81Z" fill="#edce92"/><circle cx="76" cy="126" r="5"/><circle cx="97" cy="114" r="5"/><circle cx="223" cy="94" r="5"/><circle cx="249" cy="132" r="5"/>',
+  tree: `
+    <path d="M160 78v26H77v29m83-29h83v29" stroke-width="4"/>
+    <rect x="79" y="22" width="162" height="56" rx="16" fill="#f9e0b6"/>
+    <rect x="10" y="133" width="134" height="56" rx="16" fill="#c1e0d7"/>
+    <rect x="176" y="133" width="134" height="56" rx="16" fill="#f6c9ad"/>
+    <g font-size="20" text-anchor="middle" stroke="none" fill="#294539">
+      <text x="160" y="57">Mammals</text>
+      <text x="77" y="168">Primates</text>
+      <text x="243" y="168">Carnivorans</text>
+    </g>`,
+  molecule: `
+    <path d="M76 148 160 83 244 148" stroke-width="14"/>
+    <circle cx="160" cy="83" r="55" fill="#eea080"/>
+    <circle cx="76" cy="148" r="32" fill="#fff9e8"/>
+    <circle cx="244" cy="148" r="32" fill="#fff9e8"/>
+    <g font-size="30" font-weight="bold" text-anchor="middle" stroke="none" fill="#294539">
+      <text x="160" y="94">O</text><text x="76" y="159">H</text><text x="244" y="159">H</text>
+    </g>`,
+  reaction: `
+    <g fill="#eca785">
+      <circle cx="46" cy="60" r="23"/><circle cx="92" cy="60" r="23"/>
+      <circle cx="226" cy="60" r="23"/><circle cx="226" cy="150" r="23"/>
+    </g>
+    <g fill="#9bcac1">
+      <circle cx="46" cy="150" r="23"/><circle cx="92" cy="150" r="23"/>
+      <circle cx="272" cy="60" r="23"/><circle cx="272" cy="150" r="23"/>
+    </g>
+    <path d="M69 94v22m-11-11h22m53 0h54m-15-15 15 15-15 15" stroke-width="5"/>`,
+  gas: `
+    <rect x="18" y="31" width="128" height="148" rx="16" fill="#f8efda"/>
+    <rect x="174" y="31" width="128" height="148" rx="16" fill="#f8efda"/>
+    <g fill="#78b6ad">
+      <circle cx="52" cy="63" r="10"/><circle cx="118" cy="90" r="10"/>
+      <circle cx="65" cy="123" r="10"/><circle cx="103" cy="152" r="10"/>
+      <circle cx="198" cy="67" r="10"/><circle cx="246" cy="56" r="10"/>
+      <circle cx="278" cy="84" r="10"/><circle cx="225" cy="99" r="10"/>
+      <circle cx="200" cy="132" r="10"/><circle cx="238" cy="155" r="10"/>
+      <circle cx="278" cy="144" r="10"/><circle cx="256" cy="117" r="10"/>
+    </g>`,
+  ramp: `
+    <path d="M25 176h256V70Z" fill="#edc489"/>
+    <path d="M261 176v-20h20"/>
+    <circle cx="69" cy="127" r="28" fill="#8fbdb2"/>
+    <circle cx="252" cy="51" r="28" stroke-dasharray="5 6"/>
+    <path d="M117 107 201 72m-22-8 22 8-8 22" stroke-width="4"/>`,
+  weather: `
+    <circle cx="103" cy="74" r="34" fill="#f0c762"/>
+    <path d="M103 13v12M42 74h12M59 30l9 9m79-9-9 9M59 118l9-9" stroke-width="4"/>
+    <path d="M112 138a29 29 0 0 1-5-58 37 37 0 0 1 42-28 46 46 0 0 1 83 28 29 29 0 0 1 5 58Z" fill="#fffaf0"/>
+    <path d="m119 155-10 19m48-19-16 31m55-31-10 19m48-19-16 31" stroke="#4f879a" stroke-width="8"/>`,
+  lab: `
+    <rect x="60" y="28" width="178" height="157" rx="16" fill="#fff9e7"/>
+    <rect x="105" y="16" width="88" height="25" rx="8" fill="#b6d6cc"/>
+    <path d="M88 76h16v16H88zm0 36h16v16H88zm0 36h16v16H88zM125 84h78m-78 36h59m-59 36h44"/>
+    <path d="m87 78 9 10 16-23m-25 49 9 10 16-23" stroke="#38725a" stroke-width="5"/>
+    <path d="m215 142 46-88 22 12-46 88-24 19Z" fill="#f2c475"/>
+    <path d="m215 142 22 12-24 19Z" fill="#f1ddc4"/><path d="m261 54 7-13 22 12-7 13Z" fill="#e9a691"/>`,
+  measure: `
+    <rect x="14" y="80" width="292" height="90" rx="8" fill="#f5d492"/>
+    <path d="M40 80v38M88 80v38m48-38v38m48-38v38m48-38v38m48-38v38M64 80v19m48-19v19m48-19v19m48-19v19m48-19v19"/>
+    <g font-size="21" text-anchor="middle" stroke="none" fill="#294539">
+      <text x="40" y="149">0</text><text x="88" y="149">1</text><text x="136" y="149">2</text>
+      <text x="184" y="149">3</text><text x="232" y="149">4</text><text x="280" y="149">5</text>
+      <text x="276" y="58">cm</text>
+    </g><rect x="40" y="42" width="168" height="25" rx="4" fill="#94c2b8"/>`,
 };
-diagramArt.tree = diagramArt.foodweb;
-diagramArt.molecule = diagramArt.atom;
-diagramArt.reaction = diagramArt.beakers;
-diagramArt.gas = diagramArt.beakers;
-diagramArt.ramp = diagramArt.forces;
-diagramArt.weather = diagramArt.water;
-diagramArt.stars = diagramArt.solar;
-diagramArt.lab = diagramArt.beakers;
-diagramArt.measure = diagramArt.graph;
 diagramArt.convergent =
   '<path d="M20 90h120l25 22 90 60H20Z" fill="#e0c4a1"/><path d="M300 75H175l-20 26 75 71h70Z" fill="#bdcda4"/><path d="m40 55 80 0m-12-9 12 9-12 9m170-24h-70m12-9-12 9 12 9M165 101l75 62"/><path d="m215 76 22-36 22 36" fill="#d3af8d"/>';
 diagramArt.transform =
@@ -277,18 +328,65 @@ Object.assign(diagramDescriptions, {
     "Simplified digestive outline. Food moves from the mouth down the esophagus to the stomach and intestines.",
   circulatory:
     "Simplified circulatory model with the heart and blood vessels. Red and blue are diagram color codes; blood with less oxygen is dark red.",
-  tree: "Simple feeding relationship used to compare living things and group their traits. Classification also uses genetic evidence.",
+  tree: "Two examples of orders within the class Mammalia are primates and carnivorans.",
   molecule:
-    "A simplified atomic model illustrates electrons in energy levels. Bonds depend on outer-shell electrons.",
+    "A water molecule has two hydrogen atoms bonded to one oxygen atom in a bent shape.",
   reaction:
-    "Two beakers model substances before mixing. A new gas or solid can be evidence of a chemical reaction.",
-  gas: "Containers model matter in laboratory samples. Gas particles are widely spaced and collide with container walls.",
-  ramp: "A box on an inclined ramp. A smaller force can act over a longer distance to raise the box.",
-  weather:
-    "Water-cycle model showing evaporation, cloud formation and rain. Weather depends on air, water and energy transfer.",
-  stars:
-    "A simplified spiral galaxy model containing many stars, gas and dust. Sizes, positions and distances are not to scale.",
-  lab: "Laboratory containers for an investigation. Plan a fair test, measure carefully and follow teacher safety instructions.",
+    "A model reaction. Two pairs of like atoms rearrange into two mixed pairs. The number of atoms of each kind stays the same.",
+  gas: "Two equal containers hold the same gas. The first has four particles and the second has eight.",
+  ramp: "A ball at the foot of a ramp. An arrow traces a path up the slope to the same ball’s outline near the top.",
+  weather: "A cloud partly covers the Sun. Raindrops fall from its base.",
+  stars: "A spiral galaxy with a bright central region and curved arms.",
+  lab: "An observation checklist and a pencil. Two observations have been recorded.",
   measure:
-    "A labeled illustrative bar chart for comparing measured categories. Use the question’s data table for actual values.",
+    "The ends of a strip line up with zero and 3.5 centimetres on a ruler.",
 });
+
+// Original botanical drawing. Coordinates and art are fixed here. Progress
+// only changes which flowers are open, never the markup passed to svg().
+const propagationRack = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 324 140" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M10 108Q14 19 93 25C145-5 205 7 220 28Q300 10 314 106Z" fill="var(--lab-surface)" opacity=".68"/>
+  <circle cx="65" cy="33" r="17" fill="#f8cc73"/>
+  <path stroke="#cc9741" stroke-width="2" d="m44 17-4-4m25-4V3m21 15 5-4M39 33h-7m15 17-4 5"/>
+  <path d="M3 111Q66 21 173 84Q253 14 321 105L318 120H10Z" fill="var(--lab-brand)" opacity=".12"/>
+  <path stroke="var(--lab-brand)" stroke-width="2" d="M174 19v13m-6-6h12m64 7v9m-4-5h8m-123-7v8m-4-4h8" />
+  <g stroke="#79542f" stroke-width="2">
+    <rect x="10" y="78" width="304" height="18" rx="4" fill="#b5804b"/>
+    <path d="M14 92v38h12V92m272 0v38h12V92" fill="#ddb475"/>
+  </g>
+  ${[42, 27, 32, 18, 33, 25, 39, 28]
+    .map(
+      (height, i) => `
+    <g transform="translate(${36 + i * 36} 69)">
+      <path d="M-10 2v41a10 10 0 0 0 20 0V2" fill="#f7fffc" stroke="#34685a" stroke-width="2"/>
+      <path d="M-8 24q4-4 8-2t8-1v22a8 8 0 0 1-16 0Z" fill="#7fcbbb"/>
+      <path d="M-6 5v35" stroke="white" stroke-width="2"/>
+      <rect x="-13" y="-3" width="26" height="7" rx="3" fill="#d6f0e2" stroke="#34685a" stroke-width="2"/>
+      <path d="M0 9q-6 12-1 19t-1 17m0-18 5 6m-4 3-4 4" stroke="#9e7640" stroke-width="1.5"/>
+      <path d="M0 11V-14" stroke="#427444" stroke-width="3"/>
+      <path d="M0-11q-14 2-15-14Q-2-25 0-11Z" fill="#93bc5b" stroke="#417438" stroke-width="1.6"/>
+      <path d="M0-7Q1-22 16-21Q14-6 0-7Z" fill="#619354" stroke="#386540" stroke-width="1.6"/>
+      <g class="flower">
+        <path d="M0-10Q4-19 0-${height}" stroke="#386540" stroke-width="3"/>
+        <g transform="translate(0 -${height})" stroke="#975929" stroke-width="1.5">
+          <path d="M0-6C3-17 15-11 7-3C18-4 15 9 6 5C12 15-3 16 0 7C-8 15-16 5-7 2C-19-3-10-14 0-6Z" fill="${["#ffdb73", "#ff9882", "#fff5cf"][i % 3]}"/>
+          <circle r="4" fill="#f8ae3a"/>
+        </g>
+      </g>
+    </g>`,
+    )
+    .join("")}
+  <g stroke="#80542e" stroke-width="2">
+    <rect x="7" y="81" width="310" height="13" rx="4" fill="#dfa16a"/>
+    <rect x="3" y="128" width="318" height="9" rx="4" fill="#bc8051"/>
+    <path d="M16 86h44m88 0h84m16 0h57" stroke="#fff1c0"/>
+  </g>
+</svg>`;
+
+export function gardenRack(answers: number) {
+  const rack = svg(propagationRack, "garden-rack");
+  rack.querySelectorAll(".flower").forEach((flower, i) => {
+    flower.classList.toggle("in-bloom", i < answers);
+  });
+  return rack;
+}

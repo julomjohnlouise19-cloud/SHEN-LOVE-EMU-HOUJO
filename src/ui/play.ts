@@ -161,39 +161,36 @@ export async function playPage(runId: string) {
       );
     }
   } else if (q.options) {
-    const renderOptions = () =>
-      answerArea.replaceChildren(
-        ...q
-          .options!.filter(
-            (o) =>
-              !hints.has(q.id) ||
-              o.id !== q.options!.find((x) => x.id !== q.answer)?.id ||
-              revealing,
-          )
-          .map((o) =>
-            button(
-              h(
-                "span",
-                null,
-                h(
-                  "span",
-                  { class: "option-letter" },
-                  String.fromCharCode(65 + q.options!.indexOf(o)),
-                ),
-                h("span", null, o.text),
-                revealing && o.id === q.answer ? icon("check", 18) : null,
-              ),
-              () => {
-                update(o.id);
-                renderOptions();
-              },
-              `answer-option ${value === o.id ? "selected" : ""} ${revealing && o.id === q.answer ? "correct" : ""} ${revealing && value === o.id && !result?.correct ? "incorrect" : ""}`,
-              { disabled: revealing, "aria-pressed": value === o.id },
-            ),
-          ),
-      );
     if (revealing && result) value = result.value;
-    renderOptions();
+    const excluded =
+      hints.has(q.id) && !revealing
+        ? q.options.find((option) => option.id !== q.answer)
+        : undefined;
+    for (const [i, option] of q.options.entries()) {
+      if (option === excluded) continue;
+      const right = revealing && option.id === q.answer;
+      const wrong = revealing && value === option.id && !result?.correct;
+      const control = button(
+        h(
+          "span",
+          null,
+          h("span", { class: "option-letter" }, String.fromCharCode(65 + i)),
+          h("span", null, option.text),
+          right ? icon("check", 18) : wrong ? icon("close", 18) : null,
+        ),
+        () => {
+          update(option.id);
+          // Keep the focused answer in the document when changing selection.
+          for (const item of answerArea.querySelectorAll(".answer-option")) {
+            item.classList.toggle("selected", item === control);
+            item.setAttribute("aria-pressed", String(item === control));
+          }
+        },
+        `answer-option ${value === option.id ? "selected" : ""} ${right ? "correct" : wrong ? "incorrect" : ""}`,
+        { disabled: revealing, "aria-pressed": value === option.id },
+      );
+      answerArea.append(control);
+    }
   } else {
     const answer = input(
       "answer",
@@ -310,7 +307,7 @@ export async function playPage(runId: string) {
   );
   return h(
     "div",
-    { class: "play-page page-enter" },
+    { class: "play-page page-enter", "data-branch": deck.branch },
     h(
       "div",
       { class: "play-topline" },

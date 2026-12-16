@@ -1,5 +1,18 @@
 # The Cozy Science Lab — build plan
 
+## Illustrated field notes and science practice
+
+- [x] Pair the welcome artwork with its source photos, a six-observation field guide and offline credits. Reuse the guide on Science Island.
+- [x] Give each of the five branches a different transition, respect motion preferences and give all 27 decks distinct labeled diagrams.
+- [x] Add three-question previews with explanations and missed-card retries. Keep these separate from saved work, class credits and mastery.
+- [x] Add keyboard topic search to My lab, grade and progress filters to the branch pages, and an eight-flower garden using daily practice totals.
+- [x] Verify light and dark palettes on phones, inspect the new diagrams and check keyboard navigation. Run lint, type checking, the unit suite, science validation, reading checks, reward simulation and SQL consistency checks.
+- [x] Complete production browser checks and confirm that offline photos and questions work at the GitHub Pages path.
+
+Local verification covers 130 unit and property tests, 972 reviewed questions, 891 misconception repairs and 3,800 generated items. Across the full run and targeted reruns, all 110 standard browser scenarios passed. The initial run exposed an outdated fallback color assertion. A repeat run also exposed a test that assumed a shuffled deck always started with multiple choice. The test now accepts either a written or selectable first question and checks keyboard focus on a fixed multiple-choice example. All 17 affected startup, welcome, preview and feedback scenarios passed together on the final build.
+
+The separate Pages test passed with all six photos and a sample quiz available offline. Thirty selected classroom scenarios passed using a simulated service. Checks used local builds, fixture media and local science reference validation. No changes were deployed to a live classroom.
+
 ## Restore supplied videos and reliable pictures/icons
 
 - [x] Restore exactly the original 23 PDF-supplied videos and real category counts; retain search, source links, thumbnails, playback and study focus.

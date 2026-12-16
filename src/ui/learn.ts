@@ -1,3 +1,6 @@
+import { reducedMotion } from "../store/experience";
+import { fieldNotesButton } from "./field-notes";
+import { subjectArt } from "./subject-art";
 import { diarySticker } from "./diary-art";
 import { branches, decks, deckById, branchById } from "../data/catalog";
 import { currentUser, getState, dispatch, loadDeck, clock } from "../store";
@@ -13,7 +16,14 @@ import { sourceButton } from "./sources";
 import { sessionQuestions } from "../core/learning-support";
 const topicQueries = new Map<string, string>();
 
-function topicFinder() {
+export function openTopicFinder() {
+  const picker = modal("Find a topic", [], true);
+  const finder = topicFinder(picker.close);
+  picker.dialog.append(finder);
+  finder.querySelector("input")?.focus();
+}
+
+function topicFinder(beforeOpen?: () => void) {
   const user = currentUser()!,
     rules = getState().rules;
   const search = input(
@@ -25,11 +35,46 @@ function topicFinder() {
   search.required = false;
   search.id = "topic-query";
   search.setAttribute("aria-controls", "topic-results");
-  const status = h("p", { class: "topic-status", role: "status" });
+  search.setAttribute("aria-describedby", "topic-status");
+  const status = h("p", {
+    id: "topic-status",
+    class: "topic-status",
+    role: "status",
+  });
   const results = h("div", { id: "topic-results", class: "topic-results" });
+  const suggestions = h(
+    "div",
+    { class: "topic-suggestions" },
+    ...["Cells", "Atoms", "Forces", "Volcanoes"].map((topic) =>
+      button(
+        topic,
+        () => {
+          search.value = topic;
+          render();
+          search.focus();
+        },
+        "button outline",
+      ),
+    ),
+  );
   const clearSearch = () => {
+    const oldValue = search.value;
+    search.parentElement?.querySelector(".query-ghost")?.remove();
+    if (oldValue && !reducedMotion()) {
+      // Keep focus and clear the real field immediately, even on rapid input.
+      const copy = h(
+        "span",
+        { class: "query-ghost", "aria-hidden": true },
+        oldValue,
+      );
+      search.after(copy);
+      const fade = copy.animate(
+        [{ opacity: 0.7 }, { opacity: 0, transform: "translateY(-4px)" }],
+        { duration: 160 },
+      );
+      fade.onfinish = () => copy.remove();
+    }
     search.value = "";
-    topicQueries.set(user.id, "");
     render();
     search.focus();
   };
@@ -41,12 +86,12 @@ function topicFinder() {
   function render() {
     const query = search.value.trim().toLowerCase();
     topicQueries.set(user.id, search.value);
-    clear.hidden = !query;
+    clear.hidden = !search.value;
+    suggestions.hidden = !!query;
     results.hidden = !query;
     if (!query) {
       results.replaceChildren();
-      status.textContent =
-        "27 science decks across five branches. Start with a topic or a question.";
+      status.textContent = `${decks.length} science decks across five branches. Try a topic below.`;
       return;
     }
     const words = query.split(/\s+/);
@@ -62,7 +107,7 @@ function topicFinder() {
       ...matches.map((deck) => {
         const locked =
           deck.branch === "skills" && levelOf(user, rules) < rules.skillsLevel;
-        return button(
+        const result = button(
           h(
             "span",
             { class: "topic-result-copy" },
@@ -76,7 +121,10 @@ function topicFinder() {
                 : `Grades ${deck.grades.join(" & ")} · ${deck.description}`,
             ),
           ),
-          () => openDeck(deck.id),
+          () => {
+            beforeOpen?.();
+            openDeck(deck.id);
+          },
           "topic-result",
           {
             disabled: locked,
@@ -85,12 +133,48 @@ function topicFinder() {
               : `Open ${deck.name}`,
           },
         );
+        if (!locked) result.append(icon("arrow", 20));
+        return result;
       }),
     );
+    if (results.querySelector("button:enabled")) {
+      status.append(
+        h(
+          "span",
+          { class: "topic-keyboard-hint" },
+          " Use the arrow keys to browse and Enter to open.",
+        ),
+      );
+    }
   }
-  search.addEventListener("input", render);
+  search.addEventListener("input", () => {
+    search.parentElement?.querySelector(".query-ghost")?.remove();
+    render();
+  });
+  results.addEventListener("keydown", (event) => {
+    const options = Array.from(
+      results.querySelectorAll<HTMLButtonElement>("button:enabled"),
+    );
+    const current = options.indexOf(
+      document.activeElement as HTMLButtonElement,
+    );
+    if (event.key === "Escape" || (event.key === "ArrowUp" && current === 0)) {
+      event.preventDefault();
+      search.focus();
+    } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      options[current + (event.key === "ArrowDown" ? 1 : -1)]?.focus();
+    }
+  });
   search.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") {
+    if (event.isComposing) return;
+    const first = results.querySelector<HTMLButtonElement>("button:enabled");
+    if (first && (event.key === "ArrowDown" || event.key === "Enter")) {
+      event.preventDefault();
+      if (event.key === "Enter") first.click();
+      else first.focus();
+    }
+    if (event.key === "Escape" && search.value) {
       event.preventDefault();
       clearSearch();
     }
@@ -98,13 +182,15 @@ function topicFinder() {
   render();
   return h(
     "section",
-    { class: "topic-finder paper", "aria-labelledby": "topic-finder-title" },
-    h("h2", { id: "topic-finder-title" }, "Find your next discovery"),
-    h(
-      "p",
-      { class: "muted" },
-      "Know what you’re curious about? Find it across the whole science island.",
-    ),
+    beforeOpen
+      ? { class: "topic-finder picker", "aria-label": "Topics" }
+      : {
+          class: "topic-finder paper",
+          "aria-labelledby": "topic-finder-title",
+        },
+    beforeOpen
+      ? null
+      : h("h2", { id: "topic-finder-title" }, "Find your next discovery"),
     h(
       "label",
       { class: "topic-search-label", for: "topic-query" },
@@ -122,6 +208,7 @@ function topicFinder() {
       clear,
     ),
     status,
+    suggestions,
     results,
   );
 }
@@ -132,9 +219,10 @@ export function islandPage() {
     "div",
     { class: "page-enter" },
     pageHeading(
-      "FOLLOW YOUR CURIOSITY",
-      "A whole island of a-ha moments.",
-      "Five little worlds. One big adventure in science.",
+      "SCIENCE ISLAND",
+      "What do you want to explore?",
+      "Search for a topic or choose a branch on the map.",
+      fieldNotesButton(),
     ),
     topicFinder(),
     h(
@@ -155,12 +243,12 @@ export function islandPage() {
       h(
         "div",
         null,
-        h("p", { class: "eyebrow" }, "A LITTLE PLAY. A LOT OF A-HA."),
+        h("p", { class: "eyebrow" }, "LEARN THROUGH PLAY"),
         h("h2", null, "Discovery Activities"),
         h(
           "p",
           null,
-          "Four little islands for your next a-ha: connect ideas, follow hidden words, grow your memory or wander among the planets.",
+          "Match ideas, find hidden words, test your memory or explore the planets.",
         ),
       ),
       h(
@@ -187,18 +275,24 @@ export function islandPage() {
       ),
       ...branches.map((b, i) => {
         const locked = b.id === "skills" && levelOf(u, r) < r.skillsLevel;
+        const topics = decks.filter((deck) => deck.branch === b.id);
+        const completed = topics.filter(
+          (deck) => u.mastery[deck.id]?.completed,
+        ).length;
         return button(
           h(
             "span",
             { class: "island-inner" },
-            mascot(b.icon),
+            subjectArt(b.id),
             h("strong", null, b.name),
             h(
               "span",
               null,
               locked
                 ? `Opens at Level ${r.skillsLevel}`
-                : `${b.id === "skills" ? 3 : 6} decks to discover`,
+                : completed
+                  ? `${completed} of ${topics.length} decks completed`
+                  : `${topics.length} decks to discover`,
             ),
             h(
               "span",
@@ -213,6 +307,7 @@ export function islandPage() {
                 )
               : go(`/branch/${b.id}`),
           `map-island island-${i} ${b.color} ${locked ? "island-locked" : ""}`,
+          { "data-branch": b.id },
         );
       }),
       h(
@@ -257,14 +352,41 @@ export function branchPage(id: string) {
   search.required = false;
   search.setAttribute("aria-label", "Search decks");
   const list = h("div", { class: "deck-grid" });
+  const summary = h("span", { class: "deck-count", role: "status" });
+  const topics = decks.filter((d) => d.branch === id);
+  const filters = [
+    { name: "All decks", accepts: () => true },
+    {
+      name: "My grade",
+      accepts: (d: (typeof topics)[number]) => d.grades.includes(u.grade),
+    },
+    {
+      name: "Unfinished",
+      accepts: (d: (typeof topics)[number]) => !u.mastery[d.id]?.completed,
+    },
+  ];
+  let selected = filters[0];
+  const choices = filters.map((filter) =>
+    button(
+      filter.name,
+      () => {
+        selected = filter;
+        render();
+      },
+      "button outline",
+    ),
+  );
   const render = () => {
-    const filtered = decks.filter(
-      (d) =>
-        d.branch === id &&
-        `${d.name} ${d.description}`
-          .toLowerCase()
-          .includes(search.value.toLowerCase()),
+    choices.forEach((control, i) =>
+      control.setAttribute("aria-pressed", String(filters[i] === selected)),
     );
+    const query = search.value.trim().toLowerCase();
+    const filtered = topics.filter(
+      (d) =>
+        selected.accepts(d) &&
+        `${d.name} ${d.description}`.toLowerCase().includes(query),
+    );
+    summary.textContent = `${filtered.length} of ${topics.length} decks`;
     list.replaceChildren(
       ...filtered.map((d) => {
         const m = u.mastery[d.id],
@@ -326,9 +448,27 @@ export function branchPage(id: string) {
     if (!filtered.length)
       list.append(
         h(
-          "p",
-          { class: "muted" },
-          "No decks with that name. Try a different little clue.",
+          "div",
+          { class: "deck-empty" },
+          h(
+            "p",
+            null,
+            query
+              ? "No decks match this search."
+              : selected === filters[2]
+                ? "You’ve finished this branch. Pick a deck to review."
+                : "There are no decks for your grade here.",
+          ),
+          button(
+            "Show all decks",
+            () => {
+              search.value = "";
+              selected = filters[0];
+              render();
+              search.focus();
+            },
+            "button outline",
+          ),
         ),
       );
   };
@@ -336,21 +476,22 @@ export function branchPage(id: string) {
   render();
   return h(
     "div",
-    { class: "page-enter" },
+    { class: "page-enter branch-page", "data-branch": b.id },
     pageHeading(
-      `MEET ${b.mascot.toUpperCase()}`,
+      "Science Island",
       b.name,
       b.description,
-      h("div", { class: `branch-avatar ${b.color}` }, mascot(b.icon)),
+      h("div", { class: `branch-avatar ${b.color}` }, subjectArt(b.id)),
     ),
     h(
       "div",
       { class: "branch-toolbar" },
       h(
-        "span",
-        null,
-        `${decks.filter((d) => d.branch === id).length} decks · Little steps, lasting knowledge`,
+        "div",
+        { class: "deck-filters", role: "group", "aria-label": "Filter decks" },
+        ...choices,
       ),
+      summary,
       h("div", { class: "search-field" }, icon("search", 18), search),
     ),
     list,
@@ -364,9 +505,13 @@ export function openDeck(id: string, defaultLevel?: Difficulty) {
   let level: Difficulty = defaultLevel ?? recommendDifficulty(m);
   const levels = h("div", { class: "difficulty-options" });
   const { close } = modal(d.name, [
-    h("div", { class: `deck-sheet-art ${b.color}` }, diagram(d.diagram)),
+    h(
+      "div",
+      { class: `deck-sheet-art ${b.color}`, "data-branch": b.id },
+      diagram(d.diagram),
+    ),
     h("p", { class: "muted" }, d.description),
-    h("p", { class: "eyebrow" }, "MAKE YOURSELF COMFORTABLE"),
+    h("p", { class: "eyebrow" }, "Choose a difficulty"),
     levels,
     h(
       "div",
@@ -424,34 +569,37 @@ export function openDeck(id: string, defaultLevel?: Difficulty) {
       "Hints are welcome. Mix-ups help you learn. Your daily play merits are capped so steady effort beats grinding.",
     ),
   ]);
-  const renderLevels = () =>
-    levels.replaceChildren(
-      ...(["easy", "medium", "hard"] as Difficulty[]).map((l, i) =>
-        button(
+  levels.append(
+    ...(["easy", "medium", "hard"] as Difficulty[]).map((l, i) =>
+      button(
+        h(
+          "span",
+          null,
           h(
-            "span",
+            "strong",
             null,
-            h(
-              "strong",
-              null,
-              ["Easy peasy", "A little stretch", "Big brain time"][i],
-            ),
-            h(
-              "small",
-              null,
-              ["Recall & recognize", "Apply & explain", "Analyze & reason"][i],
-            ),
+            ["Easy peasy", "A little stretch", "Big brain time"][i],
           ),
-          () => {
-            level = l;
-            renderLevels();
-          },
-          `difficulty-option ${level === l ? "selected" : ""}`,
-          { "aria-pressed": level === l },
+          h(
+            "small",
+            null,
+            ["Recall & recognize", "Apply & explain", "Analyze & reason"][i],
+          ),
         ),
+        () => {
+          level = l;
+          for (const [index, choice] of Array.from(
+            levels.querySelectorAll("button"),
+          ).entries()) {
+            choice.classList.toggle("selected", index === i);
+            choice.setAttribute("aria-pressed", String(index === i));
+          }
+        },
+        `difficulty-option ${level === l ? "selected" : ""}`,
+        { "aria-pressed": level === l },
       ),
-    );
-  renderLevels();
+    ),
+  );
 }
 export async function startDeck(
   id: string,

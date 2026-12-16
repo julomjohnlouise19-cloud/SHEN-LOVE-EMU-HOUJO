@@ -1,6 +1,7 @@
 import { branches, decks } from "../data/catalog";
 import { getState } from "../store";
 import { h } from "./dom";
+import { icon } from "./svg";
 const titles: Record<string, string> = {
   "/": "My lab",
   "/island": "Science Island",
@@ -83,7 +84,7 @@ export function pageNavigation(route: string) {
           "aria-label": `Back to ${parentLabel}`,
           title: `Return to ${parentLabel}`,
         },
-        h("span", { class: "return-arrow", "aria-hidden": true }, "×"),
+        icon("arrow", 20),
       ),
     );
   nav.append(

@@ -1,0 +1,44 @@
+The Cozy Science Lab
+Field notes and picture credits
+
+The welcome page starts with illustrated interpretations. Choose View photos to
+see the source photographs. Field notes always shows the photographs. The
+illustrations are AI-assisted adaptations made for this educational project.
+Photos are encoded as WebP at web resolution and cropped to fit the page.
+
+Red panda
+Google Chrome Labs, Squoosh demo photograph. Photographer not listed.
+https://github.com/GoogleChromeLabs/squoosh/blob/e8d35e0fb66eb16eff6fe8fc773eabcbb7128de3/src/shared/prerendered-app/Intro/imgs/demos/demo-large-photo.jpg
+Squoosh repository license, Apache 2.0, included in squoosh-license.txt.
+The original photograph inspired the red panda illustration.
+
+OpenStax textbook photography
+The following four images and illustrated adaptations are shared under
+Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International.
+https://creativecommons.org/licenses/by-nc-sa/4.0/
+OpenStax, Rice University, with the individual credits below.
+
+Karner blue butterfly
+J. and K. Hollingsworth, US Fish and Wildlife Service, modified by OpenStax.
+https://github.com/openstax/osbooks-biology-bundle/blob/d9fff1713e72aff2dd41302e52137b9b16158e8c/modules/m66410/index.cnxml
+Image file Figure_44_01_02.jpg
+
+Fluorite
+OpenStax, Chemistry 2e.
+https://github.com/openstax/osbooks-chemistry-bundle/blob/78b742a7fed1379705c5d882cee1ebfab7f58dc9/modules/m68810/index.cnxml
+Image file CNX_Chem_15_00_Fluorite.jpg
+
+Hot-air balloons
+Anthony Quintano, modified by OpenStax, Chemistry 2e.
+https://github.com/openstax/osbooks-chemistry-bundle/blob/78b742a7fed1379705c5d882cee1ebfab7f58dc9/modules/m68748/index.cnxml
+Image file CNX_Chem_09_00_HotAirBall.jpg
+
+Jupiter
+NASA and JPL, modified by OpenStax, Astronomy.
+https://github.com/openstax/osbooks-astronomy/blob/dff6acf8df597ceda73985308f838ed38417a606/modules/m59853/index.cnxml
+Image file OSC_Astro_11_01_Jupiter.jpg
+
+Chelsea the cat
+Stefan van der Walt, released under CC0 via scikit-image.
+https://github.com/scikit-image/scikit-image/blob/9d3d93d2c739288b0fa16c6505c79c5d954ec676/src/_skimage2/data/chelsea.png
+https://creativecommons.org/publicdomain/zero/1.0/

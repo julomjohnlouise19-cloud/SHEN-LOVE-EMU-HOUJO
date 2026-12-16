@@ -237,5 +237,31 @@ test("GitHub Pages loads styles, fonts, decks and offline assets under the repos
   expect(
     await page.evaluate(() => sessionStorage.getItem("csl:session")),
   ).toBeNull();
+  const hero = page.locator(".welcome-art");
+  await expect(hero).toHaveAttribute(
+    "src",
+    prefix + "field-notes/red-panda-print.webp",
+  );
+  await hero.evaluate((el: HTMLImageElement) => el.decode());
+  await page.getByRole("button", { name: "View photos" }).click();
+  await expect(hero).toHaveAttribute(
+    "src",
+    prefix + "field-notes/red-panda.webp",
+  );
+  await hero.evaluate((el: HTMLImageElement) => el.decode());
+  for (const photo of await page.locator(".sample-photo").all()) {
+    await photo.scrollIntoViewIfNeeded();
+    await photo.evaluate((img: HTMLImageElement) => img.decode());
+  }
+  await page.getByRole("button", { name: "Field notes", exact: true }).click();
+  await page.getByRole("button", { name: "Previous photo" }).click();
+  await expect(page.locator(".field-name")).toHaveText("Chelsea the cat");
+  await page
+    .locator(".field-observation img")
+    .evaluate((img: HTMLImageElement) => img.decode());
+  await page.keyboard.press("Escape");
+  expect(cachedPaths).toContain(prefix + "field-notes/credits.txt");
+  await page.getByRole("button", { name: "Try Physics questions" }).click();
+  await expect(page.locator(".sample-options button")).toHaveCount(4);
   await context.setOffline(false);
 });

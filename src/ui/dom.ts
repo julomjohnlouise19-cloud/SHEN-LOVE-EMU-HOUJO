@@ -1,3 +1,4 @@
+import { icon } from "./svg";
 import { APP_NAME, schoolLogo } from "./branding";
 export type Child = Node | string | number | false | null | undefined;
 export function h<K extends keyof HTMLElementTagNameMap>(
@@ -111,6 +112,9 @@ export function toast(
     { class: "toast" },
     h("span", null, message),
     action ? button(action.text, action.run, "text-button") : null,
+    button(icon("close", 18), dismiss, "toast-dismiss", {
+      "aria-label": "Dismiss notification",
+    }),
   );
   toastHost ??= document.querySelector<HTMLElement>("#toasts");
   if (!toastHost) return;
@@ -126,7 +130,37 @@ export function toast(
   }
   toastHost.append(el);
   if (activeDialog) el.scrollIntoView({ block: "nearest" });
-  setTimeout(() => el.remove(), 7000);
+  let timer: number;
+  let previous: HTMLElement | undefined;
+  function dismiss() {
+    clearTimeout(timer);
+    if (!el.isConnected || el.classList.contains("leaving")) return;
+    if (el.contains(document.activeElement) && previous?.isConnected)
+      previous.focus({ preventScroll: true });
+    el.classList.add("leaving");
+    el.addEventListener("animationend", (e) => {
+      if (e.target === el) el.remove();
+    });
+    // Also remove when animations are disabled or the window is hidden.
+    window.setTimeout(() => el.remove(), 180);
+  }
+  function scheduleDismiss() {
+    clearTimeout(timer);
+    if (!el.matches(":hover,:focus-within"))
+      timer = window.setTimeout(dismiss, 7000);
+  }
+  el.addEventListener("pointerenter", () => clearTimeout(timer));
+  el.addEventListener("focusin", (event) => {
+    clearTimeout(timer);
+    if (
+      event.relatedTarget instanceof HTMLElement &&
+      !el.contains(event.relatedTarget)
+    )
+      previous = event.relatedTarget;
+  });
+  el.addEventListener("pointerleave", scheduleDismiss);
+  el.addEventListener("focusout", () => queueMicrotask(scheduleDismiss));
+  scheduleDismiss();
 }
 export function modal(
   title: string,
@@ -197,15 +231,10 @@ export function modal(
             h("h2", null, title),
           ),
         ),
-        button(
-          h("span", { "aria-hidden": true }, "×"),
-          close,
-          "icon-button close dialog-close",
-          {
-            "aria-label": "Close and return to page",
-            title: `Close ${title}`,
-          },
-        ),
+        button(icon("close", 20), close, "icon-button close dialog-close", {
+          "aria-label": "Close and return to page",
+          title: `Close ${title}`,
+        }),
       ),
     ),
     ...content.filter(

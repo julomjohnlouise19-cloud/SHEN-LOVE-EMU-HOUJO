@@ -36,13 +36,6 @@
   margin: 15px 14px 0;
   width: calc(100% - 28px);
 }
-.welcome-header-extra {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 18px;
-  align-items: center;
-  justify-content: flex-end;
-}
 .footer > .about-us-button {
   flex-shrink: 0;
 }
@@ -369,13 +362,6 @@
   }
   .welcome-header .brand.school-brand .brand-title {
     font-size: 21px;
-  }
-  .welcome-header-extra {
-    gap: 10px;
-    flex-shrink: 0;
-  }
-  .welcome-header-extra .welcome-tagline {
-    display: none;
   }
   .modal.about-dialog {
     width: calc(100% - 20px);

@@ -488,7 +488,7 @@ export function authModal(registerFirst = false, recoverFirst = false) {
     });
     const password = input(
       "password",
-      joining ? "Create a password, 8+ characters" : "Your password",
+      joining ? "At least 8 characters" : "Your password",
       "",
       "password",
     );
@@ -519,7 +519,9 @@ export function authModal(registerFirst = false, recoverFirst = false) {
       () => {
         const reveal = password.type === "password";
         password.type = reveal ? "text" : "password";
-        show.textContent = reveal ? "Hide" : "Show";
+        show.replaceChildren(
+          h("span", { class: "swap-label" }, reveal ? "Hide" : "Show"),
+        );
         show.setAttribute(
           "aria-label",
           reveal ? "Hide password" : "Show password",
@@ -1487,12 +1489,7 @@ function passwordModal() {
     "",
     "password",
   );
-  const next = input(
-    "new-password",
-    "A new password, 8+ characters",
-    "",
-    "password",
-  );
+  const next = input("new-password", "At least 8 characters", "", "password");
   next.autocomplete = "new-password";
   const error = h("p", { class: "form-error", role: "alert" });
   const { close } = modal("A fresh key to your little lab", [

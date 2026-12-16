@@ -34,10 +34,13 @@ test("raw source HTML provides a styled online-lab link without app scripts", as
   await expect(
     page.getByText("The lab needs JavaScript enabled in your browser."),
   ).toBeVisible();
-  await expect(page.locator(".startup-screen")).toHaveCSS(
-    "background-color",
-    "rgb(247, 246, 237)",
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute(
+    "content",
+    "#f5f7f0",
   );
+  const fallback = page.locator(".startup-screen");
+  await expect(fallback).toHaveCSS("background-color", "rgb(245, 247, 240)");
+  await expect(fallback).toHaveCSS("color", "rgb(41, 59, 53)");
   await expect(
     page.getByText("The Cozy Science Lab", { exact: true }),
   ).toBeVisible();

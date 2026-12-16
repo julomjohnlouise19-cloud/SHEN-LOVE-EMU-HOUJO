@@ -37,17 +37,17 @@ export function resetNavigation() {
   releaseNavigation();
 }
 const nav = [
-  ["/", "home", "My lab"],
-  ["/island", "island", "Science Island"],
+  ["/", "labhome", "My lab"],
+  ["/island", "coast", "Science Island"],
   ["/growth", "sprout", "My growth"],
   ["/review", "box", "Review Box"],
-  ["/sources", "notebook", "Study Room"],
-  ["/suggestions", "heart", "Suggestion box"],
+  ["/sources", "library", "Study Room"],
+  ["/suggestions", "bulb", "Suggestion box"],
   ["/notebook", "notebook", "My notebook"],
   ["/shop", "shop", "Supply shop"],
   ["/spin", "spin", "Daily spin"],
   ["/leaderboard", "trophy", "Leaderboard"],
-  ["/friends", "heart", "Science friends"],
+  ["/friends", "classmates", "Science friends"],
 ];
 const teacherNav = [
   ["/teacher", "home", "Studio overview"],
@@ -145,7 +145,7 @@ export function shell(page: HTMLElement, route: string) {
       "aria-label": "Lab navigation",
     },
     button(
-      "Close menu ×",
+      h("span", null, "Close menu ", icon("close", 16)),
       () => {
         closeNavigation();
         menuButton.focus({ preventScroll: true });

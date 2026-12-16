@@ -4,7 +4,9 @@ import { guestSession } from "../store";
 import { button, h } from "./dom";
 import { authModal } from "./auth";
 import { entryDestination, go } from "./actions";
-import { heroIllustration, icon, mascot } from "./svg";
+import { icon } from "./svg";
+import { welcomePrint } from "./field-notes";
+import { practiceShelf } from "./quick-practice";
 import { brandLink } from "./branding";
 import { connectionNotice } from "./connectivity";
 import { aboutUsButton } from "./about-button";
@@ -24,12 +26,7 @@ export function welcomeHub() {
         brandLink("#/welcome"),
         siteHelpButton(),
       ),
-      h(
-        "div",
-        { class: "welcome-header-extra" },
-        h("span", { class: "welcome-tagline" }, "A HAPPY PLACE TO GET CURIOUS"),
-        aboutUsButton(),
-      ),
+      aboutUsButton(),
     ),
     h(
       "main",
@@ -54,26 +51,37 @@ export function welcomeHub() {
         h(
           "div",
           { class: "welcome-copy" },
-          h("p", { class: "eyebrow" }, "WELCOME TO YOUR SCIENCE ADVENTURE"),
-          h("h1", { id: "welcome-title" }, "A little curiosity starts here."),
+          h(
+            "h1",
+            { id: "welcome-title" },
+            "A little ",
+            h("span", null, "curiosity"),
+            " ",
+            h("br"),
+            "starts here.",
+          ),
           h(
             "p",
             { class: "welcome-description" },
-            "Big questions. Small discoveries. A cozy place to explore science, grow your knowledge, and find your next a-ha moment.",
+            "Explore science with short quizzes, experiments and field notes for Grades 7–10.",
           ),
           h(
             "div",
             { class: "welcome-actions" },
-            button("Sign in", () => authModal(), "button primary"),
-            button("Create account", () => authModal(true), "button outline"),
-          ),
-          button(
-            h("span", null, "Explore as guest", icon("arrow", 17)),
-            async () => {
-              await guestSession();
-              go(entryDestination());
-            },
-            "text-button welcome-guest",
+            button(
+              h("span", null, "Explore as guest", icon("arrow", 18)),
+              async () => {
+                await guestSession();
+                go(entryDestination());
+              },
+              "button primary welcome-guest",
+            ),
+            button("Sign in", () => authModal(), "button outline"),
+            button(
+              "Create account",
+              () => authModal(true),
+              "text-button welcome-register",
+            ),
           ),
           h(
             "p",
@@ -84,43 +92,15 @@ export function welcomeHub() {
               : "Profiles and progress stay in this browser.",
           ),
         ),
-        h("div", { class: "welcome-art" }, heroIllustration()),
+        welcomePrint(),
       ),
-      h(
-        "section",
-        { class: "welcome-features", "aria-label": "What you can discover" },
-        ...[
-          [
-            "sprout",
-            "Follow your curiosity",
-            "Explore life, chemistry, physics, Earth and space.",
-          ],
-          [
-            "flask",
-            "Learn a little, every day",
-            "Try science cards, experiments and tiny challenges.",
-          ],
-          [
-            "cat",
-            "Grow at your own pace",
-            "Save discoveries, revisit tricky ideas and celebrate progress.",
-          ],
-        ].map(([art, title, text]) =>
-          h(
-            "article",
-            null,
-            mascot(art),
-            h("h2", null, title),
-            h("p", null, text),
-          ),
-        ),
-      ),
+      practiceShelf(),
     ),
     h(
       "footer",
       { class: "welcome-footer" },
-      icon("heart", 14),
-      "Made for curious minds. Science only. Wonder always.",
+      icon("heart", 16),
+      "Made for curious minds.",
     ),
   );
 }

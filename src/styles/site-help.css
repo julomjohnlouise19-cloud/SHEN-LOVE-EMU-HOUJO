@@ -261,9 +261,6 @@
   .welcome-header .brand-with-help .site-help-button {
     margin-left: auto;
   }
-  .welcome-header-extra {
-    margin-left: auto;
-  }
 }
 @media (max-width: 380px) {
   .topbar .balance-pill {

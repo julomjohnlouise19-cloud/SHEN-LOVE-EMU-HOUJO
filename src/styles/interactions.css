@@ -1,0 +1,641 @@
+/* Shared surfaces, controls and keyboard states for all color stories. */
+:root {
+  --lab-shadow: none;
+  --panel-radius: 24px;
+  --control-radius: 16px;
+}
+:root .workspace {
+  background: var(--lab-bg);
+}
+:root
+  :is(
+    .page-navigation,
+    .paper,
+    .deck-card,
+    .shop-item,
+    .branch-card,
+    .question-card,
+    .daily-vocabulary,
+    .learning-week,
+    .button,
+    .button.primary,
+    .entry-islet,
+    .sidebar-note
+  ) {
+  box-shadow: none;
+}
+:root .button {
+  border-radius: var(--control-radius);
+  gap: 8px;
+}
+:root .button:hover:not(:disabled) {
+  box-shadow: none;
+  transform: none;
+}
+:root :is(.paper, .deck-card, .question-card, .island-activity-entry) {
+  border-radius: var(--panel-radius);
+}
+:root .page-navigation {
+  padding: 8px 16px;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+:root .main[data-page-route="/"] .page-navigation {
+  position: static;
+  background: transparent;
+  padding: 0;
+  min-height: 0;
+  border: 0;
+  max-width: 1080px;
+  margin: 0 auto 8px;
+}
+.page-navigation .return-link svg {
+  rotate: 180deg;
+}
+:root .page-navigation .return-link {
+  border: 1px solid var(--lab-line);
+}
+:root .sidebar .brand.school-brand {
+  gap: 8px;
+}
+:root .sidebar .brand.school-brand .cozy-wordmark {
+  width: 64px;
+}
+:root .sidebar .brand.school-brand .brand-title {
+  text-wrap: balance;
+}
+:root .sidebar .lab-label {
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  margin: 16px 0 24px;
+  padding: 0;
+  text-align: center;
+}
+:root .sidebar .nav-link {
+  font-size: 14px;
+  min-height: 48px;
+  padding: 8px 16px;
+  gap: 8px;
+  margin-bottom: 4px;
+  border-radius: var(--control-radius);
+}
+:root .sidebar:not(.teacher-sidebar) .nav-link:not(.active):hover {
+  background: var(--lab-bg);
+  border-color: var(--lab-line);
+}
+:root .sidebar:not(.teacher-sidebar) .nav-link.active {
+  background: var(--lab-soft);
+  border-color: var(--lab-line);
+  color: var(--lab-ink);
+  font-weight: 700;
+}
+:root .sidebar:not(.teacher-sidebar) .nav-link .nav-dot {
+  display: none;
+}
+:root .about-us-button {
+  background: var(--lab-surface);
+  border-color: var(--lab-line);
+  color: var(--lab-ink);
+}
+:root
+  :is(
+    .sample-trigger,
+    .button,
+    .topic-result,
+    .password-visibility,
+    .toast-dismiss,
+    .difficulty-option,
+    .welcome-register
+  ):focus-visible {
+  outline: 3px solid var(--lab-brand);
+  outline-offset: 4px;
+}
+:root .topic-finder {
+  padding: 24px;
+  margin-bottom: 24px;
+}
+:root .topic-finder.picker {
+  padding: 0;
+  margin: 0;
+}
+.topic-finder .topic-search-label {
+  margin: 16px 0 8px;
+  color: var(--lab-ink);
+}
+.topic-finder .topic-status,
+.topic-finder .topic-result-copy small {
+  color: var(--lab-muted);
+}
+.topic-finder .topic-status {
+  margin: 8px 0;
+}
+.topic-finder .topic-results {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 232px), 1fr));
+  margin-top: 16px;
+  gap: 8px;
+}
+.topic-finder .topic-result-copy {
+  gap: 8px;
+}
+.topic-finder .topic-result-copy :is(small, span) {
+  font-size: 14px;
+}
+.topic-finder .topic-result:enabled {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  justify-content: space-between;
+}
+.topic-result > .icon {
+  flex: none;
+}
+@media (pointer: coarse) {
+  .topic-keyboard-hint {
+    display: none;
+  }
+}
+.topic-finder .topic-result {
+  color: var(--lab-ink);
+  background: var(--lab-bg);
+  padding: 16px;
+  border-radius: var(--control-radius);
+  border-color: var(--lab-line);
+  min-width: 0;
+}
+.topic-finder .topic-result:hover:enabled {
+  background: var(--lab-soft);
+  border-color: var(--lab-brand);
+}
+.topic-finder .topic-result:disabled {
+  opacity: 1;
+  border-style: dashed;
+}
+.topic-suggestions:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+.topic-suggestions .button {
+  min-height: 44px;
+  padding: 8px 16px;
+  font-size: 14px;
+}
+.topic-search-controls {
+  gap: 8px;
+}
+:root .search-field {
+  background: var(--lab-input, var(--lab-surface));
+  border-radius: var(--control-radius);
+  border: 1px solid var(--lab-line);
+  gap: 8px;
+  padding: 0 16px;
+  position: relative;
+}
+:root .search-field:focus-within {
+  outline: 2px solid var(--lab-brand);
+  outline-offset: 2px;
+}
+:root .search-field input:not([type="checkbox"]) {
+  color: var(--lab-ink);
+  font-size: 16px;
+  min-width: 0;
+  background: transparent;
+  padding: 8px 0;
+  border: none;
+  box-shadow: none;
+  min-height: 44px;
+  outline: none;
+}
+:root .search-field input::placeholder {
+  color: var(--lab-muted);
+}
+.topic-search-field input::-webkit-search-cancel-button {
+  display: none;
+}
+.topic-search-field:has(.query-ghost) input::placeholder {
+  opacity: 0;
+}
+.query-ghost {
+  position: absolute;
+  left: 42px;
+  right: 16px;
+  color: var(--lab-muted);
+  font-size: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+  pointer-events: none;
+}
+:root .terms-check {
+  gap: 8px;
+}
+:root .terms-check input {
+  accent-color: var(--lab-brand);
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+@media (forced-colors: none) {
+  :root .auth-fields .terms-check input[type="checkbox"] {
+    appearance: none;
+    display: grid;
+    place-content: center;
+    border: 2px solid var(--lab-brand);
+    background: var(--lab-surface);
+    border-radius: 8px;
+    padding: 0;
+    margin: 0;
+    cursor: pointer;
+  }
+  :root .auth-fields .terms-check input[type="checkbox"]:checked {
+    background: var(--lab-brand);
+  }
+  .terms-check input:checked::before {
+    content: "";
+    height: 8px;
+    width: 14px;
+    border: solid var(--lab-surface);
+    border-width: 0 0 3px 3px;
+    transform: translateY(-2px) rotate(-45deg);
+  }
+}
+:root .terms-check input:focus-visible {
+  outline: 2px solid var(--lab-brand);
+  outline-offset: 4px;
+}
+:root
+  .field
+  :is(input:not([type="checkbox"], [type="radio"]), textarea, select) {
+  border-radius: var(--control-radius);
+}
+:root .auth-fields .field :is(input, select) {
+  padding: 8px 16px;
+  min-height: 48px;
+  font-size: 16px;
+}
+:root .auth-fields input::placeholder {
+  font-size: 14px;
+  color: var(--lab-muted);
+}
+:root .auth-fields .button.primary,
+:root .sample-body > .button {
+  font-size: 16px;
+  min-height: 48px;
+}
+#toasts .toast {
+  padding: 8px 8px 8px 16px;
+  display: flex;
+  gap: 8px;
+  font-size: 14px;
+  flex-wrap: wrap;
+  border-radius: var(--control-radius);
+  color: var(--lab-ink);
+  background: var(--lab-surface);
+  box-shadow: none;
+  border: 1px solid var(--lab-brand);
+}
+#toasts .toast > span {
+  flex: 1 1 140px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#toasts .toast .text-button {
+  color: var(--lab-brand-deep);
+  font-size: 14px;
+  white-space: normal;
+}
+#toasts .toast-dismiss {
+  display: grid;
+  place-items: center;
+  flex: none;
+  border: 0;
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  background: var(--lab-soft);
+  color: var(--lab-ink);
+  margin-left: auto;
+}
+#toasts .toast-dismiss:focus-visible {
+  outline-offset: 0;
+}
+#toasts .toast.leaving {
+  pointer-events: none;
+}
+.daily-vocabulary .button[aria-expanded]::before {
+  content: "";
+  width: 16px;
+  height: 16px;
+  background:
+    linear-gradient(currentColor, currentColor) center/100% 2px no-repeat,
+    linear-gradient(currentColor, currentColor) center/2px 100% no-repeat;
+}
+.daily-vocabulary .button[aria-expanded="true"]::before {
+  transform: rotate(45deg);
+}
+.swap-label {
+  display: inline-block;
+}
+@media (max-width: 600px) {
+  :root .topic-finder {
+    padding: 16px;
+  }
+  :root .page-navigation {
+    gap: 8px;
+    padding: 8px;
+  }
+  .topic-suggestions .button {
+    padding: 8px;
+  }
+}
+
+/* Feedback follows the action. Animations never gate input or change scores. */
+@keyframes lab-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes lab-pop {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.96);
+  }
+  72% {
+    transform: translateY(-1px) scale(1.015);
+  }
+}
+@keyframes lab-swap {
+  from {
+    opacity: 0;
+    filter: blur(2px);
+    transform: translateY(4px);
+  }
+}
+@keyframes lab-correct {
+  from {
+    stroke-dashoffset: 32;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes lab-nudge {
+  20% {
+    transform: translateX(-4px);
+  }
+  45% {
+    transform: translateX(3px);
+  }
+  65% {
+    transform: translateX(-2px);
+  }
+  85% {
+    transform: translateX(1px);
+  }
+}
+@keyframes lab-arrival {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.96);
+  }
+  75% {
+    transform: translateY(-2px);
+  }
+}
+@keyframes lab-departure {
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+@keyframes lab-load {
+  from {
+    background-position: 100% center;
+  }
+  to {
+    background-position: -100% center;
+  }
+}
+@keyframes lab-heart {
+  40% {
+    transform: scale(1.45) rotate(-8deg);
+    fill: currentColor;
+  }
+  75% {
+    transform: scale(0.9);
+  }
+}
+@keyframes lab-shine {
+  from {
+    transform: translateX(-110%);
+  }
+  to {
+    transform: translateX(110%);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduce"]) {
+    --lab-ease: cubic-bezier(0.2, 0.8, 0.25, 1);
+
+    & .welcome-copy > * {
+      animation: lab-reveal 380ms var(--lab-ease) backwards;
+    }
+    & .welcome-description {
+      animation-delay: 60ms;
+    }
+    & .welcome-actions {
+      animation-delay: 110ms;
+    }
+    & .welcome-storage {
+      animation-delay: 150ms;
+    }
+    & .welcome-art {
+      animation: lab-pop 480ms var(--lab-ease) backwards;
+    }
+    & :is(.my-lab-details dd, .result-stats strong) {
+      animation: lab-pop 300ms var(--lab-ease) backwards;
+    }
+    & .my-lab-details > div:nth-child(2) dd {
+      animation-delay: 55ms;
+    }
+    & .my-lab-details > div:nth-child(3) dd {
+      animation-delay: 110ms;
+    }
+    & .sample-tile {
+      transition:
+        transform 200ms var(--lab-ease),
+        border-color 160ms;
+      overflow: hidden;
+    }
+    & .sample-tile::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      pointer-events: none;
+      background: radial-gradient(
+        circle at var(--shine, 50% 50%),
+        #ffffff42,
+        transparent 55%
+      );
+      transition: opacity 200ms;
+    }
+    & :is(.button, .sample-trigger, .topic-result, .nav-link, .return-link) {
+      transition:
+        scale 160ms var(--lab-ease),
+        background-color 160ms,
+        border-color 160ms;
+    }
+    &
+      :is(
+        .button,
+        .sample-trigger,
+        .topic-result,
+        .nav-link,
+        .return-link
+      ):active:not(:disabled, [aria-disabled="true"]) {
+      scale: 0.98;
+    }
+    &
+      :is(.button, .sample-tile, .topic-result, .return-link)
+      [data-icon="arrow"] {
+      transition: translate 200ms var(--lab-ease);
+    }
+    &
+      :is(.button, .sample-trigger, .topic-result):is(
+        :hover,
+        :focus-visible
+      ):not(:disabled)
+      [data-icon="arrow"] {
+      translate: 4px;
+    }
+    & .return-link:is(:hover, :focus-visible) [data-icon="arrow"] {
+      translate: -4px;
+    }
+    &
+      :is(.sample-options .right, .answer-feedback.success, .welcome-notice)
+      [data-icon="check"]
+      path {
+      stroke-dasharray: 32;
+      animation: lab-correct 0.36s ease-out both;
+    }
+    &
+      :is(
+        .swap-label,
+        .vocabulary-meaning:not([hidden]),
+        .sample-feedback:not(:empty),
+        .sample-body h3,
+        .answer-feedback,
+        .topic-results:not([hidden])
+      ) {
+      animation: lab-swap 220ms var(--lab-ease);
+    }
+    & .terms-check input:checked {
+      animation: lab-pop 0.2s var(--lab-ease);
+    }
+    & .auth-dialog :is(.form-error:not(:empty), input:user-invalid) {
+      animation: lab-nudge 0.32s ease-out;
+    }
+    & .growth-companion.is-cheering [data-icon="heart"] {
+      animation: lab-heart 0.44s ease-out;
+    }
+    & .topic-suggestions:not([hidden]),
+    & .sample-options,
+    & .difficulty-option.selected {
+      animation: lab-pop 0.24s var(--lab-ease);
+    }
+    & .modal[open] {
+      animation: lab-pop 0.18s var(--lab-ease);
+    }
+    & .sidebar.open {
+      transform-origin: top left;
+      animation: lab-arrival 220ms var(--lab-ease);
+    }
+    & #toasts .toast {
+      animation: lab-arrival 280ms var(--lab-ease);
+    }
+    & #toasts .toast.leaving {
+      animation: lab-departure 140ms ease-in forwards;
+    }
+    & .sample-loading::after {
+      animation: lab-swap 0.25s ease-out alternate 4;
+    }
+    & .sample-loading {
+      color: transparent;
+      background: linear-gradient(
+          100deg,
+          var(--lab-ink) 38%,
+          var(--lab-muted) 50%,
+          var(--lab-ink) 62%
+        )
+        0 0/200% 100%;
+      background-clip: text;
+      animation: lab-load 1.25s linear 3;
+    }
+    & .button[aria-busy="true"] {
+      position: relative;
+      overflow: hidden;
+    }
+    & .button[aria-busy="true"]::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        110deg,
+        transparent 25%,
+        #fff4,
+        transparent 75%
+      );
+      pointer-events: none;
+      animation: lab-shine 1s ease-in-out 4;
+    }
+    & .daily-vocabulary .button[aria-expanded]::before {
+      transition: transform 240ms var(--lab-ease);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      & .sample-trigger:hover .sample-tile {
+        transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg))
+          translateY(-4px);
+      }
+      & .sample-trigger:hover .sample-tile::after {
+        opacity: 1;
+      }
+      & :is(.entry-islet, .islet-card-stack i, .deck-art .science-diagram) {
+        transition:
+          translate 0.28s var(--lab-ease),
+          rotate 0.28s var(--lab-ease);
+      }
+      & :is(.entry-islet:hover, .deck-art-button:hover .science-diagram) {
+        translate: 0 -4px;
+        rotate: -4deg;
+      }
+      &
+        :is(
+          .entry-islet:hover + .entry-islet,
+          .entry-islet:has(+ .entry-islet:hover)
+        ) {
+        translate: 0 -2px;
+      }
+      &
+        .adventure-island-link:is(:hover, :focus-visible)
+        .islet-card-stack
+        i:first-child {
+        translate: -8px;
+        rotate: -8deg;
+      }
+      &
+        .adventure-island-link:is(:hover, :focus-visible)
+        .islet-card-stack
+        i:last-child {
+        translate: 8px;
+        rotate: 12deg;
+      }
+    }
+  }
+}
+@media (forced-colors: active) {
+  :root .sample-body .sample-loading {
+    color: CanvasText;
+  }
+}

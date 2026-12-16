@@ -6,16 +6,30 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content"
     />
-    <meta name="theme-color" content="#f7f6ed" />
+    <meta name="theme-color" content="#f5f7f0" />
     <meta
       name="description"
-      content="A little curiosity, a little science, a lot of discovery. A cozy science learning lab for Grades 7–10."
+      content="Try short science quizzes, explore illustrated study guides and practice with interactive experiments for Grades 7–10 in The Cozy Science Lab."
     />
     <meta
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://i.ytimg.com; connect-src 'self'; frame-src 'self' https://www.youtube-nocookie.com; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
     />
     <link rel="icon" type="image/webp" href="/cozy-mark.webp" />
+    <link
+      rel="preload"
+      href="/fonts/fredoka.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/fonts/dm-sans.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
     <title>The Cozy Science Lab · A little wonder, every day</title>
     <meta property="og:site_name" content="The Cozy Science Lab" />
     <meta property="og:title" content="The Cozy Science Lab" />
@@ -26,8 +40,8 @@
         display: grid;
         place-items: center;
         padding: 24px;
-        background: #f7f6ed;
-        color: #29352d;
+        background: #f5f7f0;
+        color: #293b35;
         font:
           18px/1.6 system-ui,
           sans-serif;
@@ -36,29 +50,28 @@
         box-sizing: border-box;
         width: 100%;
         max-width: 38rem;
-        padding: clamp(24px, 6vw, 48px);
-        border: 2px solid #29352d;
+        padding: 32px;
+        border: 2px solid #293b35;
         border-radius: 24px;
         background: #fffdfa;
-        box-shadow: 6px 6px 0 #d7ddc7;
       }
       .startup-card h1 {
         font-size: clamp(26px, 6vw, 36px);
         line-height: 1.2;
       }
       .startup-card a {
-        color: #554184;
+        color: #315b48;
         text-decoration: underline;
         text-underline-offset: 4px;
       }
       .startup-card a:focus-visible {
-        outline: 3px solid #554184;
+        outline: 3px solid #315b48;
         outline-offset: 4px;
       }
       .startup-brand {
         display: flex;
         align-items: center;
-        gap: 14px;
+        gap: 16px;
         margin-bottom: 24px;
       }
       .startup-brand img {

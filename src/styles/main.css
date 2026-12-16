@@ -27,180 +27,6 @@
   flex-wrap: wrap;
   margin-top: 24px;
 }
-.welcome-hub {
-  min-height: 100vh;
-  background: #f8f8f1;
-}
-.welcome-header {
-  max-width: 1220px;
-  padding: 30px 32px;
-  margin: auto;
-  display: flex;
-  justify-content: space-between;
-  gap: 24px;
-  align-items: center;
-}
-.welcome-header .brand {
-  padding-left: 0;
-}
-.welcome-tagline {
-  color: #58614b;
-  font-size: 10px;
-  letter-spacing: 1.5px;
-}
-.welcome-main {
-  max-width: 1220px;
-  padding: 20px 32px 40px;
-  margin: auto;
-}
-.welcome-notice {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  padding: 16px 20px;
-  border: 1px solid #c7d4b3;
-  border-radius: 12px;
-  background: #edf3e4;
-  color: #3c4939;
-}
-.welcome-notice .icon {
-  flex-shrink: 0;
-}
-.welcome-hero {
-  display: grid;
-  grid-template-columns: 1.1fr 0.9fr;
-  align-items: center;
-  gap: 36px;
-  padding: clamp(28px, 4vw, 54px);
-  border: 1px solid #cbd8b9;
-  border-radius: 26px;
-  background: #e8edda;
-  box-shadow: 0 4px 0 #dce2cf;
-}
-.welcome-copy {
-  min-width: 0;
-}
-.welcome-copy h1 {
-  font-size: clamp(36px, 4vw, 54px);
-  line-height: 1.1;
-  font-weight: 500;
-  margin-bottom: 22px;
-}
-.welcome-description {
-  font-size: 16px;
-  line-height: 1.8;
-  color: #505b46;
-  max-width: 36rem;
-}
-.welcome-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin: 28px 0 12px;
-}
-.welcome-actions .button {
-  min-height: 46px;
-  font-size: 14px;
-  padding: 12px 24px;
-}
-.welcome-guest {
-  min-height: 44px;
-  font-size: 14px;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-.welcome-storage {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  font-size: 12px;
-  color: #505b46;
-  margin: 16px 0 0;
-}
-.welcome-storage .icon {
-  flex-shrink: 0;
-}
-.welcome-art {
-  min-width: 0;
-}
-.welcome-art > svg {
-  position: static;
-  inset: auto;
-  margin: 0;
-  transform: none;
-  pointer-events: none;
-  display: block;
-  width: 100%;
-  max-width: 100%;
-  height: auto;
-}
-.welcome-features {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 24px;
-  margin-top: 36px;
-}
-.welcome-features article {
-  padding: 24px;
-  border: 1px solid #e0e3d4;
-  border-radius: 18px;
-  background: #fffefa;
-}
-.welcome-features .mascot {
-  width: 76px;
-  height: 76px;
-}
-.welcome-features h2 {
-  font-size: 23px;
-  font-weight: 500;
-  margin: 12px 0;
-}
-.welcome-features p {
-  line-height: 1.7;
-  color: #58614b;
-  margin-bottom: 0;
-}
-.welcome-footer {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 10px;
-  padding: 20px 28px 30px;
-  color: #58614b;
-  font-size: 12px;
-  text-align: center;
-}
-@media (max-width: 760px) {
-  .welcome-header {
-    padding: 24px;
-  }
-  .welcome-tagline {
-    display: none;
-  }
-  .welcome-main {
-    padding: 8px 20px 24px;
-  }
-  .welcome-hero {
-    grid-template-columns: 1fr;
-    gap: 16px;
-    padding: 28px;
-  }
-  .welcome-copy h1 {
-    font-size: 38px;
-  }
-  .welcome-art {
-    max-width: 370px;
-    justify-self: center;
-  }
-  .welcome-features {
-    grid-template-columns: 1fr;
-    gap: 16px;
-    margin-top: 24px;
-  }
-  .welcome-actions .button {
-    padding: 12px 18px;
-  }
-}
 @media (max-width: 540px) {
   .topbar .breadcrumb {
     display: none;
@@ -750,46 +576,10 @@ strong {
   font-size: 8px;
   color: #595b4c;
 }
-.hero-card {
-  position: relative;
-  background: #e6edda;
-  border: 1px solid #ccd6b8;
-  border-radius: 17px;
-  min-height: 306px;
-  display: flex;
-  padding: 31px 33px;
-  box-shadow: 0 3px 0 #e8e9db;
-  overflow: visible;
-}
-.hero-copy {
-  position: relative;
-  z-index: 2;
-  width: 57%;
-}
-.hero-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  border: 1px solid #ccd7bc;
-  border-radius: 5px;
-  padding: 5px 9px;
-  font-size: 7px;
-  letter-spacing: 1.2px;
-  background: #f0f3e8;
-}
 .tiny-flower {
   font-size: 13px;
   line-height: 1;
   color: #525d3a;
-}
-.hero-copy h2 {
-  font-family: "Fredoka", "Trebuchet MS", sans-serif;
-  font-size: 39px;
-  line-height: 1.18;
-  margin: 17px 0 15px;
-  letter-spacing: 0.15px;
-  font-weight: 500;
-  color: #42523b;
 }
 .underline {
   position: relative;
@@ -808,59 +598,13 @@ strong {
   transform: rotate(-1deg);
   z-index: -1;
 }
-.hero-copy p {
-  font-size: 11.5px;
-  line-height: 1.8;
-  color: #555e4a;
-  margin-bottom: 20px;
-}
-.hero-illustration {
-  position: absolute;
-  width: 48%;
-  height: 290px;
-  right: 6px;
-  bottom: 14px;
-  overflow: visible;
-}
-.hero-footnote {
-  font-size: 8px;
-  color: #565e4b;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  margin-left: 12px;
-  vertical-align: middle;
-}
-.hero-footnote .icon {
-  width: 11px;
-}
-.hero-tape {
-  position: absolute;
-  right: 42px;
-  top: -10px;
-  width: 76px;
-  height: 22px;
-  transform: rotate(10deg);
-  background: #d7cf9c88;
-  clip-path: polygon(0 2%, 99% 5%, 96% 96%, 3% 97%);
-}
-.hero-scribble {
-  position: absolute;
-  right: 48px;
-  bottom: 13px;
-  font-size: 10px;
-  color: #525e40;
-  font-family: "Fredoka", sans-serif;
-  transform: rotate(-6deg);
-  letter-spacing: 0.6px;
-}
 .button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   border-radius: 8px;
-  padding: 11px 17px;
+  padding: 8px 16px;
   font-size: 11px;
   min-height: 40px;
   font-weight: 500;
@@ -3399,19 +3143,6 @@ hr {
     padding-left: 45px;
     padding-right: 45px;
   }
-  .hero-card {
-    min-height: 330px;
-    padding: 36px 40px;
-  }
-  .hero-copy h2 {
-    font-size: 45px;
-  }
-  .hero-copy p {
-    font-size: 13px;
-  }
-  .hero-illustration {
-    height: 320px;
-  }
   .dashboard-columns {
     grid-template-columns: minmax(0, 1fr) 260px;
     gap: 30px;
@@ -3491,30 +3222,6 @@ hr {
   .topbar {
     padding: 0 25px;
   }
-  .hero-copy h2 {
-    font-size: 34px;
-  }
-  .hero-card {
-    padding: 28px;
-  }
-  .hero-footnote {
-    display: flex;
-    margin: 12px 0 0;
-    font-size: 8px;
-  }
-  .hero-illustration {
-    width: 49%;
-    height: 265px;
-    right: 0;
-    bottom: 19px;
-  }
-  .hero-scribble {
-    font-size: 9px;
-    right: 30px;
-  }
-  .hero-copy {
-    width: 62%;
-  }
   .dashboard-columns {
     gap: 18px;
     grid-template-columns: minmax(0, 1fr) 210px;
@@ -3586,12 +3293,6 @@ hr {
   }
   .topbar-actions {
     gap: 14px;
-  }
-  .hero-tag {
-    font-size: 6.7px;
-  }
-  .hero-copy p {
-    font-size: 10.5px;
   }
   .section-heading h2 {
     font-size: 20px;
@@ -3679,44 +3380,6 @@ hr {
   .dashboard-columns {
     grid-template-columns: minmax(0, 1fr) 190px;
     gap: 18px;
-  }
-  .hero-card {
-    min-height: 290px;
-    padding: 26px;
-  }
-  .hero-copy h2 {
-    font-size: 31px;
-  }
-  .hero-illustration {
-    width: 45%;
-    height: 230px;
-    right: -3px;
-    bottom: 35px;
-  }
-  .hero-scribble {
-    right: 16px;
-    bottom: 23px;
-  }
-  .hero-copy p {
-    font-size: 10px;
-  }
-  .hero-copy {
-    width: 65%;
-  }
-  .hero-tag {
-    font-size: 6px;
-    letter-spacing: 0.9px;
-  }
-  .hero-copy .button {
-    font-size: 10px;
-    padding: 10px 13px;
-    min-height: 35px;
-  }
-  .hero-footnote {
-    font-size: 7px;
-  }
-  .hero-footnote .icon {
-    width: 10px;
   }
   .section-heading h2 {
     font-size: 18px;
@@ -4017,30 +3680,6 @@ hr {
   .page-heading h1 {
     font-size: 30px;
   }
-  .hero-card {
-    min-height: 290px;
-  }
-  .hero-copy h2 {
-    font-size: 35px;
-  }
-  .hero-illustration {
-    width: 48%;
-    height: 250px;
-    right: 0;
-    bottom: 22px;
-  }
-  .hero-copy {
-    width: 61%;
-  }
-  .hero-copy p {
-    font-size: 10.5px;
-  }
-  .hero-footnote {
-    display: none;
-  }
-  .hero-tag {
-    font-size: 6.5px;
-  }
   .dashboard-columns {
     grid-template-columns: minmax(0, 1fr) 210px;
     gap: 21px;
@@ -4093,11 +3732,6 @@ hr {
   }
   .quest-link {
     font-size: 8px;
-  }
-  .hero-scribble {
-    font-size: 9px;
-    right: 20px;
-    bottom: 17px;
   }
   .next-deck {
     flex-wrap: wrap;
@@ -4280,52 +3914,6 @@ hr {
   .streak-pill > .icon {
     height: 14px;
     width: 14px;
-  }
-  .hero-card {
-    padding: 23px;
-    min-height: 388px;
-    overflow: hidden;
-    border-radius: 14px;
-  }
-  .hero-copy {
-    width: 100%;
-  }
-  .hero-tag {
-    font-size: 6.4px;
-    letter-spacing: 1px;
-  }
-  .hero-copy h2 {
-    font-size: 35px;
-    margin: 16px 0 13px;
-  }
-  .hero-copy p {
-    font-size: 10px;
-    max-width: 235px;
-    margin-bottom: 16px;
-  }
-  .hero-copy .button {
-    font-size: 10px;
-    min-height: 36px;
-    padding: 10px 14px;
-  }
-  .hero-illustration {
-    width: 72%;
-    height: 200px;
-    right: -23px;
-    bottom: 1px;
-    z-index: 0;
-  }
-  .hero-copy .button {
-    position: relative;
-    z-index: 2;
-  }
-  .hero-scribble {
-    bottom: 11px;
-    font-size: 8px;
-    right: 18px;
-  }
-  .hero-tape {
-    right: 27px;
   }
   .dashboard-columns {
     display: flex;
@@ -5470,11 +5058,6 @@ hr {
     height: 36px;
   }
 }
-.hero-scribble {
-  display: flex;
-  gap: 3px;
-  align-items: center;
-}
 .password-link {
   margin-top: 15px;
   font-size: 10px;
@@ -5910,35 +5493,6 @@ hr {
 }
 
 @media (max-width: 380px) {
-  .hero-card {
-    display: block;
-    height: auto;
-    min-height: 0;
-    padding: 24px 20px;
-  }
-  .hero-card .hero-copy {
-    width: 100%;
-    max-width: none;
-    padding: 0;
-  }
-  .hero-card .hero-copy h2 {
-    font-size: 30px;
-    line-height: 1.18;
-  }
-  .hero-card > .hero-illustration {
-    position: static;
-    inset: auto;
-    width: 100%;
-    max-width: 100%;
-    height: auto;
-    transform: none;
-    margin: 16px 0 0;
-  }
-  .hero-card > .hero-scribble {
-    position: static;
-    justify-content: flex-end;
-    margin-top: 10px;
-  }
   .branch-grid,
   .daily-column {
     grid-template-columns: 1fr;

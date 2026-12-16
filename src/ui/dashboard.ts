@@ -1,12 +1,13 @@
 import { decks, deckById } from "../data/catalog";
-import { currentUser, getState, clock } from "../store";
-import { dayKey } from "../core/time";
+import { currentUser, getState } from "../store";
+import { LEARNING_DAY_GOAL } from "../core/learning-calendar";
+import { learningToday, watchLearningDay } from "./learning-day";
+import { subjectArt } from "./subject-art";
 import { learningGrowth, activeLearningStreak } from "../core/growth";
 import { button, h, progress } from "./dom";
-import { icon } from "./svg";
+import { icon, gardenRack } from "./svg";
 import { go } from "./actions";
-import { pageHeading } from "./shell";
-import { openDeck } from "./learn";
+import { openDeck, openTopicFinder } from "./learn";
 import { APP_NAME } from "./branding";
 import { diarySticker } from "./diary-art";
 import { learningWeekCard } from "./learning-calendar";
@@ -15,7 +16,6 @@ import { vocabularyCard } from "./daily-vocabulary";
 export function dashboard() {
   const user = currentUser()!,
     state = getState();
-  const today = dayKey(clock, state.rules.timezone);
   const growth = learningGrowth(user, state.rules);
   const unfinished = [...state.runs]
     .reverse()
@@ -33,18 +33,49 @@ export function dashboard() {
     )[0] ??
     decks[0];
   const resume = unfinished && unfinishedDeck ? unfinished : undefined;
-  const answers = Math.min(user.daily[today]?.answers ?? 0, 8);
-  const streak = activeLearningStreak(user, today);
+  const garden = h("div", { class: "lab-garden", role: "img" });
+  const gardenNote = h("p", { class: "garden-note" });
+  const goal = h("dd");
+  const learningStreak = h("dd");
+  function updateGarden() {
+    const today = learningToday();
+    const learner = currentUser();
+    if (!learner || learner.id !== user.id) return;
+    const answers = Math.min(
+      learner.daily[today]?.answers ?? 0,
+      LEARNING_DAY_GOAL,
+    );
+    const streak = activeLearningStreak(learner, today);
+    garden.setAttribute(
+      "aria-label",
+      `Tabby’s garden. ${answers} of ${LEARNING_DAY_GOAL} flowers in bloom today.`,
+    );
+    garden.replaceChildren(gardenRack(answers), subjectArt("tabby"));
+    gardenNote.textContent =
+      answers === LEARNING_DAY_GOAL
+        ? "All eight flowers are in bloom today!"
+        : "Each answer grows a flower in today’s garden.";
+    goal.replaceChildren(
+      answers + " / " + LEARNING_DAY_GOAL + " answers",
+      progress(
+        (answers / LEARNING_DAY_GOAL) * 100,
+        "Today’s eight-answer learning goal",
+      ),
+    );
+    learningStreak.replaceChildren(
+      streak + (streak === 1 ? " day" : " days"),
+      h(
+        "small",
+        null,
+        streak ? "Keep it going tomorrow." : "Start with one answer.",
+      ),
+    );
+  }
+  updateGarden();
+  watchLearningDay(garden, updateGarden);
   return h(
     "div",
     { class: "dashboard my-lab page-enter" },
-    pageHeading(
-      "YOUR LITTLE LEARNING SPACE",
-      user.id === "guest"
-        ? "Hey, curious mind!"
-        : "Hey, " + user.name.split(" ")[0] + "!",
-      "Make yourself comfortable. There is a little wonder waiting.",
-    ),
     h(
       "section",
       { class: "my-lab-welcome", "aria-label": "Welcome to " + APP_NAME },
@@ -54,17 +85,21 @@ export function dashboard() {
         h(
           "div",
           null,
-          h("p", { class: "eyebrow" }, "A HAPPY PLACE TO GET CURIOUS"),
-          h("h2", null, "Little steps.", h("br"), "Lovely discoveries."),
+          h(
+            "h1",
+            null,
+            user.id === "guest"
+              ? "Hey, curious mind!"
+              : "Hey, " + user.name.split(" ")[0] + "!",
+          ),
+          h(
+            "p",
+            { class: "my-lab-introduction" },
+            "Explore science at your own pace.",
+          ),
+          gardenNote,
         ),
-        h("div", { class: "my-lab-art", "aria-hidden": true }, diarySticker(0)),
-      ),
-      h(
-        "p",
-        { class: "my-lab-introduction" },
-        "Welcome to " +
-          APP_NAME +
-          ". Explore science at your own pace, one little discovery at a time.",
+        garden,
       ),
       h(
         "section",
@@ -78,11 +113,11 @@ export function dashboard() {
           "div",
           null,
           h(
-            "p",
-            { class: "eyebrow" },
-            resume ? "YOUR SAVED DISCOVERY" : "A LITTLE PLACE TO START",
+            "h2",
+            null,
+            icon("cards", 22),
+            resume ? unfinishedDeck!.name : recommended.name,
           ),
-          h("h3", null, resume ? unfinishedDeck!.name : recommended.name),
           h(
             "p",
             null,
@@ -93,16 +128,33 @@ export function dashboard() {
                   " cards answered"
               : "8 cards · About 5 minutes · Grade " + user.grade,
           ),
+          resume
+            ? progress(
+                (resume.answers.length / resume.ids.length) * 100,
+                "Session progress",
+              )
+            : null,
         ),
-        button(
-          h(
-            "span",
-            null,
-            resume ? "Continue learning" : "Start today’s discovery",
-            icon("arrow", 17),
+        h(
+          "div",
+          { class: "discovery-actions" },
+          button(
+            h(
+              "span",
+              null,
+              resume ? "Continue learning" : "Start today’s discovery",
+              icon("arrow", 17),
+            ),
+            () =>
+              resume ? go("/play/" + resume.id) : openDeck(recommended.id),
+            "button primary",
           ),
-          () => (resume ? go("/play/" + resume.id) : openDeck(recommended.id)),
-          "button primary",
+          button(
+            h("span", null, icon("search", 17), "Find a topic"),
+            openTopicFinder,
+            "button outline",
+            { "aria-haspopup": "dialog" },
+          ),
         ),
       ),
     ),
@@ -112,7 +164,16 @@ export function dashboard() {
       h(
         "div",
         null,
-        h("dt", null, icon("sprout", 16), "Your scientist"),
+        h(
+          "dt",
+          null,
+          h(
+            "span",
+            { class: "my-lab-art", "aria-hidden": true },
+            diarySticker(0),
+          ),
+          "Your scientist",
+        ),
         h(
           "dd",
           null,
@@ -120,31 +181,12 @@ export function dashboard() {
           h("small", null, "Level " + growth.level),
         ),
       ),
+      h("div", null, h("dt", null, icon("cards", 16), "Today’s goal"), goal),
       h(
         "div",
         null,
-        h("dt", null, icon("cards", 16), "Today’s little goal"),
-        h(
-          "dd",
-          null,
-          answers + " / 8 answers",
-          progress((answers / 8) * 100, "Today’s eight-answer learning goal"),
-        ),
-      ),
-      h(
-        "div",
-        null,
-        h("dt", null, icon("flame", 16), "Your learning rhythm"),
-        h(
-          "dd",
-          null,
-          streak + (streak === 1 ? " day" : " days"),
-          h(
-            "small",
-            null,
-            streak ? "A little curiosity, day by day." : "A fresh start.",
-          ),
-        ),
+        h("dt", null, icon("flame", 16), "Learning streak"),
+        learningStreak,
       ),
     ),
     vocabularyCard(),
