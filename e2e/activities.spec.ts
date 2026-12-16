@@ -227,7 +227,7 @@ test("flashcards require revealing, requeue practice cards and resume the same r
   ).toBeVisible();
 });
 
-test("Planet Explorer earns eight stamps through field notes and correct checks", async ({
+test("Planet Explorer earns eight stamps through facts and correct checks", async ({
   page,
 }) => {
   await exploreAsGuest(page, "/#/island/activities/planets");
@@ -246,7 +246,7 @@ test("Planet Explorer earns eight stamps through field notes and correct checks"
       .click();
     await expect(
       page.getByRole("region", {
-        name: `${planet.name} field notes`,
+        name: `${planet.name} facts`,
         exact: true,
       }),
     ).toContainText(planet.group);

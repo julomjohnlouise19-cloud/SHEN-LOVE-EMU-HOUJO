@@ -439,7 +439,7 @@ export function applyActivity(
           progress.planetHints.push(planet.id);
         event(
           "hint",
-          "Look closely at the highlighted field notes, then try the planet check.",
+          "Look closely at the highlighted facts, then try the planet check.",
         );
       } else {
         requireThat(
@@ -447,7 +447,7 @@ export function applyActivity(
             Number.isInteger(command.answer) &&
             command.answer >= 0 &&
             command.answer < planet.options.length,
-          "Read this planet's field notes and choose an answer.",
+          "Read this planet's facts and choose an answer.",
         );
         if (progress.stamped.includes(planet.id)) break;
         if (command.answer === planet.answer) {
@@ -468,7 +468,7 @@ export function applyActivity(
         } else
           event(
             "wrong",
-            "Take another look at the field notes, or use a hint. You can try again.",
+            "Take another look at the facts, or use a hint. You can try again.",
           );
       }
       break;

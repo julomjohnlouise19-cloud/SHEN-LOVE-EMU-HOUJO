@@ -1,5 +1,14 @@
 # The Cozy Science Lab — build plan
 
+## Personal portraits, notebooks, JERRY and partner study
+
+- [x] Use each learner’s own portrait by the garden. Make it editable and keep the illustrated fallback and guest refresh behavior.
+- [x] Remove the separate Field notes gallery, duplicate photo downloads and repeated branch thumbnails. Preserve lesson references, attribution and distinct subject motion.
+- [x] Add a full-screen rich notebook with named collections, image insertion, cross-tab conflict handling, local autosave, draft recovery and search.
+- [x] Bring JERRY to the lower left of the welcome, student and teacher screens. Connect website answers to actual destinations, learner-specific study advice and the 27 lesson guides.
+- [x] Add invitation-only study sessions with encrypted messages and two paired games. Exercise the Supabase client against a WebSocket relay fixture and test guest practice in two tabs.
+- [x] Validate app and classroom builds, keyboard navigation, photo restoration, accessible controls, small phone layouts, lesson content and offline loading under the Pages path.
+
 ## Publish illustrated practice with the existing Supabase classroom
 
 - [x] Confirm GitHub Pages uses the Supabase build and that the workflow can reach the classroom and all 972 questions.

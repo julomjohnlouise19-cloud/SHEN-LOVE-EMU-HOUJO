@@ -28,7 +28,7 @@ export function planetExplorer(
         h(
           "p",
           null,
-          "Choose a planet, read its field notes and earn its passport stamp.",
+          "Choose a planet, read its facts and earn its passport stamp.",
         ),
       ),
       h(
@@ -74,8 +74,8 @@ export function planetExplorer(
     h(
       "section",
       {
-        class: "planet-field-notes",
-        "aria-label": `${planet.name} field notes`,
+        class: "planet-overview",
+        "aria-label": `${planet.name} facts`,
       },
       h(
         "div",
@@ -91,7 +91,7 @@ export function planetExplorer(
       h(
         "div",
         { class: "planet-facts" },
-        h("p", { class: "eyebrow" }, "YOUR FIELD NOTES"),
+        h("p", { class: "eyebrow" }, "PLANET FACTS"),
         h(
           "dl",
           { class: "planet-measurements" },

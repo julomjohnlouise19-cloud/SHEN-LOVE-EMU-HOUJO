@@ -108,7 +108,7 @@ async function openImage(file: File, signal?: AbortSignal) {
 }
 export async function prepareImage(
   file: File,
-  kind: "photo" | "banner",
+  kind: "photo" | "banner" | "note",
   signal?: AbortSignal,
 ) {
   const image = await openImage(file, signal);
@@ -134,11 +134,18 @@ export async function prepareImage(
           [256, 0.7],
           [256, 0.55],
         ]
-      : [
-          [1280, 0.82],
-          [1120, 0.72],
-          [960, 0.6],
-        ]) {
+      : kind === "note"
+        ? [
+            [960, 0.8],
+            [800, 0.72],
+            [640, 0.62],
+            [480, 0.58],
+          ]
+        : [
+            [1280, 0.82],
+            [1120, 0.72],
+            [960, 0.6],
+          ]) {
       if (signal?.aborted) throw aborted();
       if (kind === "photo") {
         canvas.width = canvas.height = side;
@@ -166,7 +173,10 @@ export async function prepareImage(
         ),
         signal,
       );
-      if (blob?.type === "image/webp" && blob.size <= 262144)
+      if (
+        blob?.type === "image/webp" &&
+        blob.size <= (kind === "note" ? 110000 : 262144)
+      )
         return { blob, preview: await imageDataUrl(blob) };
       if (blob && blob.type !== "image/webp")
         throw new Error(

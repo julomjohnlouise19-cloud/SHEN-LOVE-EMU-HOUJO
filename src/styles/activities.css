@@ -1289,7 +1289,7 @@
     #6e98bc
   );
 }
-.planet-field-notes {
+.planet-overview {
   display: grid;
   grid-template-columns: 0.8fr 1.5fr;
   border: 1px solid #d1d6e0;
@@ -1631,7 +1631,7 @@
     width: 16px;
     height: 16px;
   }
-  .planet-field-notes {
+  .planet-overview {
     grid-template-columns: 1fr;
   }
   .planet-portrait {

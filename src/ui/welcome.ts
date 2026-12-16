@@ -5,7 +5,6 @@ import { button, h } from "./dom";
 import { authModal } from "./auth";
 import { entryDestination, go } from "./actions";
 import { icon } from "./svg";
-import { welcomePrint } from "./field-notes";
 import { practiceShelf } from "./quick-practice";
 import { brandLink } from "./branding";
 import { connectionNotice } from "./connectivity";
@@ -63,7 +62,7 @@ export function welcomeHub() {
           h(
             "p",
             { class: "welcome-description" },
-            "Explore science with short quizzes, experiments and field notes for Grades 7–10.",
+            "Try a quick quiz or explore hands-on science lessons for Grades 7–10.",
           ),
           h(
             "div",
@@ -92,7 +91,19 @@ export function welcomeHub() {
               : "Profiles and progress stay in this browser.",
           ),
         ),
-        welcomePrint(),
+        h(
+          "div",
+          { class: "welcome-print" },
+          h("img", {
+            class: "welcome-art",
+            alt: "Illustration of a red panda eating bamboo",
+            src:
+              import.meta.env.BASE_URL + "illustrations/red-panda-print.webp",
+            width: 1200,
+            height: 800,
+            fetchpriority: "high",
+          }),
+        ),
       ),
       practiceShelf(),
     ),
@@ -101,6 +112,11 @@ export function welcomeHub() {
       { class: "welcome-footer" },
       icon("heart", 16),
       "Made for curious minds.",
+      h(
+        "a",
+        { href: import.meta.env.BASE_URL + "illustrations/credits.txt" },
+        "Art credits",
+      ),
     ),
   );
 }

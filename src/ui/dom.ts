@@ -167,6 +167,7 @@ export function modal(
   content: Child[],
   wide = false,
   returnFocus?: HTMLElement,
+  beforeClose?: () => Promise<boolean>,
 ) {
   const previousFocus =
     returnFocus ?? (document.activeElement as HTMLElement | null);
@@ -175,13 +176,30 @@ export function modal(
     class: `modal ${wide ? "wide" : ""}`,
     "aria-label": title,
   });
+  let closing = false;
   const close = () => {
+    if (!beforeClose) {
+      finish();
+      return;
+    }
+    if (closing) return;
+    closing = true;
+    void beforeClose()
+      .then((ok) => {
+        if (ok) finish();
+      })
+      .catch(() => toast("Save your changes before closing."))
+      .finally(() => {
+        closing = false;
+      });
+  };
+  function finish() {
     releaseToasts(dialog);
     dialog.close();
     dialog.remove();
     restorePage();
     window.dispatchEvent(new Event("csl:dialogs-changed"));
-  };
+  }
   function restorePage() {
     if (restored) return;
     restored = true;

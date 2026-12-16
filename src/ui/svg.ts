@@ -1,4 +1,27 @@
 const paths: Record<string, string> = {
+  trash: '<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/>',
+  plus: '<path d="M4 12h16M12 4v16"/>',
+  resize: '<path d="M4 9h5V4m6 0v5h5m0 6h-5v5m-6 0v-5H4"/>',
+  bullets:
+    '<path d="M9 5h12M9 12h12M9 19h12"/><circle cx="4" cy="5" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="19" r="1"/>',
+  numbered:
+    '<path d="M10 6h11M10 12h11M10 18h11M3 5l2-1v5m-2 6c0-3 5-3 4 0l-4 4h4"/>',
+  picture:
+    '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m4 18 5-5 3 3 5-6 4 5"/>',
+  undo: '<path d="m9 5-6 6 6 6m-6-6h12q6 0 6 8"/>',
+  redo: '<path d="m15 5 6 6-6 6m6-6H9q-6 0-6 8"/>',
+  seedling:
+    '<path d="M12 18v-6C12 5 6 4 3 4q0 10 9 9m0-2q0-9 9-9-1 9-9 9Z" fill="var(--lab-soft)"/><path d="m7 8 5 5 5-7M4 21q8-9 16 0Z" fill="var(--lab-peach)"/>',
+  solution:
+    '<path d="M8 3h8M10 3v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3" fill="var(--lab-blue)"/><path d="M8 13q3 2 8 0l4 6q1 2-2 2H6q-3 0-2-2Z" fill="var(--lab-yellow)"/><path d="M9 18h.2M14 16h.2M12 8h.2"/><circle cx="19.5" cy="7" r="1.5" fill="var(--lab-peach)"/>',
+  magnet:
+    '<g transform="rotate(32 12 12)"><path d="M4 5h5v8a3 3 0 0 0 6 0V5h5v8a8 8 0 0 1-16 0Z" fill="var(--lab-peach)"/><path d="M4 5h5v4H4zm11 0h5v4h-5z" fill="var(--lab-blue)"/></g><path d="m13 1-2 2h2l-2 2M4 6H1m4-2L3 2"/>',
+  saturn:
+    '<circle cx="12" cy="12" r="8" fill="var(--lab-yellow)"/><path d="M4 12c-8 7 1 7 9 3s14-11 6-9M6 9q4-1 7-4m-1 13q4-1 7-4M3 3h3M4.5 1.5v3M20 18v3m-1.5-1.5h3"/>',
+  dailyGoal:
+    '<circle cx="12" cy="12" r="9.5" fill="var(--lab-blue)"/><circle cx="12" cy="12" r="6" fill="var(--lab-surface)"/><path d="m9 12 2 2 4-4"/>',
+  streak:
+    '<path d="M13 2c2 6-4 8-1 11 2-1 3-3 3-5 3 2 5 5 4 9a7.5 7.5 0 0 1-14-1c-.7-3 0-6 2-8 0 2 .4 3 1 4C8 8 12 7 13 2Z" fill="var(--lab-peach)"/><path d="M12 15q-5 5 0 7 5-2 0-7Z" fill="var(--lab-yellow)"/>',
   camera:
     '<path d="M4 6h3l2-3h6l2 3h3a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/><path d="M18 9h1"/>',
   pencil: '<path d="m3 21 1-6L16 3q2-2 4 0t0 4L8 19Zm10-15 5 5M4 15l4 4"/>',
@@ -389,4 +412,25 @@ export function gardenRack(answers: number) {
     flower.classList.toggle("in-bloom", i < answers);
   });
   return rack;
+}
+
+// JERRY, a tiny axolotl in lab goggles. The gills sit behind the face.
+export function jerry() {
+  return svg(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 104 88" fill="none" stroke="#273f39" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+ <g fill="#f59477" class="jerry-frills">
+  <path d="M27 26Q17 5 10 11Q4 16 18 30Q-1 21 3 34Q4 39 17 40Q1 46 8 53Q12 57 24 49Z"/>
+  <path d="M77 26Q87 5 94 11Q100 16 86 30Q105 21 101 34Q100 39 87 40Q103 46 96 53Q92 57 80 49Z"/>
+ </g>
+ <path d="M25 79Q24 52 52 48Q80 51 79 79Q51 88 25 79Z" fill="#fffbed"/>
+ <path d="m38 60-4 9 11 2 7 11 6-11 12-2-3-9" fill="#92d3bf"/>
+ <path d="M16 40Q15 13 53 12Q89 12 88 41Q86 65 52 65Q16 65 16 40Z" fill="#ffdbbc"/>
+ <path d="M23 46Q21 29 34 28Q49 26 49 39Q49 51 36 52Q27 53 23 46ZM81 46Q83 29 70 28Q55 26 55 39Q55 51 68 52Q77 53 81 46ZM49 37Q52 35 55 37M17 35l6 1m58 0 6-1" fill="#fffdf3"/>
+ <g fill="#273f39" stroke="none" class="jerry-eyes"><ellipse cx="37" cy="40" rx="5" ry="6"/><ellipse cx="67" cy="40" rx="5" ry="6"/><g fill="white"><circle cx="38" cy="38" r="1.6"/><circle cx="68" cy="38" r="1.6"/></g></g>
+ <path d="M47 52q5 6 10 0" stroke-width="2.6"/><path d="M29 54h6m34 0h6" stroke="#ee9375" stroke-width="4"/>
+ <path d="M50 13Q32-1 37 13Q41 18 50 13ZM51 13Q54-2 67 3Q65 16 51 13Z" fill="#96c97e"/>
+ <path d="M23 77q0-14 12-10 8 3 4 12-11 6-16-2ZM81 77q0-14-12-10-8 3-4 12 11 6 16-2Z" fill="#ffdbbc"/>
+ </svg>`,
+    "jerry",
+  );
 }

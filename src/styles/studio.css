@@ -698,13 +698,6 @@ body {
   flex-wrap: wrap;
   gap: 10px;
 }
-.profile-photo-editor {
-  background: var(--lab-soft);
-  border-color: var(--lab-line);
-}
-.profile-photo-editor input::file-selector-button {
-  background: var(--lab-brand);
-}
 .teacher-sidebar {
   background: linear-gradient(170deg, var(--lab-brand-deep), #233c38);
   border-color: var(--lab-brand-deep);

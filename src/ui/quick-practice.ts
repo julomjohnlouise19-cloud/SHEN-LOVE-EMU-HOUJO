@@ -4,7 +4,6 @@ import type { Question } from "../core/types";
 import { branchById, deckById } from "../data/catalog";
 import { button, h, modal, progress } from "./dom";
 import { icon } from "./svg";
-import { fieldAssets, subjectArt, subjectPhotos } from "./subject-art";
 
 // Signed-out previews read only published cards. Never read classroom edits,
 // start a session, or submit answers to the learner's notebook.
@@ -163,15 +162,11 @@ function practiceButton(id: Sample) {
   const tile = h(
     "span",
     { class: "sample-tile" },
-    subjectArt(branch.id),
-    branch.id !== "skills"
-      ? h("img", {
-          class: "sample-photo",
-          src: fieldAssets + subjectPhotos[branch.id] + ".webp",
-          alt: "",
-          loading: "lazy",
-        })
-      : null,
+    h("span", {
+      class: "subject-art",
+      "data-subject": branch.id,
+      "aria-hidden": true,
+    }),
     h("span", { class: "sample-label" }, branch.name, icon("arrow", 20)),
   );
   const tilt = matchMedia(

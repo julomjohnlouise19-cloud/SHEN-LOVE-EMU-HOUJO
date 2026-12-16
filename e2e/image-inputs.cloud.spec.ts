@@ -241,3 +241,89 @@ test("a photo upload cannot attach to a different account after sign-in changes"
     release();
   }
 });
+
+test("the garden uses the signed-in learner's profile photo, including after a reload", async ({
+  page,
+  backend,
+}) => {
+  await page.goto("./");
+  await signIn(page);
+  const portrait = page.getByRole("button", {
+    name: "Edit profile photo",
+    exact: true,
+  });
+  const photo = portrait.locator(
+    ".scientist-avatar img:not(.profile-frame-source)",
+  );
+  const dialog = page.getByRole("dialog", {
+    name: "Your profile photo",
+    exact: true,
+  });
+  await expect(portrait.locator(".mascot")).toBeVisible();
+  await portrait.press("Enter");
+  await dialog
+    .getByLabel("Choose profile photo", { exact: true })
+    .setInputFiles(await banner(page));
+  await expect(dialog.locator(".photo-upload-status")).toContainText(
+    "Your photo is saved",
+  );
+  await page.keyboard.press("Escape");
+  await expect(portrait).toBeFocused();
+  await expect(photo).toBeVisible();
+  await page.reload();
+  await expect(photo).toBeVisible();
+  await photo.evaluate((image: HTMLImageElement) => image.decode());
+  await expect(page.locator(".header-avatar img")).toHaveAttribute(
+    "src",
+    (await photo.getAttribute("src"))!,
+  );
+  expect(backend.photoUploads).toBe(1);
+  for (const width of [1280, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    const rack = (await page.locator(".garden-rack").boundingBox())!;
+    const frame = (await portrait.boundingBox())!;
+    const face = (await photo.boundingBox())!;
+    expect(frame.x - rack.x - rack.width).toBeGreaterThanOrEqual(15);
+    expect(Math.abs(face.width - face.height)).toBeLessThan(1);
+    expect(frame.x + frame.width).toBeLessThanOrEqual(width);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+  }
+  await portrait.click();
+  await dialog
+    .getByRole("button", { name: "Remove photo", exact: true })
+    .click();
+  await expect(dialog.locator(".photo-upload-status")).toContainText(
+    "illustrated avatar is ready",
+  );
+  await page.keyboard.press("Escape");
+  await expect(portrait.locator(".mascot")).toBeVisible();
+  await expect(page.locator(".header-avatar img")).toHaveCount(0);
+  expect(backend.profiles[0].photo_path).toBeNull();
+});
+
+test("a guest's garden photo survives refresh without uploading it or following a student", async ({
+  page,
+  backend,
+}) => {
+  await page.goto("./");
+  await page
+    .getByRole("button", { name: "Explore as guest", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Edit profile photo", exact: true })
+    .click();
+  await page
+    .getByLabel("Choose profile photo", { exact: true })
+    .setInputFiles(await banner(page));
+  const saved = page.locator(".garden-portrait img");
+  await expect(saved).toBeVisible();
+  await page.reload();
+  await expect(saved).toBeVisible();
+  expect(backend.photoUploads).toBe(0);
+  await signOut(page);
+  await signIn(page);
+  await expect(page.locator(".garden-portrait .mascot")).toBeVisible();
+  await expect(saved).toHaveCount(0);
+});

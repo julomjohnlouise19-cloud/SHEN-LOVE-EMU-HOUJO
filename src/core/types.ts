@@ -119,7 +119,11 @@ export interface User {
     { correct: number; attempts: number; completed: number }
   >;
   review: ReviewCard[];
+  notebooks?: import("./notebooks").Notebook[];
   notes: {
+    notebookId?: string;
+    content?: import("./notebooks").PageOp[];
+    revision?: number;
     id: string;
     title: string;
     text: string;
@@ -230,7 +234,15 @@ export type Command =
   | { type: "SpinWheel" }
   | { type: "ClaimQuest"; questId: string }
   | {
+      type: "SaveNotebook";
+      name: string;
+      id?: string;
+    }
+  | {
       type: "SaveNote";
+      notebookId?: string;
+      content?: import("./notebooks").PageOp[];
+      expectedRevision?: number;
       title: string;
       text: string;
       topic: string;

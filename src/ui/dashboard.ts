@@ -1,8 +1,9 @@
+import { studyTools } from "./tools";
 import { decks, deckById } from "../data/catalog";
 import { currentUser, getState } from "../store";
 import { LEARNING_DAY_GOAL } from "../core/learning-calendar";
 import { learningToday, watchLearningDay } from "./learning-day";
-import { subjectArt } from "./subject-art";
+import { gardenPortrait } from "./profile-photo";
 import { learningGrowth, activeLearningStreak } from "../core/growth";
 import { button, h, progress } from "./dom";
 import { icon, gardenRack } from "./svg";
@@ -48,9 +49,9 @@ export function dashboard() {
     const streak = activeLearningStreak(learner, today);
     garden.setAttribute(
       "aria-label",
-      `Tabby’s garden. ${answers} of ${LEARNING_DAY_GOAL} flowers in bloom today.`,
+      `Your garden. ${answers} of ${LEARNING_DAY_GOAL} flowers in bloom today.`,
     );
-    garden.replaceChildren(gardenRack(answers), subjectArt("tabby"));
+    garden.replaceChildren(gardenRack(answers));
     gardenNote.textContent =
       answers === LEARNING_DAY_GOAL
         ? "All eight flowers are in bloom today!"
@@ -77,6 +78,27 @@ export function dashboard() {
     "div",
     { class: "dashboard my-lab page-enter" },
     h(
+      "div",
+      { class: "lab-dock" },
+      button(
+        h(
+          "span",
+          null,
+          icon("search", 19),
+          h("span", null, "Search lessons and notes"),
+          h("kbd", null, "Ctrl K"),
+        ),
+        openTopicFinder,
+        "lab-finder",
+        {
+          "aria-label": "Find a topic",
+          "aria-haspopup": "dialog",
+          "aria-keyshortcuts": "Control+k Meta+k",
+        },
+      ),
+      studyTools(),
+    ),
+    h(
       "section",
       { class: "my-lab-welcome", "aria-label": "Welcome to " + APP_NAME },
       h(
@@ -99,7 +121,7 @@ export function dashboard() {
           ),
           gardenNote,
         ),
-        garden,
+        h("div", { class: "lab-illustration" }, garden, gardenPortrait(user)),
       ),
       h(
         "section",
@@ -149,12 +171,6 @@ export function dashboard() {
               resume ? go("/play/" + resume.id) : openDeck(recommended.id),
             "button primary",
           ),
-          button(
-            h("span", null, icon("search", 17), "Find a topic"),
-            openTopicFinder,
-            "button outline",
-            { "aria-haspopup": "dialog" },
-          ),
         ),
       ),
     ),
@@ -181,11 +197,16 @@ export function dashboard() {
           h("small", null, "Level " + growth.level),
         ),
       ),
-      h("div", null, h("dt", null, icon("cards", 16), "Today’s goal"), goal),
       h(
         "div",
         null,
-        h("dt", null, icon("flame", 16), "Learning streak"),
+        h("dt", null, icon("dailyGoal", 22), "Today’s goal"),
+        goal,
+      ),
+      h(
+        "div",
+        null,
+        h("dt", null, icon("streak", 22), "Learning streak"),
         learningStreak,
       ),
     ),

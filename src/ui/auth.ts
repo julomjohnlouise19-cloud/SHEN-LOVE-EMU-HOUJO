@@ -5,9 +5,8 @@ import {
   resendConfirmation,
   requestPasswordReset,
 } from "../store/email";
-import { photoUrl, removePhoto, uploadPhoto } from "../store/photos";
+import { photoEditor } from "./profile-photo";
 import { avatar as scientistAvatar } from "./avatar";
-import { imageInputAccept } from "../store/image-file";
 import { profileHero, profileIdentity } from "./profile-hero";
 import {
   cloudEnabled,
@@ -1527,96 +1526,6 @@ function passwordModal() {
       }),
     ),
   ]);
-}
-
-function photoEditor(user: NonNullable<ReturnType<typeof currentUser>>) {
-  const picker = h("input", {
-    type: "file",
-    accept: imageInputAccept,
-    "aria-label": "Choose profile photo",
-  });
-  const error = h("p", { class: "form-error", role: "alert" });
-  const imageStatus = h("p", {
-    class: "fine-print photo-upload-status",
-    role: "status",
-  });
-  let imageBusy = false;
-  const remove = button(
-    "Remove photo",
-    async () => {
-      if (imageBusy) return;
-      imageBusy = true;
-      picker.disabled = true;
-      error.textContent = "";
-      imageStatus.textContent = "Removing your profile photo…";
-      try {
-        await removePhoto(user.id);
-        if (!picker.isConnected || currentUser()?.id !== user.id) return;
-        setButtonDisabled(remove, true);
-        imageStatus.textContent = "Your illustrated avatar is ready.";
-        toast("Profile photo removed.");
-      } catch (value) {
-        error.textContent =
-          value instanceof Error ? value.message : "Please try again.";
-        imageStatus.textContent =
-          "Your photo could not be removed. Please try again.";
-      } finally {
-        imageBusy = false;
-        picker.disabled = false;
-        setButtonDisabled(remove, !photoUrl(user.id));
-      }
-    },
-    "text-button",
-    { disabled: !photoUrl(user.id) },
-  );
-  picker.addEventListener("change", async () => {
-    const file = picker.files?.[0];
-    if (!file || imageBusy) return;
-    imageBusy = true;
-    error.textContent = "";
-    picker.disabled = true;
-    setButtonDisabled(remove, true);
-    imageStatus.textContent = "Preparing and saving your photo…";
-    try {
-      await uploadPhoto(user.id, file);
-      if (!picker.isConnected || currentUser()?.id !== user.id) return;
-      setButtonDisabled(remove, false);
-      imageStatus.textContent =
-        "Your photo is saved. You can choose another whenever you like.";
-      toast("Your profile photo is ready.");
-    } catch (value) {
-      error.textContent =
-        value instanceof Error
-          ? value.message
-          : "This photo could not be uploaded.";
-      imageStatus.textContent =
-        "Choose another image or try again. Your previous photo remains available.";
-    } finally {
-      imageBusy = false;
-      picker.disabled = false;
-      picker.value = "";
-      setButtonDisabled(remove, !photoUrl(user.id));
-    }
-  });
-  return h(
-    "section",
-    { class: "profile-photo-editor", "aria-label": "Profile photo" },
-    scientistAvatar(user.id, user.name, user.avatar),
-    h(
-      "div",
-      null,
-      h("strong", null, "Make it your own"),
-      field("Upload a profile photo", picker),
-      h(
-        "p",
-        { class: "fine-print" },
-        "JPG, PNG, WebP, GIF or AVIF · up to 20 MB. Compatible phone photos work too. Photos are cropped to a square and save automatically; they are visible to you and authorized teachers.",
-      ),
-      remove,
-      imageStatus,
-      error,
-    ),
-  );
 }
 
 export function passwordRecoveryModal() {

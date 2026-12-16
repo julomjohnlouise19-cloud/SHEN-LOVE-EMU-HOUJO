@@ -21,7 +21,8 @@ export function vocabularyCard() {
   });
   const owner = currentUser()!.id;
   function render() {
-    const word = vocabularyForDay(words, learningToday())!;
+    const today = learningToday();
+    const word = vocabularyForDay(words, today)!;
     const deck = deckById(word.deckId)!;
     const meaning = h(
       "p",
@@ -83,7 +84,8 @@ export function vocabularyCard() {
       h(
         "small",
         { class: "vocabulary-date" },
-        "A new word each classroom day · " + learningToday(),
+        "A new word each classroom day · ",
+        h("time", { dateTime: today }, today),
       ),
     );
   }

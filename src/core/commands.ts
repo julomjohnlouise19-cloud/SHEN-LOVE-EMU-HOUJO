@@ -1,3 +1,4 @@
+import { notebooks, validPage } from "./notebooks";
 import type {
   AppState,
   Command,
@@ -360,29 +361,80 @@ export function execute(
       );
       break;
     }
+    case "SaveNotebook": {
+      const books = notebooks(user);
+      const name = command.name.trim();
+      const id = command.id ?? `book-${state.rev + 1}`;
+      requireThat(
+        name.length > 0 && name.length <= 60,
+        "Choose a notebook name up to 60 characters.",
+      );
+      requireThat(
+        !books.some(
+          (b) => b.id !== id && b.name.toLowerCase() === name.toLowerCase(),
+        ),
+        "That notebook name is already in use.",
+      );
+      requireThat(
+        command.id ? books.some((b) => b.id === id) : books.length < 60,
+        "Check your notebook list. You can keep up to 60 notebooks.",
+      );
+      user.notebooks = command.id
+        ? books.map((b) => (b.id === id ? { id, name } : b))
+        : [...books, { id, name }];
+      saveUser();
+      event("NotebookSaved", "Notebook saved.", { id });
+      break;
+    }
     case "SaveNote": {
+      const existing = user.notes.find((n) => n.id === command.id);
+      if (command.id) requireThat(existing, "That note no longer exists.");
+      requireThat(
+        command.expectedRevision === undefined ||
+          command.expectedRevision === (existing?.revision ?? 0),
+        "This page changed in another tab. Save a copy to keep both versions.",
+      );
+      const notebookId =
+        command.notebookId ?? existing?.notebookId ?? "general";
+      requireThat(
+        notebooks(user).some((b) => b.id === notebookId),
+        "Choose an existing notebook.",
+      );
+      const rich = command.content !== undefined;
+      requireThat(
+        !rich || validPage(command.content),
+        "Use up to 20,000 characters and six small pictures per page. Check your formatting.",
+      );
+      const text = rich
+        ? command
+            .content!.map((o) =>
+              typeof o.insert === "string" ? o.insert : "[Image]",
+            )
+            .join("")
+            .trim()
+        : command.text.trim();
       requireThat(
         command.title.trim().length > 0 &&
           command.title.length <= 100 &&
-          command.text.trim().length > 0 &&
-          command.text.length <= 4000,
-        "Add a title (up to 100 characters) and a note (up to 4,000).",
+          (rich || (text.length > 0 && command.text.length <= 4000)),
+        "Add a title and a note.",
       );
-      if (command.id)
-        requireThat(
-          user.notes.some((n) => n.id === command.id),
-          "That note no longer exists.",
-        );
       const note = {
-        id: command.id ?? `note-${state.rev + 1}`,
+        id: existing?.id ?? `note-${state.rev + 1}`,
         title: command.title.trim(),
-        text: command.text.trim(),
+        text,
+        notebookId,
+        content: command.content,
+        revision: state.rev + 1,
         topic: command.topic.slice(0, 100),
-        created: now,
+        created: existing?.created ?? now,
       };
       user.notes = [...user.notes.filter((n) => n.id !== note.id), note];
       saveUser();
-      event("NoteSaved", "A little discovery saved to your notebook.");
+      event("NoteSaved", "A little discovery saved to your notebook.", {
+        id: note.id,
+        revision: note.revision,
+      });
       break;
     }
     case "DeleteNote":

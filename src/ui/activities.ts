@@ -121,8 +121,8 @@ function activityHelp(mode: string) {
       "Finish when you have marked every card as known. Your stack and review queue are saved if you leave.",
     ],
     planets: [
-      "Choose any of the eight planets and read its field notes. Distances and years are rounded; the illustrated map is not to scale.",
-      "Answer the little planet check to collect its stamp. Wrong answers allow another try, and hints highlight the field notes.",
+      "Choose any of the eight planets and read its facts. Distances and years are rounded; the illustrated map is not to scale.",
+      "Answer the little planet check to collect its stamp. Wrong answers allow another try, and hints highlight the facts.",
       "Collect all eight stamps to earn Orbit ranger. You can revisit any planet whenever you like.",
     ],
   };

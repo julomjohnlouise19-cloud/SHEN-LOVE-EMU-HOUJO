@@ -1,0 +1,231 @@
+/* Keep both the subject and any saved frame inside the circular mount. */
+:where(.portrait-frame, .photo-preview) {
+  display: grid;
+  place-items: center;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  position: relative;
+  aspect-ratio: 1;
+  border: 4px solid var(--lab-surface);
+  outline: 1px solid color-mix(in srgb, var(--lab-brand) 40%, transparent);
+  background: var(--lab-yellow);
+  border-radius: 50%;
+}
+:is(.portrait-frame, .photo-preview) > .scientist-avatar.framed-avatar {
+  width: calc(100% / 1.5);
+  height: calc(100% / 1.5);
+}
+:is(.portrait-frame, .photo-preview) > .scientist-avatar > .mascot {
+  width: 94%;
+  height: 94%;
+}
+.garden-portrait {
+  position: relative;
+  display: block;
+  border-radius: 50%;
+  padding: 8px;
+  background: none;
+  border: none;
+  min-width: 0;
+  width: 100%;
+  cursor: pointer;
+  color: var(--lab-brand);
+}
+.garden-portrait:focus-visible,
+.photo-picker:focus-within {
+  outline: 3px solid var(--lab-brand);
+  outline-offset: 4px;
+}
+.portrait-orbit {
+  position: absolute;
+  inset: calc(-8px - 4px);
+  border-radius: 50%;
+  border: 1px dashed color-mix(in srgb, var(--lab-brand) 45%, transparent);
+  pointer-events: none;
+}
+.portrait-orbit svg {
+  position: absolute;
+  top: 14.65%;
+  left: 14.65%;
+  translate: -50% -50%;
+  background: var(--lab-soft);
+  color: var(--lab-brand);
+  fill: var(--lab-yellow);
+}
+.portrait-camera {
+  position: absolute;
+  right: -8px;
+  bottom: -8px;
+  border-radius: 50%;
+  width: clamp(32px, 3vw, 40px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  color: var(--lab-action-ink);
+  background: var(--lab-action);
+  border: 2px solid var(--lab-soft);
+}
+.garden-portrait:is(:hover, :focus-visible) .portrait-camera {
+  background: var(--lab-action-hover);
+}
+.topbar .avatar-button {
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  padding: 4px;
+  background: var(--lab-surface);
+  border: 1px solid var(--lab-line);
+}
+.topbar .header-avatar {
+  width: 100%;
+  height: 100%;
+  background: var(--lab-yellow);
+  border: none;
+}
+.topbar .header-avatar .mascot,
+.sidebar .mini-avatar .mascot {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+.profile-photo-editor {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  border: 1px solid var(--lab-line);
+  border-radius: var(--panel-radius);
+  padding: 16px;
+  margin-block: 16px;
+  background: var(--lab-soft);
+}
+.photo-preview {
+  width: 104px;
+  flex: none;
+}
+.photo-controls {
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+}
+.photo-controls :is(.fine-print, .form-error) {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.photo-controls .fine-print {
+  color: var(--lab-muted);
+}
+.photo-controls .photo-privacy {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+.photo-privacy .icon {
+  align-self: flex-start;
+  translate: 0 2px;
+}
+.photo-controls .photo-upload-status {
+  color: var(--lab-brand-deep);
+  font-weight: 600;
+}
+.photo-controls :is(.photo-upload-status, .form-error):empty {
+  margin: 0;
+  min-height: 0;
+  position: absolute;
+}
+.photo-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.photo-actions .text-button,
+.photo-actions .photo-picker {
+  padding: 8px 16px;
+  font-size: 14px;
+  min-height: 44px;
+}
+.photo-picker {
+  position: relative;
+  overflow: hidden;
+}
+.photo-picker:has(:disabled) {
+  opacity: 0.65;
+}
+.photo-picker input[type="file"] {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+  padding: 0;
+}
+.photo-picker input::file-selector-button {
+  cursor: pointer;
+}
+.modal.photo-dialog {
+  width: min(448px, calc(100% - 32px));
+}
+.photo-dialog .profile-photo-editor {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: none;
+  flex-direction: column;
+}
+.photo-dialog .photo-preview {
+  width: clamp(112px, 24vh, 176px);
+  margin-top: 8px;
+}
+.photo-dialog .photo-actions {
+  justify-content: center;
+}
+.photo-dialog .profile-photo-editor:not(.has-photo) .text-button {
+  display: none;
+}
+.photo-dialog .photo-controls {
+  gap: 16px;
+}
+@media (max-width: 600px) {
+  .profile-photo-editor {
+    flex-direction: column;
+    gap: 16px;
+  }
+  .photo-actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+  .photo-actions .text-button {
+    justify-content: center;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduce"]) {
+    & .portrait-orbit {
+      transition: rotate 480ms var(--lab-ease);
+    }
+    & .portrait-camera {
+      transition:
+        scale 220ms var(--lab-ease),
+        background-color 180ms;
+    }
+    & .garden-portrait:is(:hover, :focus-visible) {
+      & .portrait-orbit {
+        rotate: 45deg;
+      }
+      & .portrait-camera {
+        scale: 1.1;
+      }
+    }
+    & .garden-portrait:active .portrait-camera {
+      scale: 0.95;
+    }
+    & .photo-dialog .photo-preview {
+      animation: lab-pop 320ms var(--lab-ease);
+    }
+    & .photo-preview img:not(.profile-frame-source) {
+      animation: lab-reveal 240ms var(--lab-ease);
+    }
+  }
+}

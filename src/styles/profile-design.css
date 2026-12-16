@@ -62,9 +62,6 @@
 .community-avatar.framed-avatar {
   margin: 13px;
 }
-.profile-photo-editor > .framed-avatar {
-  margin: 15px;
-}
 .teacher-scientist-avatar:has(.framed-avatar) {
   margin: 11px;
   overflow: visible;

@@ -117,48 +117,6 @@ body {
   width: 100%;
   height: 100%;
 }
-.profile-photo-editor {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  background: #f1f3e8;
-  border: 1px solid #d9e1cc;
-  padding: 18px;
-  border-radius: 18px;
-  margin: 20px 0;
-}
-.profile-photo-editor > .scientist-avatar {
-  width: 88px;
-  height: 88px;
-  flex-shrink: 0;
-  background: #fffdf7;
-  border: 3px solid white;
-  box-shadow: 0 4px 12px #263c3110;
-}
-.profile-photo-editor > div {
-  min-width: 0;
-  flex: 1;
-}
-.profile-photo-editor .field {
-  margin: 10px 0 0;
-}
-.profile-photo-editor input[type="file"] {
-  width: 100%;
-  max-width: 100%;
-  font-size: 12px;
-  padding: 8px;
-  background: #fffdf7;
-}
-.profile-photo-editor input::file-selector-button {
-  background: #405d3c;
-  color: white;
-  border: 0;
-  border-radius: 7px;
-  padding: 8px;
-  font: inherit;
-  margin-right: 8px;
-  cursor: pointer;
-}
 .modal.auth-dialog {
   width: min(920px, calc(100vw - 28px));
   max-width: min(920px, calc(100vw - 28px));
@@ -332,18 +290,6 @@ body {
   }
   .auth-story .eyebrow {
     font-size: 8px;
-  }
-  .profile-photo-editor {
-    gap: 12px;
-    padding: 13px;
-    align-items: flex-start;
-  }
-  .profile-photo-editor > .scientist-avatar {
-    width: 60px;
-    height: 60px;
-  }
-  .profile-photo-editor input[type="file"] {
-    font-size: 10px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

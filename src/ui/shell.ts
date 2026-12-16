@@ -134,6 +134,19 @@ export function shell(page: HTMLElement, route: string) {
         cloudEnabled ? "Teacher studio" : "Mission control",
       ),
     );
+  if (!teacherMode && route !== "/")
+    navigation.prepend(
+      button(
+        h("span", null, icon("search", 18), "Search & tools"),
+        async () => {
+          closeNavigation();
+          const { openTopicFinder } = await import("./learn");
+          if (currentUser()?.id === user?.id) openTopicFinder();
+        },
+        "nav-search",
+        { "aria-haspopup": "dialog" },
+      ),
+    );
   navigation.append(aboutUsButton("about-nav-button", closeNavigation));
   const sidebarBrand = brandLink();
   sidebarBrand.addEventListener("click", closeNavigation);

@@ -1,0 +1,137 @@
+import { it, expect, describe } from "vitest";
+import { helpTopic, helpArticle } from "../src/core/lab-guide";
+import { findAnswer } from "../src/core/tutor";
+import { gameRounds, isPacket } from "../src/core/study-room";
+import { validPage } from "../src/core/notebooks";
+import { initialState } from "../src/store/seed";
+import { applyResult, execute } from "../src/core/commands";
+import { seededRng } from "../src/core/random";
+import type { Command } from "../src/core/types";
+
+describe("JERRY", () => {
+  it("distinguishes navigation from lesson questions and keeps topic context", () => {
+    for (const [input, key] of Object.entries({
+      "How do I create a notebook?": "notebook",
+      "How do I change my profile picture?": "photo",
+      "How can I upload a photo to my notes?": "image",
+      "Where is my notebok?": "notebook",
+      "How do I level up?": "progress",
+      "How can I earn credits?": "rewards",
+      "Can I play with my classmates?": "duel",
+      "How many science decks are there?": "count",
+      "Who made this website?": "creators",
+      "What should I review?": "review",
+      "Website tour": "tour",
+      "What is this website about?": "welcome",
+      "Study plan": "plan",
+    }))
+      expect(helpTopic(input), input).toBe(key);
+    expect(helpTopic("Where is it?", "spin")).toBe("spin");
+    expect(helpTopic("Find the force on 2 kg at 3 m/s²")).toBeUndefined();
+    expect(helpTopic("Why is Earth round?")).toBeUndefined();
+    expect(findAnswer("Explain gravity")?.deckId).toBe("physics.forces");
+    expect(findAnswer("Quiz me", "life.photosynthesis")?.answer).toMatch(
+      /Carbon dioxide/,
+    );
+    expect(
+      findAnswer("What is my speed over 240 m in 12 s?")?.response,
+    ).toContain("20 m/s");
+    expect(findAnswer("Find current for 9 V and 3 ohms")?.response).toContain(
+      "3 A",
+    );
+    expect(findAnswer("nonsensical blorbmagic")).toBeUndefined();
+  });
+  it("uses only the current learner's practice and handles guest access", () => {
+    const state = initialState("", "", 0);
+    const owner = state.users.find((u) => u.id === "guest")!;
+    const today = "2026-12-16";
+    owner.review = [
+      { box: 1, due: today, deckId: "life.cells", questionId: "x" },
+    ];
+    expect(helpArticle("plan", owner, state, today, true).target).toBe(
+      "/review",
+    );
+    expect(helpArticle("review", owner, state, today, true).body).toContain(
+      "Cells",
+    );
+    expect(helpArticle("teacher", owner, state, today, true).target).toBe(
+      "/suggestions",
+    );
+    expect(helpArticle("records", owner, state, today, true).target).toBe(
+      "calendar",
+    );
+  });
+});
+it("validates rich content, preserves original text notes and rejects stale writes", () => {
+  expect(
+    validPage([
+      { insert: { image: "https://tracker.invalid" } },
+      { insert: "\n" },
+    ]),
+  ).toBe(false);
+  expect(
+    validPage([{ insert: "hello\n", attributes: { background: "url(x)" } }]),
+  ).toBe(false);
+  expect(
+    validPage([
+      { insert: "hello\n", attributes: { bold: true, align: "center" } },
+    ]),
+  ).toBe(true);
+  let state = initialState("", "", 0);
+  const ctx = {
+    clock: { now: () => 0 },
+    rng: seededRng(2),
+    rules: state.rules,
+  };
+  function send(c: Command) {
+    state = applyResult(
+      state,
+      "guest",
+      c,
+      execute(state, "guest", c, ctx),
+      ctx,
+    );
+  }
+  send({ type: "SaveNote", title: "Cells", text: "Cell wall", topic: "" });
+  send({ type: "SaveNotebook", name: "Biology" });
+  expect(() => send({ type: "SaveNotebook", name: "biology" })).toThrow();
+  const user = state.users.find((u) => u.id === "guest")!;
+  const note = user.notes[0];
+  const change = {
+    type: "SaveNote" as const,
+    ...note,
+    notebookId: user.notebooks![1].id,
+    expectedRevision: note.revision,
+    content: [{ insert: "Revised\n" }],
+  };
+  send(change);
+  expect(() => send(change)).toThrow(/another tab/);
+  expect(state.users.find((u) => u.id === "guest")?.notes[0].text).toBe(
+    "Revised",
+  );
+});
+it("both partners receive the same five challenges and reject malformed events", () => {
+  for (const mode of ["terms", "letters"] as const) {
+    const rounds = gameRounds("demo", mode);
+    expect(rounds).toHaveLength(5);
+    expect(gameRounds("demo", mode)).toEqual(rounds);
+    for (const r of rounds) {
+      expect(new Set(r.options).size).toBe(4);
+      expect(r.options).toContain(r.answer);
+      expect([...r.puzzle].sort()).toEqual([...r.answer.toUpperCase()].sort());
+    }
+  }
+  const p = { from: "30a18d38-ea7d-4b09-ba95-fd36489e02ad", sequence: 1 };
+  expect(isPacket({ ...p, message: { type: "chat", text: "Ready?" } })).toBe(
+    true,
+  );
+  expect(
+    isPacket({ ...p, message: { type: "chat", text: "x".repeat(501) } }),
+  ).toBe(false);
+  expect(
+    isPacket({
+      ...p,
+      message: { type: "score", match: p.from, score: 9, answered: 1 },
+    }),
+  ).toBe(false);
+});

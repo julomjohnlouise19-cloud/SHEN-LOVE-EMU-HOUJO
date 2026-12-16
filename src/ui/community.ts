@@ -1,3 +1,4 @@
+import { studyTools } from "./tools";
 import { currentUser } from "../store";
 import { cloudEnabled, cloudUserId } from "../store/cloud";
 import {
@@ -418,6 +419,7 @@ export async function friendsPage() {
       "YOUR LITTLE SCIENCE CIRCLE",
       "Meet classmates. Make discoveries.",
       "Your existing account is all you need. Find a familiar face and say hello.",
+      studyTools(),
     ),
   );
   if (!communityReady()) {

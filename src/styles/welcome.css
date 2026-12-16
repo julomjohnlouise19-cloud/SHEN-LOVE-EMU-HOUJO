@@ -137,107 +137,6 @@
   display: block;
   object-fit: cover;
 }
-.print-actions {
-  position: absolute;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  inset: auto 16px 16px;
-  gap: 8px;
-}
-.print-actions button,
-.print-actions button > span {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-}
-.print-actions button {
-  border: 1px solid var(--lab-line);
-  min-height: 44px;
-  padding: 8px 16px;
-  font-size: 14px;
-  border-radius: var(--control-radius);
-  background: var(--lab-surface);
-  color: var(--lab-ink);
-  font-weight: 650;
-}
-.print-actions button:hover {
-  background: var(--lab-peach);
-}
-.print-actions button:focus-visible {
-  outline: 3px solid white;
-  outline-offset: 4px;
-  box-shadow: 0 0 0 8px #172c21;
-}
-.field-controls,
-.field-credits {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 14px;
-  color: var(--lab-brand-deep);
-}
-.field-controls {
-  justify-content: space-between;
-  font-variant-numeric: tabular-nums;
-}
-.field-controls .button {
-  min-height: 48px;
-  min-width: 48px;
-}
-.field-controls .button:first-child svg {
-  rotate: 180deg;
-}
-.field-observation {
-  display: grid;
-  gap: 16px;
-  margin: 16px 0;
-}
-.field-observation img {
-  width: 100%;
-  height: clamp(144px, 34vh, 304px);
-  object-fit: contain;
-  border-radius: 16px;
-  background: var(--lab-bg);
-}
-.field-observation :is(p, h3) {
-  margin: 0 0 8px;
-}
-.field-observation p {
-  font-size: 16px;
-  line-height: 1.55;
-}
-.field-observation .field-name {
-  color: var(--lab-brand-deep);
-  font-weight: 700;
-  font-size: 14px;
-}
-.field-observation h3 {
-  font:
-    500 24px/1.15 "Fredoka",
-    sans-serif;
-}
-.field-observation small {
-  color: var(--lab-muted);
-  font-size: 14px;
-}
-.field-credits {
-  width: fit-content;
-  min-height: 44px;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-@media (prefers-reduced-motion: no-preference) {
-  :root:not([data-motion="reduce"]) .field-observation > * {
-    animation: lab-reveal 220ms ease-out;
-  }
-  :root:not([data-motion="reduce"])
-    .show-photos
-    :is(.welcome-art, .sample-photo) {
-    animation: lab-swap 240ms ease-out;
-  }
-}
 .practice-shelf {
   margin-block: 16px 24px;
 }
@@ -292,18 +191,6 @@
   padding: 8px 16px;
   gap: 8px;
   flex: 1;
-}
-.sample-photo {
-  display: none;
-  width: 100%;
-  aspect-ratio: 2;
-  object-fit: cover;
-}
-.show-photos .sample-photo {
-  display: block;
-}
-.show-photos .sample-tile .subject-art {
-  display: none;
 }
 .sample-label .icon {
   margin-left: auto;
@@ -493,13 +380,6 @@
   .sample-trigger {
     border-radius: 16px;
   }
-  .print-actions {
-    inset: auto 8px 8px;
-  }
-  .print-actions button {
-    padding: 8px;
-    font-size: 13px;
-  }
 }
 @media (max-width: 420px) {
   .welcome-register.text-button {
@@ -519,8 +399,17 @@
   }
 }
 
-/* Paper mats keep the photography and the screen prints in the same palette.
-   The reference photographs inside the field guide are shown unfiltered. */
+.welcome-footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-inline-start: 8px;
+  color: var(--lab-brand-deep);
+  text-underline-offset: 4px;
+}
+.welcome-hub .welcome-footer {
+  flex-wrap: wrap;
+}
 .welcome-print::after {
   content: "";
   position: absolute;
@@ -530,14 +419,9 @@
   border-radius: inherit;
 }
 .welcome-print .welcome-art,
-.sample-tile :is(.subject-art, .sample-photo) {
+.sample-tile .subject-art {
   filter: saturate(0.84) sepia(0.08);
 }
-.show-photos :is(.welcome-art, .sample-photo) {
-  filter: sepia(0.14) saturate(0.9);
-}
-:root[data-color-mode="dark"]
-  .welcome-hub
-  :is(.welcome-art, .subject-art, .sample-photo) {
+:root[data-color-mode="dark"] .welcome-hub :is(.welcome-art, .subject-art) {
   filter: brightness(0.83) saturate(0.86);
 }

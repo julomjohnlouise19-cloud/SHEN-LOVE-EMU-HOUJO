@@ -1094,20 +1094,6 @@ strong {
   font-size: 11px;
   margin-bottom: 23px;
 }
-.branch-avatar {
-  width: 85px;
-  height: 85px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 25px;
-  transform: rotate(5deg);
-  border: 1px solid #d7dfc7;
-}
-.branch-avatar .mascot {
-  width: 96px;
-  height: 86px;
-}
 .branch-toolbar {
   display: flex;
   align-items: center;
@@ -3824,14 +3810,6 @@ hr {
   }
   .island-inner strong {
     font-size: 17px;
-  }
-  .page-heading .branch-avatar {
-    width: 70px;
-    height: 70px;
-  }
-  .page-heading .branch-avatar .mascot {
-    width: 80px;
-    height: 70px;
   }
   .daily-challenge {
     padding: 23px;

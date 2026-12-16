@@ -37,6 +37,8 @@ import "./styles/panel-consistency.css";
 import "./styles/welcome.css";
 import "./styles/interactions.css";
 import "./styles/subject-art.css";
+import "./styles/profile-photo.css";
+import "./styles/tools.css";
 import { loadExperience, applyExperience } from "./store/experience";
 import { loadColorMode, loadDeviceColorMode } from "./store/color-mode";
 import { loadProfileDesign } from "./store/profile-design";
@@ -52,13 +54,13 @@ import {
 } from "./store";
 import { h, toast, button, download, modal } from "./ui/dom";
 import { shell, empty, resetNavigation } from "./ui/shell";
+import { jerryLauncher } from "./ui/tools";
 import { dashboard } from "./ui/dashboard";
-import { branchPage, islandPage, startDeck } from "./ui/learn";
+import { branchPage, islandPage, startDeck, openTopicFinder } from "./ui/learn";
 import { playPage } from "./ui/play";
 import { shopPage } from "./ui/shop";
 import {
   reviewPage,
-  notebookPage,
   spinPage,
   questsPage,
   leaderboardPage,
@@ -188,7 +190,8 @@ async function render() {
         await import("./ui/suggestions")
       ).suggestionsPage(path.startsWith("/teacher"));
     else if (path === "/review") page = await reviewPage();
-    else if (path === "/notebook") page = await notebookPage();
+    else if (path === "/notebook")
+      page = await (await import("./ui/notebook")).notebookPage();
     else if (path === "/shop")
       page =
         cloudEnabled && user.id !== "guest"
@@ -298,6 +301,17 @@ function schedule() {
   }, 0);
 }
 connectRenderer(schedule);
+window.addEventListener("keydown", (event) => {
+  if (
+    !(event.ctrlKey || event.metaKey) ||
+    event.key.toLowerCase() !== "k" ||
+    !currentUser() ||
+    document.querySelector("dialog[open]")
+  )
+    return;
+  event.preventDefault();
+  openTopicFinder();
+});
 window.addEventListener("hashchange", () => {
   resetNavigation();
   window.scrollTo({ top: 0 });
@@ -373,6 +387,7 @@ try {
   initialized = true;
   subscribe(schedule);
   await render();
+  document.body.append(jerryLauncher());
   if (
     new URLSearchParams(location.search).get("flow") === "recovery" &&
     !passwordRecoveryActive()

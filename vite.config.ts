@@ -26,7 +26,7 @@ export default defineConfig(({ mode }) => {
             ? html
                 .replace(
                   "connect-src 'self';",
-                  `connect-src 'self' ${config.url};`,
+                  `connect-src 'self' ${config.url} ${config.url.replace("https:", "wss:")};`,
                 )
                 .replace(
                   "img-src 'self' data: https://i.ytimg.com;",
@@ -46,18 +46,10 @@ export default defineConfig(({ mode }) => {
             base,
             `${base}cozy-logo.webp`,
             `${base}cozy-mark.webp`,
-            ...[
-              "red-panda-print",
-              "subject-prints",
-              "red-panda",
-              "butterfly",
-              "fluorite",
-              "balloons",
-              "jupiter",
-              "chelsea",
-            ].map((name) => `${base}field-notes/${name}.webp`),
-            `${base}field-notes/credits.txt`,
-            `${base}field-notes/squoosh-license.txt`,
+            `${base}illustrations/red-panda-print.webp`,
+            `${base}illustrations/subject-prints.webp`,
+            `${base}illustrations/credits.txt`,
+            `${base}illustrations/squoosh-license.txt`,
             `${base}badge-buddies/science-buddies.webp`,
             `${base}badge-buddies/cozy-crew.webp`,
             `${base}diary-buddies/science-diary.webp`,

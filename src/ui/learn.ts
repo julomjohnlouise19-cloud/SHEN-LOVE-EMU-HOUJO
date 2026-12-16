@@ -1,5 +1,6 @@
+import { lessonIndex } from "../core/tutor";
+import { studyTools, quickPreferences } from "./tools";
 import { reducedMotion } from "../store/experience";
-import { fieldNotesButton } from "./field-notes";
 import { subjectArt } from "./subject-art";
 import { diarySticker } from "./diary-art";
 import { branches, decks, deckById, branchById } from "../data/catalog";
@@ -17,9 +18,19 @@ import { sessionQuestions } from "../core/learning-support";
 const topicQueries = new Map<string, string>();
 
 export function openTopicFinder() {
+  if (document.querySelector(".topic-dialog[open]")) return;
   const picker = modal("Find a topic", [], true);
   const finder = topicFinder(picker.close);
-  picker.dialog.append(finder);
+  picker.dialog.classList.add("topic-dialog");
+  picker.dialog.append(
+    finder,
+    h(
+      "div",
+      { class: "finder-tools" },
+      studyTools(picker.close),
+      quickPreferences(),
+    ),
+  );
   finder.querySelector("input")?.focus();
 }
 
@@ -28,20 +39,21 @@ function topicFinder(beforeOpen?: () => void) {
     rules = getState().rules;
   const search = input(
     "topic-search",
-    "Try cells, atoms, forces or climate…",
+    beforeOpen ? "Lessons and notes…" : "Try cells, atoms, forces or climate…",
     topicQueries.get(user.id) ?? "",
     "search",
   );
   search.required = false;
-  search.id = "topic-query";
-  search.setAttribute("aria-controls", "topic-results");
-  search.setAttribute("aria-describedby", "topic-status");
+  const prefix = beforeOpen ? "picker-" : "topic-";
+  search.id = prefix + "query";
+  search.setAttribute("aria-controls", prefix + "results");
+  search.setAttribute("aria-describedby", prefix + "status");
   const status = h("p", {
-    id: "topic-status",
+    id: prefix + "status",
     class: "topic-status",
     role: "status",
   });
-  const results = h("div", { id: "topic-results", class: "topic-results" });
+  const results = h("div", { id: prefix + "results", class: "topic-results" });
   const suggestions = h(
     "div",
     { class: "topic-suggestions" },
@@ -137,6 +149,53 @@ function topicFinder(beforeOpen?: () => void) {
         return result;
       }),
     );
+    if (beforeOpen) {
+      const contains = (text: string) =>
+        words.every((w) => text.toLowerCase().includes(w));
+      const extra = (label: string, title: string, run: () => void) =>
+        button(
+          h(
+            "span",
+            { class: "topic-result-copy" },
+            h("small", null, label),
+            h("strong", null, title),
+          ),
+          run,
+          "topic-result",
+        );
+      const notes = user.notes.filter((n) =>
+        contains([n.title, n.text, n.topic].join(" ")),
+      );
+      const guides = lessonIndex.filter((g) => contains(g.search));
+      results.prepend(
+        ...notes.map((note) =>
+          extra("My notebook", note.title, async () => {
+            const { openPage } = await import("./notebook");
+            if (currentUser()?.id !== user.id) return;
+            beforeOpen();
+            await openPage(note);
+          }),
+        ),
+      );
+      results.append(
+        ...guides.map((guide) =>
+          extra("Study guide", guide.name, async () => {
+            const { studyGuideModal } = await import("./study-library");
+            if (currentUser()?.id !== user.id) return;
+            beforeOpen();
+            studyGuideModal(guide.deckId);
+          }),
+        ),
+      );
+      status.textContent = results.childElementCount
+        ? matches.length +
+          " decks · " +
+          guides.length +
+          " guides · " +
+          notes.length +
+          " notes"
+        : "No matches. Try another term.";
+    }
     if (results.querySelector("button:enabled")) {
       status.append(
         h(
@@ -193,7 +252,7 @@ function topicFinder(beforeOpen?: () => void) {
       : h("h2", { id: "topic-finder-title" }, "Find your next discovery"),
     h(
       "label",
-      { class: "topic-search-label", for: "topic-query" },
+      { class: "topic-search-label", for: search.id },
       "Search all science decks",
     ),
     h(
@@ -222,7 +281,6 @@ export function islandPage() {
       "SCIENCE ISLAND",
       "What do you want to explore?",
       "Search for a topic or choose a branch on the map.",
-      fieldNotesButton(),
     ),
     topicFinder(),
     h(
@@ -477,12 +535,7 @@ export function branchPage(id: string) {
   return h(
     "div",
     { class: "page-enter branch-page", "data-branch": b.id },
-    pageHeading(
-      "Science Island",
-      b.name,
-      b.description,
-      h("div", { class: `branch-avatar ${b.color}` }, subjectArt(b.id)),
-    ),
+    pageHeading("Science Island", b.name, b.description),
     h(
       "div",
       { class: "branch-toolbar" },

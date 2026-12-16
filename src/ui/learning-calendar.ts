@@ -55,10 +55,10 @@ export function learningCalendar() {
     class: "learning-day-detail",
     "aria-label": "Selected learning day",
   });
-  const previous = button("‹", () => move(-1), "icon-button", {
+  const previous = button(icon("chevron", 18), () => move(-1), "icon-button", {
     "aria-label": "Previous learning month",
   });
-  const next = button("›", () => move(1), "icon-button", {
+  const next = button(icon("chevron", 18), () => move(1), "icon-button", {
     "aria-label": "Next learning month",
   });
   const previousPractice = button(
@@ -552,10 +552,10 @@ export function learningWeekCard() {
     "aria-label": "Choose a learning day",
   });
   const detail = h("div", { class: "learning-week-detail", role: "status" });
-  const earlier = button("‹", () => move(-7), "icon-button", {
+  const earlier = button(icon("chevron", 18), () => move(-7), "icon-button", {
     "aria-label": "Previous learning week",
   });
-  const later = button("›", () => move(7), "icon-button", {
+  const later = button(icon("chevron", 18), () => move(7), "icon-button", {
     "aria-label": "Next learning week",
   });
   const current = button(
@@ -573,7 +573,6 @@ export function learningWeekCard() {
     h(
       "div",
       { class: "learning-week-heading" },
-      diarySticker(1),
       h("h2", null, "Your little week"),
       h(
         "a",
@@ -656,7 +655,7 @@ export function learningWeekCard() {
                     : "",
                 "aria-hidden": true,
               },
-              day.goalMet ? "✧" : "·",
+              day.goalMet ? icon("sparkles", 14) : null,
             ),
           ),
           () => {

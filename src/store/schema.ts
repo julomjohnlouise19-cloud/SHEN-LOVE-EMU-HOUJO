@@ -1,3 +1,4 @@
+import { validPage, validNotebooks } from "../core/notebooks";
 import type { AppState } from "../core/types";
 import { validRules } from "../core/rules";
 import { object, isQuestion } from "../core/schema";
@@ -70,6 +71,7 @@ export function validState(value: unknown): value is AppState {
               (k) => Number.isFinite(m[k]) && Number(m[k]) >= 0,
             ),
         ) &&
+        (u.notebooks === undefined || validNotebooks(u.notebooks)) &&
         Array.isArray(u.notes) &&
         u.notes.every(
           (n) =>
@@ -77,6 +79,9 @@ export function validState(value: unknown): value is AppState {
             (["id", "title", "text", "topic"] as const).every(
               (k) => typeof n[k] === "string",
             ) &&
+            (n.content === undefined || validPage(n.content)) &&
+            (n.notebookId === undefined || typeof n.notebookId === "string") &&
+            (n.revision === undefined || Number.isSafeInteger(n.revision)) &&
             Number.isFinite(n.created),
         ) &&
         Array.isArray(u.review) &&

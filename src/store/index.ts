@@ -160,7 +160,9 @@ export async function initStore() {
     if (profile) await enterCloud(profile);
   }
   clearInvalidSession();
-  if (!cloudEnabled && currentUser()) await hydratePhoto(currentUser()!.id);
+  const learner = currentUser();
+  if (learner && (!cloudEnabled || learner.id === "guest"))
+    await hydratePhoto(learner.id);
   setInterval(() => {
     const actor = currentUser();
     if (!actor || document.visibilityState !== "visible") return;

@@ -144,73 +144,23 @@ test("a focused notification waits for the reader and returns focus on dismissal
   await expect(dismiss).toHaveCount(0);
 });
 
-test("the photo view and field notes show six credited observations on a small phone", async ({
+test("one illustration per quiz and a direct path to art credits on small phones", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto("/");
-  const button = (name: string) =>
-    page.getByRole("button", { name, exact: true });
-  await button("View photos").click();
-  await expect(page.locator(".welcome-art")).toHaveAttribute(
-    "src",
-    /red-panda\.webp$/,
+  await page
+    .locator(".welcome-art")
+    .evaluate((image: HTMLImageElement) => image.decode());
+  await expect(page.locator(".sample-tile .subject-art")).toHaveCount(4);
+  await expect(page.locator(".sample-tile img, .print-actions")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Art credits" })).toHaveAttribute(
+    "href",
+    /illustrations\/credits.txt$/,
   );
-  const images = page.locator(".welcome-art, .sample-photo");
-  await expect(images).toHaveCount(5);
-  for (const image of await images.all()) {
-    await image.scrollIntoViewIfNeeded();
-    await expect(image).toBeVisible();
-    await image.evaluate((el: HTMLImageElement) => el.decode());
-  }
-  await button("View drawings").click();
-  await expect(page.locator(".welcome-art")).toHaveAttribute(
-    "src",
-    /red-panda-print\.webp$/,
-  );
-  await expect(page.locator(".sample-photo").first()).toBeHidden();
-  const guide = button("Field notes");
-  await guide.press("Enter");
-  const notes = page.getByRole("dialog", { name: "Field notes" });
-  await expect(
-    notes.getByRole("link", { name: "Photo credits and licenses" }),
-  ).toHaveAttribute("href", /field-notes\/credits.txt$/);
-  await page.keyboard.press("ArrowLeft");
-  await expect(notes).toContainText("6 of 6");
-  await page.keyboard.press("ArrowRight");
-  const subjects = [
-    "Red panda",
-    "Karner blue butterfly",
-    "Fluorite",
-    "Hot-air balloons",
-    "Jupiter",
-    "Chelsea the cat",
-  ];
-  for (const subject of subjects) {
-    await expect(notes.locator(".field-name")).toHaveText(subject);
-    await notes
-      .locator(".field-observation img")
-      .evaluate((img: HTMLImageElement) => img.decode());
-    await expect(notes.locator(".field-observation img")).toHaveCSS(
-      "filter",
-      "none",
-    );
-    expect(await notes.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
-      true,
-    );
-    await button("Next photo").click();
-  }
-  await expect(notes).toContainText("1 of 6");
   expect(
-    (
-      await new AxeBuilder({ page })
-        .include(".field-guide")
-        .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
-        .analyze()
-    ).violations,
-  ).toEqual([]);
-  await page.keyboard.press("Escape");
-  await expect(guide).toBeFocused();
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(320);
 });
 
 test("each branch has its own motion and the operating system can turn it off", async ({
@@ -236,9 +186,7 @@ test("each branch has its own motion and the operating system can turn it off", 
   }
   await exploreAsGuest(page);
   await page.goto("/#/island");
-  await page.getByRole("button", { name: "Field notes" }).click();
-  await expect(page.getByRole("dialog")).toContainText("Red panda");
-  await page.keyboard.press("Escape");
+  await expect(page.locator(".map-island .subject-art svg")).toHaveCount(5);
   const islands = page.locator(".map-island");
   for (const [i, motion] of animations.entries()) {
     await islands.nth(i).hover();
