@@ -1,5 +1,13 @@
 # The Cozy Science Lab — build plan
 
+## Publish illustrated practice with the existing Supabase classroom
+
+- [x] Confirm GitHub Pages uses the Supabase build and that the workflow can reach the classroom and all 972 questions.
+- [x] Run the remaining classroom checks. Correct the Teacher Studio sidebar title contrast found in the accessibility, palette and interface checks.
+- [x] Recheck Teacher Studio on desktop and phone and across six light and dark theme combinations. Pass lint, type checking, all 130 unit tests, question validation and production builds.
+
+The hosted workflow runs the full browser suite and requires a successful Supabase check before publishing. No database migration or account changes are required for this release.
+
 ## Illustrated field notes and science practice
 
 - [x] Pair the welcome artwork with its source photos, a six-observation field guide and offline credits. Reuse the guide on Science Island.

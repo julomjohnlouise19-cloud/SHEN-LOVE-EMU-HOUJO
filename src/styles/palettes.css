@@ -21,6 +21,11 @@
   background: var(--lab-brand-deep);
   border-color: var(--lab-brand-deep);
 }
+:root[data-color-mode="light"][data-theme]
+  .teacher-sidebar
+  :is(.brand-title, .brand-prefix) {
+  color: var(--lab-action-ink);
+}
 :root[data-color-mode="dark"] {
   --lab-action: var(--lab-control);
   --lab-action-hover: var(--lab-control-hover);

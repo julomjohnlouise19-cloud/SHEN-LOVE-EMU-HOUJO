@@ -169,3 +169,5 @@
 
 - D-145 — Pair illustrated subject covers with six credited observations. Use a warm tint only on decorative images and show the full photograph in its original colors inside Field notes. Keep WebP images, credits and licensing information in the offline cache. Give each of the 27 decks a distinct diagram with text alternatives. Subject motion uses the same five branch identifiers on the map, deck art and quiz. Respect the learner’s motion settings and keep controls still during the transitions.
 - D-146 — Use the classroom day and existing answer counts to grow eight flowers in My lab. Additional answers leave the garden full. Midnight refreshes the display and changes no learning records. Branch filters use the learner’s existing grade and mastery. No new profile fields, rewards or database changes are needed.
+
+- D-147 — Use the light action text color for the school name in the solid, dark Teacher Studio sidebar in light mode. The generic heading color gave only 1.16 to 1 contrast on Meadow. Keep the existing night mode and student colors. Verify all three teacher palettes in both modes with the existing accessibility checks.
