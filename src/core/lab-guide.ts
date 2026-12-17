@@ -556,7 +556,7 @@ export function helpTopic(
   )
     return "assistant";
   if (
-    /\b(made|created|built|developed|behind|researchers|creators?|developers?)\b/.test(
+    /\b(made|created|built|developed|programmed|behind|researchers|creators?|developers?)\b/.test(
       q,
     ) &&
     /website|site|research|app|cozy|lab|project|you|jerry/.test(q)

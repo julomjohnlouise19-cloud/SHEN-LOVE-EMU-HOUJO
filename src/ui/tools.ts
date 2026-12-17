@@ -61,7 +61,12 @@ export function quickPreferences() {
 
 export function jerryLauncher() {
   const launcher = button(
-    h("span", null, jerry(), h("strong", null, "Ask JERRY")),
+    h(
+      "span",
+      null,
+      jerry(),
+      h("strong", null, h("span", null, "Ask "), "JERRY"),
+    ),
     async () => {
       const { assistant } = await import("./assistant");
       if (!document.querySelector("dialog[open]")) assistant();
@@ -73,14 +78,15 @@ export function jerryLauncher() {
       title: "Ask JERRY about the lab or a science lesson",
     },
   );
-  // Keep the lower-left starting position, but let a reader slide JERRY
-  // up the edge to uncover a word or control on a narrow phone.
+  // On the welcome screen the floating mascot can move out of the way.
+  // Inside the lab it has its own space in the phone toolbar.
   let drag: { id: number; y: number; top: number } | undefined;
   let moved = false;
   const mobile = matchMedia("(max-width:760px)");
   launcher.addEventListener("pointerdown", (e) => {
     moved = false;
-    if (!mobile.matches || e.button !== 0 || !e.isPrimary) return;
+    if (!mobile.matches || currentUser() || e.button !== 0 || !e.isPrimary)
+      return;
     drag = {
       id: e.pointerId,
       y: e.clientY,

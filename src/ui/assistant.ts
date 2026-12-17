@@ -1,5 +1,6 @@
 import { currentUser, getState, guestSession } from "../store";
 import { helpTopic, helpArticle, type HelpTopic } from "../core/lab-guide";
+import { jerryConversation } from "../core/jerry";
 import { cloudEnabled } from "../store/cloud";
 import { learningToday } from "./learning-day";
 import { go } from "./actions";
@@ -53,6 +54,7 @@ export function assistant() {
   const log = h("div", {
     class: "discussion",
     role: "log",
+    tabindex: 0,
     "aria-label": "Conversation with JERRY",
   });
   const question = h("input", {
@@ -70,6 +72,7 @@ export function assistant() {
     pending = false,
     previous = "";
   let topic: HelpTopic | undefined;
+  let aboutJerry = false;
   function pointTo(title: string, target: string) {
     const learner = currentUser();
     const showAuth =
@@ -188,7 +191,19 @@ export function assistant() {
     log.append(reply);
     log.scrollTop = log.scrollHeight;
     try {
-      const requested = helpTopic(text, topic);
+      const turn = jerryConversation(text, aboutJerry);
+      if ("answer" in turn) {
+        reply.replaceChildren(h("p", null, turn.answer));
+        // A quick hello or thank-you shouldn't erase the current quiz or site topic.
+        if (turn.suggestions) {
+          aboutJerry = true;
+          prompts.replaceChildren(...turn.suggestions.map(suggest));
+        }
+        void activitySound("hint");
+        return;
+      }
+      aboutJerry = false;
+      const requested = helpTopic(turn.query, topic);
       if (requested) {
         const answer = helpArticle(
           requested,
@@ -213,7 +228,7 @@ export function assistant() {
         void activitySound("hint");
         return;
       }
-      const result = findAnswer(text, last);
+      const result = findAnswer(turn.query, last);
       if (!result) {
         reply.replaceChildren(
           h(

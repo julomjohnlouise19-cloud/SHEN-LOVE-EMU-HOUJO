@@ -41,7 +41,11 @@ export function announceAchievements(
             ? "A new badge bloomed!"
             : badges.length + " new badges bloomed!",
         ),
-        h("span", null, badges.map((badge) => badge.name).join(" · ")),
+        h(
+          "span",
+          { class: badges.length > 1 ? "badge-summary-list" : "" },
+          badges.map((badge) => badge.name).join(" · "),
+        ),
       ),
     ),
     { text: "My badges", run: () => go("/growth") },

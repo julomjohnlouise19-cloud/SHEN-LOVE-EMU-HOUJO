@@ -91,7 +91,7 @@ export function dashboard() {
         openTopicFinder,
         "lab-finder",
         {
-          "aria-label": "Find a topic",
+          "aria-label": "Find a topic · Search lessons and notes",
           "aria-haspopup": "dialog",
           "aria-keyshortcuts": "Control+k Meta+k",
         },

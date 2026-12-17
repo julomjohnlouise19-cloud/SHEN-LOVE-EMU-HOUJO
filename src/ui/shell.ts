@@ -30,6 +30,7 @@ import { aboutUsButton } from "./about-button";
 import { dailyRewardsButton } from "./reward-button";
 import { siteHelpButton } from "./site-help-button";
 import { savedNotificationList } from "./achievement-updates";
+import { studyTools } from "./tools";
 let sidebarOpen = false;
 let releaseNavigation = () => {};
 export function resetNavigation() {
@@ -425,6 +426,20 @@ export function shell(page: HTMLElement, route: string) {
       ),
       aboutUsButton(),
       h("span", null, "SCIENCE ONLY. WONDER ALWAYS.", icon("sprout", 14)),
+    ),
+    h(
+      "div",
+      { class: "mobile-lab-tools", role: "group", "aria-label": "Study tools" },
+      button(
+        h("span", null, icon("search", 20), "Search"),
+        async () => {
+          const { openTopicFinder } = await import("./learn");
+          if (currentUser()?.id === user?.id) openTopicFinder();
+        },
+        "tool-trigger",
+        { "aria-label": "Search lessons and notes", "aria-haspopup": "dialog" },
+      ),
+      studyTools(),
     ),
   );
   function syncNavigation() {

@@ -134,6 +134,55 @@ test("JERRY opens from any page, explains science and navigates the lab", async 
   await check(page, ".assistant-dialog");
 });
 
+test("JERRY introduces himself, keeps the lesson and shares a phone toolbar", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await exploreAsGuest(page);
+  const launcher = page.getByRole("button", { name: "Ask JERRY", exact: true });
+  const search = page.getByRole("button", {
+    name: "Search lessons and notes",
+    exact: true,
+  });
+  const room = page.getByRole("button", { name: "Chat & games", exact: true });
+  const [a, b, c] = await Promise.all(
+    [launcher, search, room].map((el) => el.boundingBox()),
+  );
+  expect(a!.x + a!.width).toBeLessThanOrEqual(b!.x);
+  expect(b!.x + b!.width).toBeLessThanOrEqual(c!.x);
+  expect(c!.x + c!.width).toBeLessThanOrEqual(320);
+  await launcher.click();
+  const input = page.getByLabel("Ask JERRY a question");
+  const reply = page.getByRole("log").locator("article").last();
+  async function ask(question: string) {
+    await input.fill(question);
+    await input.press("Enter");
+  }
+  await ask("Hi Jerry, what’s your name?");
+  await expect(reply).toContainText("My name is JERRY");
+  await press(page, "What’s an axolotl?");
+  await expect(reply).toContainText("gills");
+  await check(page, ".assistant-dialog");
+  await ask("How can I change my name?");
+  await expect(
+    reply.getByRole("button", { name: "Open profile" }),
+  ).toBeVisible();
+  await ask("Jerry, explain photosynthesis");
+  await expect(reply).toContainText("chloroplasts");
+  await ask("Thanks!");
+  await expect(reply).toContainText("welcome");
+  await press(page, "Quiz me");
+  await expect(reply).toContainText("Check your answer");
+  await page.keyboard.press("Escape");
+  await search.click();
+  await expect(
+    page.getByRole("dialog", { name: "Find a topic" }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await room.click();
+  await expect(page.getByRole("button", { name: "Create room" })).toBeVisible();
+});
+
 test("JERRY opens signup and goes straight to the requested study shelf", async ({
   page,
 }) => {

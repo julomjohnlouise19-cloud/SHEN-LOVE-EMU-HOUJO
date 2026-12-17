@@ -1,5 +1,6 @@
 import { it, expect, describe } from "vitest";
 import { helpTopic, helpArticle } from "../src/core/lab-guide";
+import { jerryConversation } from "../src/core/jerry";
 import { findAnswer } from "../src/core/tutor";
 import { decks } from "../src/data/catalog";
 import { gameRounds, isPacket } from "../src/core/study-room";
@@ -10,6 +11,39 @@ import { seededRng } from "../src/core/random";
 import type { Command } from "../src/core/types";
 
 describe("JERRY", () => {
+  it("answers introductions in his own voice and leaves other questions intact", () => {
+    for (const [question, expected] of Object.entries({
+      "Hey, Jerry! What's your name?": /My name is JERRY/,
+      "What’s ur name": /My name is JERRY/,
+      "Can you tell me your name please?": /My name is JERRY/,
+      "Who are you?": /JERRY.*axolotl/,
+      "Tell me about yourself.": /goggles/,
+      "How old are you?": /birthday/,
+      "Are you real?": /digital/,
+      "What animal are you?": /salamander/,
+      "What can you do?": /quiz/,
+      "Where do you live?": /Cozy Science Lab/,
+      "What’s your favorite subject?": /biology/,
+      "How are you today?": /Goggles/,
+      "thank you, Jerry": /welcome/,
+      "Goodbye!": /next time/,
+    }))
+      expect(jerryConversation(question), question).toMatchObject({
+        answer: expect.stringMatching(expected),
+      });
+    expect(jerryConversation("Tell me more", true)).toMatchObject({
+      answer: expect.stringMatching(/gills/),
+    });
+    for (const query of [
+      "How do I change my name?",
+      "Who made JERRY?",
+      "Explain photosynthesis",
+      "Find the force on 2 kg at 3 m/s²",
+      "Tell me more",
+      "Quiz me",
+    ])
+      expect(jerryConversation("Hi Jerry, " + query)).toEqual({ query });
+  });
   it("explains every lesson even when its name overlaps a website control", () => {
     for (const deck of decks) {
       const question = "Explain " + deck.name;

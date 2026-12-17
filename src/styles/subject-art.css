@@ -155,6 +155,35 @@
   display: flex;
   flex-direction: column;
 }
+.branch-page .deck-art .recommended-tag {
+  top: 8px;
+  right: 8px;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  font-weight: 600;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: var(--lab-surface);
+  color: var(--lab-ink);
+}
+.branch-page .deck-art:has(.recommended-tag) {
+  padding-top: 24px;
+}
+:root[data-color-mode="dark"] :is(.deck-art, .deck-sheet-art) .science-diagram {
+  border: none;
+  background: transparent;
+  padding: 8px;
+}
+:root[data-color-mode="dark"]
+  :is(.deck-art, .deck-sheet-art)
+  .science-diagram
+  [data-science-fill] {
+  fill: color-mix(
+    in srgb,
+    var(--science-original-fill) 58%,
+    var(--lab-surface)
+  );
+}
 .branch-page .deck-card-body {
   display: flex;
   flex-direction: column;

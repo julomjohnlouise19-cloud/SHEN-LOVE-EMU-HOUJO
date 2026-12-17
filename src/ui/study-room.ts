@@ -129,6 +129,7 @@ export function studyRoom() {
     const messages = h("div", {
       class: "discussion",
       role: "log",
+      tabindex: 0,
       "aria-label": "Room messages",
     });
     const field = h("input", {

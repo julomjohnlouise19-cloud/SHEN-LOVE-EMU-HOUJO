@@ -208,6 +208,13 @@ test("an eight-card discovery works with touch controls and retains its result",
       .getByRole("button", { name: "Check my answer", exact: true })
       .tap();
     await expect(page.locator(".answer-feedback")).toBeVisible();
+    if (index === 7) {
+      const notice = page.locator(
+        "#toasts .toast:has(.achievement-toast-copy)",
+      );
+      await expect(notice).toBeVisible();
+      expect((await notice.boundingBox())!.height).toBeLessThan(160);
+    }
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,

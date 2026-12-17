@@ -2,6 +2,9 @@
 
 ## Personal portraits, notebooks, JERRY and partner study
 
+- [x] Answer short introductions and questions about JERRY without losing an active lesson. Make both chats keyboard-scrollable. Reserve room for the phone study controls and align search fields, classroom actions, icons and text across themes.
+- [x] Keep multiple-badge notifications compact on small screens so learners can reach quiz results. Keep individual award names in the quiz feedback and growth garden.
+
 - [x] Check natural website questions, link directly to Study Room shelves and account forms, and give role-appropriate routes for Teacher Studio. Keep lesson explanations separate from similarly named settings.
 
 - [x] Use each learner’s own portrait by the garden. Make it editable and keep the illustrated fallback and guest refresh behavior.

@@ -138,7 +138,12 @@ test("focus stays lower-right and readable in six palettes while the periodic ta
         const box = (await dock.boundingBox())!;
         expect(width - box.x - box.width).toBeGreaterThanOrEqual(8);
         expect(width - box.x - box.width).toBeLessThanOrEqual(24);
-        expect(900 - box.y - box.height).toBeLessThanOrEqual(24);
+        const toolbar = page.locator(".mobile-lab-tools");
+        const lowerEdge =
+          width === 320 ? (await toolbar.boundingBox())!.y : 900;
+        const gap = lowerEdge - box.y - box.height;
+        expect(gap).toBeGreaterThanOrEqual(8);
+        expect(gap).toBeLessThanOrEqual(24);
         if (mode === "dark") await brightSurfaces(page, ".focus-dock");
         expect(
           (

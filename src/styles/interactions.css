@@ -7,6 +7,130 @@
 :root .workspace {
   background: var(--lab-bg);
 }
+:root :is(.balance-inner, .deck-meta, .item-price, .footer) .icon {
+  color: currentColor;
+}
+:root
+  .main
+  :is(
+    .study-card-meta,
+    .suggestion-count,
+    .leitner-boxes small,
+    .adventure-islet-copy .eyebrow,
+    .islet-saved-status,
+    .map-caption,
+    .spin-availability,
+    .wheel-side .fine-print
+  ),
+:root .sidebar .profile-text small,
+:root .topbar .balance-inner strong,
+:root .sidebar .nav-caption,
+:root .workspace .footer > span {
+  font-size: 12px;
+  line-height: 1.5;
+}
+:root .sidebar .profile-text strong,
+:root .sidebar .drawer-close,
+:root .sidebar .drawer-tools .button,
+:root .main .source-button {
+  font-size: 14px;
+}
+:root .sidebar .join-link {
+  min-height: 44px;
+  font-size: 14px;
+  color: var(--lab-brand-deep);
+}
+:root
+  .main
+  :is(
+    .reference-card,
+    .reading-filters,
+    .empty-state,
+    .spin-copy,
+    .community-gate,
+    .suggestions-page,
+    .quest-detail,
+    .daily-challenge,
+    .badge-shelf
+  )
+  .button {
+  font-size: 14px;
+  min-height: 44px;
+}
+:root .main :is(.spin-copy, .quest-detail, .badge-shelf) .muted,
+:root .main .suggestions-page .notice,
+:root
+  .main
+  :is(.shop-banner, .shop-item-body, .daily-challenge, .leaderboard-banner)
+  p:not(.eyebrow) {
+  font-size: 14px;
+  line-height: 1.55;
+}
+:root .main .leitner-boxes {
+  gap: 8px;
+}
+:root .main .leitner-boxes > span {
+  gap: 4px;
+  padding: 8px;
+  font-size: 14px;
+  border-radius: 8px;
+  justify-content: center;
+}
+:root .main .map-compass {
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+:root
+  .main
+  :is(
+    .shop-banner,
+    .shop-item-body,
+    .daily-challenge,
+    .island-activity-entry,
+    .spin-copy
+  )
+  .eyebrow {
+  font-size: 12px;
+  line-height: 1.4;
+  letter-spacing: 0.08em;
+}
+:root .main .shop-banner + .filter-tabs {
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 24px 0 16px;
+  padding-bottom: 0;
+  overflow: visible;
+}
+:root .shop-banner + .filter-tabs .filter-tab {
+  padding: 8px;
+  font-size: 13px;
+  color: var(--lab-ink);
+  min-height: 44px;
+  background: var(--lab-surface);
+  border-color: var(--lab-line);
+  border-radius: var(--control-radius);
+}
+:root .shop-banner + .filter-tabs .filter-tab.selected {
+  font-weight: 650;
+  color: var(--lab-action-ink);
+  background: var(--lab-action);
+  border-color: var(--lab-selected-line);
+}
+:root .shop-item .stock-label,
+:root .main .item-price,
+:root .main .shop-disclaimer {
+  font-size: 13px;
+  line-height: 1.5;
+}
+:root .shop-item .stock-label {
+  color: var(--lab-ink);
+  background: var(--lab-surface);
+  border: 1px solid var(--lab-line);
+  border-radius: 8px;
+  padding: 4px 8px;
+  right: 8px;
+  top: 8px;
+}
 :root
   :is(
     .page-navigation,
@@ -39,6 +163,91 @@
   padding: 8px 16px;
   gap: 16px;
   margin-bottom: 16px;
+}
+@media (max-width: 600px) {
+  :root .main :is(.review-intro, .leaderboard-banner) {
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr);
+    gap: 8px;
+    padding: 16px;
+  }
+  :root .main :is(.review-intro, .leaderboard-banner) > .mascot {
+    width: 56px;
+    height: 56px;
+    margin: 0;
+  }
+  :root .main :is(.review-intro, .leaderboard-banner) > div {
+    display: contents;
+  }
+  :root .main :is(.review-intro, .leaderboard-banner) h2 {
+    text-wrap: balance;
+  }
+  :root .main :is(.review-intro, .leaderboard-banner) :is(p, .leitner-boxes) {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+  :root .main .leitner-boxes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  :root .main .shop-banner {
+    padding: 16px;
+    gap: 8px;
+  }
+  :root .main .shop-banner > .mascot {
+    position: static;
+    flex: none;
+    width: clamp(52px, 16vw, 96px);
+    height: auto;
+    opacity: 1;
+  }
+  :root .main .shop-banner p {
+    max-width: none;
+  }
+  :root .main .shop-banner h2 {
+    font-size: 24px;
+  }
+  :root .workspace .footer {
+    gap: 16px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  :root .main .page-heading {
+    gap: 16px;
+    margin-bottom: 24px;
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  :root .main .page-heading > .button {
+    min-height: 44px;
+    padding: 8px 16px;
+    margin-top: 0;
+    white-space: normal;
+    font-size: 14px;
+  }
+  :root .main .page-heading > .button .icon {
+    width: 18px;
+    height: 18px;
+  }
+  :root .main .page-heading > .button > span {
+    gap: 8px;
+  }
+  :root .main .page-heading .eyebrow {
+    font-size: 12px;
+    line-height: 1.4;
+    letter-spacing: 0.08em;
+    margin-bottom: 8px;
+  }
+  :root .main .page-subtitle {
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  :root .main .page-navigation {
+    gap: 8px;
+    padding: 8px;
+  }
 }
 :root .main[data-page-route="/"] .page-navigation {
   position: static;
@@ -321,6 +530,26 @@
 }
 #toasts .toast.leaving {
   pointer-events: none;
+}
+/* Leave the full list in the quiz feedback and the growth garden. */
+@media (max-width: 600px), (max-height: 500px) {
+  #toasts .achievement-toast-copy {
+    gap: 8px;
+  }
+  #toasts .achievement-toast-copy .badge-summary-list {
+    display: none;
+  }
+  #toasts .achievement-toast-copy > .buddy-medal {
+    margin: 0;
+  }
+  #toasts .toast:has(.achievement-toast-copy) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 8px;
+  }
+  #toasts .toast:has(.achievement-toast-copy) > span {
+    grid-column: 1 / -1;
+  }
 }
 .daily-vocabulary .button[aria-expanded]::before {
   content: "";
