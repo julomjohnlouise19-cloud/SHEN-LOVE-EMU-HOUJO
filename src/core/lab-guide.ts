@@ -262,7 +262,7 @@ const entries = {
   signup: [
     "Create account",
     "signup register registration join create account",
-    "Choose Create account on the welcome page. Enter your own email and profile details. If asked to verify, use only the newest code from your inbox. Check spam before requesting another code. Keep your code and password private.",
+    "Choose Create account and enter your Gmail address. If you already signed up, choose Already signed up? Enter or resend a code. Check Spam and use the newest code. If the first email request failed, go back to signup details and try again after the countdown. Keep your password and code private.",
     "signup",
   ],
   password: [
@@ -425,7 +425,7 @@ const terms = (s: string) => [
 const destinations: [RegExp, HelpTopic][] = [
   [/\babout us\b/, "creators"],
   [
-    /\b(sign ?up|register|registration|create (?:an? |my )?account|verification code|verify (?:my )?email)\b/,
+    /\b(sign ?up|register|registration|create (?:an? |my )?account|verification code|verify (?:my )?email|g?mail code|email code|resend (?:my |a |the )?code|no (?:verification )?code|code (?:never arrived|didn.t arrive|is missing))\b/,
     "signup",
   ],
   [

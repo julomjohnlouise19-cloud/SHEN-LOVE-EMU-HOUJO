@@ -3,6 +3,7 @@
 ## Service activation and delivery
 
 - [x] Check public Supabase email settings and Realtime delivery on an isolated channel. Compare the public homepage, offline worker, scripts, styles and fonts to the production build after publishing.
+- [x] Separate failed first-time signup from a pending confirmation. Keep resend and code entry accessible after a refresh and preserve server verification and request limits.
 
 ## Personal portraits, notebooks, JERRY and partner study
 

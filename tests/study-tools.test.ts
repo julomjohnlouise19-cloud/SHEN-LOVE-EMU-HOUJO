@@ -54,6 +54,8 @@ describe("JERRY", () => {
   it("recognizes website tasks without confusing other tools that share a verb", () => {
     for (const [input, key] of Object.entries({
       "How do I sign up?": "signup",
+      "My Gmail code never arrived": "signup",
+      "How can I resend my code?": "signup",
       "Who are you?": "assistant",
       "How do I sign in?": "login",
       "Can I try as a guest?": "guest",

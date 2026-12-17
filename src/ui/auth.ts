@@ -1,5 +1,5 @@
 import { AccountError } from "../core/account-errors";
-import { emailCode } from "../core/email-verification";
+import { emailCode, registrationEmail } from "../core/email-verification";
 import {
   emailWait,
   resendConfirmation,
@@ -246,11 +246,49 @@ export function authModal(registerFirst = false, recoverFirst = false) {
       ),
     );
   }
-  async function confirmation(
-    failure?: AccountError,
-    accepted = false,
-    signupFailed = false,
-  ) {
+  // An SMTP failure can roll back the signup transaction. A resend for a
+  // missing account can return success without ever generating an email.
+  function signupDeliveryFailure(failure: AccountError) {
+    ++view;
+    clearInterval(timer);
+    stageTitle("Create account");
+    const heading = h("h3", { tabindex: -1 }, "Email delivery needs attention");
+    body.replaceChildren(
+      h(
+        "div",
+        { class: "auth-fields auth-confirmation" },
+        heading,
+        h("div", { class: "auth-email" }, h("strong", null, model.email)),
+        h("p", { class: "form-error", role: "alert" }, failure.message),
+        h(
+          "p",
+          null,
+          "Your account may not have been created. Check your address and re-enter your password to try again once the sender is working.",
+        ),
+        button(
+          "Back to signup details",
+          () => changeMode(true),
+          "button primary full",
+        ),
+        button("Sign in instead", () => changeMode(false), "text-button full"),
+        guestOption(),
+      ),
+    );
+    dialog.scrollTop = 0;
+    heading.focus({ preventScroll: true });
+  }
+  function guestOption() {
+    return button(
+      "Explore as guest",
+      async () => {
+        await guestSession();
+        close();
+        go(entryDestination());
+      },
+      "text-button full",
+    );
+  }
+  async function confirmation(accepted = false) {
     stageTitle("Verify your email");
     const currentView = ++view;
     let sending = false,
@@ -288,16 +326,14 @@ export function authModal(registerFirst = false, recoverFirst = false) {
           ? "Check your email"
           : "Enter your email code";
       description.textContent = error
-        ? signupFailed
-          ? "The email could not be sent, so your account may not have been created. Edit your signup details and try again after your teacher fixes the sender. If you already registered, request one new code below."
-          : "We couldn’t request your email code. Ask your teacher to check the email sender, then request one new code below."
+        ? "We couldn’t request a new code. You can still enter a valid code from an earlier email."
         : requested
-          ? "If this address can register, check your Gmail inbox or Spam for your verification code. Enter the complete code below."
+          ? "Check your Gmail inbox and Spam for a verification code. Already verified? Sign in instead. Existing accounts may receive no new code."
           : "Enter your latest email code, or request a new one. Already verified? Sign in with your password.";
       message.textContent = error?.message ?? "";
       status.textContent = "";
     }
-    explain(failure, accepted);
+    explain(undefined, accepted);
     const resend = button(
       "Send a new code",
       async () => {
@@ -315,7 +351,10 @@ export function authModal(registerFirst = false, recoverFirst = false) {
           code.focus();
         } catch (error) {
           if (!dialog.open || view !== currentView) return;
-          if (error instanceof AccountError && error.kind === "delivery")
+          if (
+            error instanceof AccountError &&
+            ["delivery", "configuration"].includes(error.kind)
+          )
             explain(error);
           message.textContent =
             error instanceof Error ? error.message : "Please try later.";
@@ -429,21 +468,12 @@ export function authModal(registerFirst = false, recoverFirst = false) {
           "aria-label": "Back to signup details",
         }),
       ),
-      button(
-        "Explore as guest",
-        async () => {
-          await guestSession();
-          close();
-          go(entryDestination());
-        },
-        "text-button full",
-      ),
+      guestOption(),
       h("p", { class: "fine-print" }, "Guest practice stays on this device."),
     );
     body.replaceChildren(art(), panel);
     dialog.scrollTop = 0;
-    if (failure) heading.focus({ preventScroll: true });
-    else code.focus({ preventScroll: true });
+    code.focus({ preventScroll: true });
     async function updateWait() {
       const wait = await emailWait(model.email);
       if (!dialog.open || view !== currentView) return;
@@ -568,8 +598,13 @@ export function authModal(registerFirst = false, recoverFirst = false) {
     const recovery = h("div", { class: "auth-recovery" });
     const emailStatus = h("p", { class: "auth-email-wait", role: "status" });
     const confirmationOptions = button(
-      "Verify email",
-      () => confirmation(),
+      "Already signed up? Enter or resend a code",
+      () => {
+        const email = registrationEmail(username.value);
+        if (!email || sending) return;
+        model.email = email;
+        return confirmation();
+      },
       "text-button full",
     );
     confirmationOptions.hidden = true;
@@ -619,7 +654,7 @@ export function authModal(registerFirst = false, recoverFirst = false) {
               });
               if (!dialog.open || view !== currentView) return;
               if (!signedIn) {
-                await confirmation(undefined, true);
+                await confirmation(true);
                 return;
               }
             } else await login(username.value, password.value);
@@ -652,7 +687,7 @@ export function authModal(registerFirst = false, recoverFirst = false) {
               value instanceof AccountError &&
               value.kind === "delivery"
             ) {
-              await confirmation(value, false, true);
+              signupDeliveryFailure(value);
               return;
             }
             const mapped =
@@ -823,7 +858,8 @@ export function authModal(registerFirst = false, recoverFirst = false) {
       emailStatus.textContent = wait
         ? "One account email at a time. You can still sign in to an existing verified account or enter an email code."
         : "";
-      confirmationOptions.hidden = sending || wait === 0;
+      confirmationOptions.hidden =
+        sending || !registrationEmail(username.value);
     }
     void updateSubmit();
     if (cloudEnabled && joining) {

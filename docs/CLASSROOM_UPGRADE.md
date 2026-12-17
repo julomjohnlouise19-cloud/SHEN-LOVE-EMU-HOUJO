@@ -53,9 +53,9 @@ If you have a personal Gmail account with two-step verification, Google may offe
 
 ### If the website says “Error sending confirmation email”
 
-That means the email request failed, so the website must not report success. It now shows **Email delivery needs attention**, preserves your name/email/grade/section while the dialog stays open, and offers a confirmation retry after a visible cooldown, existing-account sign-in, or explicit guest practice. Passwords are not kept when moving between forms. Guest practice does not confirm an account or create a classroom record.
+The website shows **Email delivery needs attention** and keeps your name, email, grade and section while the dialog stays open. Use **Back to signup details** to try registering again after the sender is working. Passwords are cleared when moving between forms. Existing students can sign in, and anyone can choose guest practice.
 
-After saving the correct SMTP settings, wait for the countdown. **If initial signup failed, the account may not have been created:** use **Back to signup details**, re-enter the password, and create the account once more. **If you already registered**, request **one** new confirmation link. An accepted request shows **Check your email**; check your inbox and spam folder. If it still fails, inspect **Authentication → Logs** (or **Logs → Auth**) for the matching request:
+After saving the correct SMTP settings, wait for the countdown. If the first signup failed, re-enter the password and create the account once more. If you already registered, enter your Gmail address under **Create account** and choose **Already signed up? Enter or resend a code**. Request one new code and check your inbox and Spam folder. For further troubleshooting, inspect **Logs → Auth** for the matching request.
 
 - Authentication rejected / `535`: check two-step verification and generate a Google App password for the same Gmail account. Enter it only in the SMTP Password field.
 - Sender rejected / `550` or `553`: check the sender matches the authorized Gmail account, or verify the sender/domain with your SMTP provider.

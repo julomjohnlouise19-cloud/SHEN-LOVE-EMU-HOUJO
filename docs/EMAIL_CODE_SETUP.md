@@ -16,6 +16,9 @@ An older email containing only a confirmation link does not show a code. Save th
 
 ## If no email arrives
 
+- After **Email delivery needs attention** on a first signup, use **Back to signup details**. Check the address, re-enter the password and submit once after the countdown. A failed first request can leave no account for a resend.
+- If you already registered and closed the form, open **Create account**, enter the same Gmail address and choose **Already signed up? Enter or resend a code**. This works even after the original countdown ends. It keeps the existing registration.
+- In the latest GitHub Pages run, **Account readiness** checks the public settings for email login, signup and required confirmation. Only the project owner can check the private sender, delivery logs and email templates in Supabase. The deploy check sends no mail.
 - Use an existing Gmail inbox you can actually open. A website account does not create a Gmail mailbox. Check the exact destination printed above the code field; use **Edit signup details** to correct a typo.
 - Check Inbox and Spam, and search for **The Cozy Science Lab**. Wait for the countdown and request one new code rather than repeatedly creating the account.
 - If the address is already confirmed in **Authentication → Users**, choose **Sign in instead** and use your website password. Another signup request for an existing address may not send a new email.

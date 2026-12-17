@@ -176,6 +176,11 @@
 .auth-confirmation > h3 {
   margin: 0 0 10px;
   font-size: 24px;
+  text-wrap: balance;
+}
+.auth-fields.auth-confirmation > .text-button.full {
+  min-height: 44px;
+  font-size: 14px;
 }
 .auth-confirmation .auth-email {
   margin: 12px 0;

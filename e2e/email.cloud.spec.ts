@@ -40,9 +40,10 @@ test("failed confirmation preserves details, provides accessible recovery and ke
   await expect(
     page.getByRole("heading", { name: "Check your email", exact: true }),
   ).toHaveCount(0);
+  await expect(page.getByLabel("Email verification code")).toHaveCount(0);
   await expect(
-    page.getByRole("button", { name: /Request again in/ }),
-  ).toBeDisabled();
+    page.getByRole("button", { name: /Send a new code|Request again in/ }),
+  ).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "Log out", exact: true }),
   ).toHaveCount(0);
@@ -110,7 +111,7 @@ test("failed confirmation preserves details, provides accessible recovery and ke
   expect(backend.recoverCalls).toBe(0);
 });
 
-test("confirmation retry distinguishes another delivery failure from an accepted request and guest practice remains explicit", async ({
+test("initial delivery failure retries signup with a fresh password before offering a resend", async ({
   page,
   backend,
 }) => {
@@ -127,10 +128,63 @@ test("confirmation retry distinguishes another delivery failure from an accepted
       exact: true,
     }),
   ).toBeVisible();
+  await page.getByRole("button", { name: "Back to signup details" }).click();
+  const password = page.getByLabel("Password", { exact: true });
+  await expect(password).toHaveValue("");
+  await expect(
+    page.getByRole("button", { name: /Try again in/ }),
+  ).toBeDisabled();
+  await password.fill("cloud-password-123");
+  backend.emailDeliveryFailed = false;
   await page.clock.fastForward(61000);
+  await page
+    .getByRole("button", { name: "Make my little lab", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Check your email", exact: true }),
+  ).toBeVisible();
+  expect(backend.signupCalls).toBe(2);
+  expect(backend.resendCalls).toBe(0);
+  expect(backend.tokenCalls).toBe(0);
+});
+
+test("a pending student can reopen verification after reload and retry a failed resend", async ({
+  page,
+  backend,
+}) => {
+  await page.clock.install();
+  await page.goto("./");
+  await signupDetails(page);
+  await page
+    .getByRole("button", { name: "Make my little lab", exact: true })
+    .click();
+  await expect(page.getByLabel("Email verification code")).toBeVisible();
+  await page.clock.fastForward(61000);
+  await page.reload();
+  await page
+    .getByRole("button", { name: "Create account", exact: true })
+    .click();
+  await page
+    .getByLabel("Email", { exact: true })
+    .fill("new.scientist@gmail.com");
+  await page
+    .getByRole("button", { name: "Already signed up? Enter or resend a code" })
+    .click();
+  backend.emailDeliveryFailed = true;
+  const resendRequest = page.waitForRequest(
+    (req) =>
+      new URL(req.url()).pathname === "/auth/v1/resend" &&
+      req.method() === "POST",
+  );
   await page
     .getByRole("button", { name: "Send a new code", exact: true })
     .click();
+  const resend = await resendRequest;
+  expect(resend.postDataJSON()).toMatchObject({
+    email: "new.scientist@gmail.com",
+    type: "signup",
+  });
+  expect(resend.postDataJSON()).not.toHaveProperty("password");
   await expect.poll(() => backend.resendCalls).toBe(1);
   await expect(
     page.getByRole("heading", {

@@ -54,6 +54,19 @@ export function accountError(value: unknown): AccountError {
       "rate",
       60,
     );
+  if (code === "signup_disabled" || /signups? (?:are )?disabled/i.test(message))
+    return new AccountError(
+      "New registrations are turned off. Ask your teacher to enable new signups. Existing students can still sign in.",
+      "configuration",
+    );
+  if (
+    code === "email_provider_disabled" ||
+    /email (?:logins?|provider) (?:is |are )?disabled/i.test(message)
+  )
+    return new AccountError(
+      "Email sign-in is turned off. Ask your teacher to enable the email provider.",
+      "configuration",
+    );
   if (code === "otp_disabled")
     return new AccountError(
       "Email-code verification needs an account setting update. Ask your teacher to check the email verification setup.",
@@ -69,7 +82,7 @@ export function accountError(value: unknown): AccountError {
     )
   )
     return new AccountError(
-      "The account email could not be sent. Your teacher needs to check the email sender settings. If you already verified your account, you can still sign in. Wait before requesting another account email.",
+      "The email could not be sent. Ask your teacher to check the classroom email sender.",
       "delivery",
       60,
     );
@@ -78,7 +91,7 @@ export function accountError(value: unknown): AccountError {
     /email address.*not authorized|only send.*team/i.test(message)
   )
     return new AccountError(
-      "Email delivery is not ready for this address. Ask your teacher to create and confirm your account while the email service is configured.",
+      "Email delivery is restricted to the project team. Ask your teacher to configure the classroom email sender before trying again.",
       "configuration",
     );
   if (code === "email_not_confirmed" || /email not confirmed/i.test(message))

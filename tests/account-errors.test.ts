@@ -13,6 +13,12 @@ it("explains email quota, confirmation and sender restrictions without service b
   expect(accountError({ code: "email_not_confirmed" }).kind).toBe("confirm");
   expect(accountError({ code: "otp_expired" }).message).toContain("expired");
   expect(accountError({ code: "otp_disabled" }).kind).toBe("configuration");
+  expect(accountError({ code: "email_provider_disabled" }).message).toContain(
+    "email provider",
+  );
+  expect(accountError({ code: "signup_disabled" }).message).toContain(
+    "New registrations",
+  );
   expect(accountError({ code: "email_address_not_authorized" }).kind).toBe(
     "configuration",
   );
