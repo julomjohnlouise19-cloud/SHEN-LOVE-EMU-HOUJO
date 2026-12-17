@@ -1,5 +1,9 @@
 # The Cozy Science Lab — build plan
 
+## Service activation and delivery
+
+- [x] Check public Supabase email settings and Realtime delivery on an isolated channel. Compare the public homepage, offline worker, scripts, styles and fonts to the production build after publishing.
+
 ## Personal portraits, notebooks, JERRY and partner study
 
 - [x] Answer short introductions and questions about JERRY without losing an active lesson. Make both chats keyboard-scrollable. Reserve room for the phone study controls and align search fields, classroom actions, icons and text across themes.

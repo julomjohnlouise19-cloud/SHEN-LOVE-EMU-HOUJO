@@ -1,5 +1,14 @@
 import { createClient } from "@supabase/supabase-js";
 import { readCloudConfig } from "../src/core/cloud-config";
+import { checkBroadcast, emailReadiness } from "./connected-services";
+
+function report(title: string, message: string, warning = false) {
+  if (process.env.GITHUB_ACTIONS === "true")
+    console.log(
+      `::${warning ? "warning" : "notice"} title=${title}::${message}`,
+    );
+  else console.log(title + " — " + message);
+}
 
 try {
   const config = readCloudConfig(process.env);
@@ -108,6 +117,40 @@ try {
       console.log(
         "The login and design update is compatible with this installed backend. Advanced archive, record-health and teaching-role tools activate after the owner runs supabase/studio-upgrade.sql. See docs/STUDIO_UPGRADE.md.",
       );
+    // Keep guest practice and established accounts available during an outage.
+    try {
+      const issues = await emailReadiness(config);
+      report(
+        "Account readiness",
+        issues.length
+          ? "Check these Supabase Auth settings before enrolling students — " +
+              issues.join(", ") +
+              ". See docs/EMAIL_CODE_SETUP.md."
+          : "Email sign-in, registrations and required email confirmation are enabled. Delivery was not tested.",
+        issues.length > 0,
+      );
+    } catch {
+      report(
+        "Account readiness",
+        "Could not verify the public Supabase Auth settings.",
+        true,
+      );
+    }
+    try {
+      await checkBroadcast(client);
+      report(
+        "Chat and games",
+        "Supabase Realtime returned a test broadcast on an isolated channel.",
+      );
+    } catch {
+      report(
+        "Chat and games",
+        "Realtime broadcast could not be verified. Check project availability and channel permissions.",
+        true,
+      );
+    } finally {
+      await client.realtime.disconnect();
+    }
   }
 } catch (error) {
   const message =
