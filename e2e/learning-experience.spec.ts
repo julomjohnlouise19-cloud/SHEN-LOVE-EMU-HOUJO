@@ -153,7 +153,7 @@ test("learning sounds, mute and motion choices persist and respect actual level-
     () => (window as unknown as { soundNotes: number }).soundNotes,
   );
   await page
-    .getByRole("button", { name: "On to the next little wonder", exact: true })
+    .getByRole("button", { name: "Next question", exact: true })
     .click();
   await answer();
   expect(

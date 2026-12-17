@@ -1,18 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
-import { test, expect, exploreAsGuest } from "./fixtures";
+import { test, expect, exploreAsGuest, savedLearning } from "./fixtures";
 import { boundedPage, brightSurfaces } from "./interface-helpers";
 import { deckById } from "../src/data/catalog";
-import type { Page } from "@playwright/test";
-import type { AppState } from "../src/core/types";
-
-async function savedLearning(page: Page) {
-  return page.evaluate(() => {
-    const state = JSON.parse(localStorage.getItem("csl:state")!) as AppState;
-    state.rev = 0;
-    for (const user of state.users) user.lastSeen = 0;
-    return state;
-  });
-}
 
 test("the floating timer follows notes, a video and a guide without restarting or blocking their controls", async ({
   page,

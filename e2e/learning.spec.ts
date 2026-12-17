@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { test, expect, exploreAsGuest } from "./fixtures";
+import { test, expect, exploreAsGuest, savedLearning } from "./fixtures";
 
 test("My lab keeps a compact welcome and daily vocabulary while other tools stay in their areas", async ({
   page,
@@ -23,9 +23,9 @@ test("My lab keeps a compact welcome and daily vocabulary while other tools stay
     ),
   ).toHaveCount(0);
   await expect(
-    page.getByRole("button", { name: "Start today’s discovery", exact: true }),
+    page.getByRole("button", { name: "Start Cells quiz · 5 min", exact: true }),
   ).toBeVisible();
-  const saved = await page.evaluate(() => localStorage.getItem("csl:state"));
+  const saved = await savedLearning(page);
   for (const theme of ["meadow", "aurora", "sunset"]) {
     for (const mode of ["light", "dark"]) {
       await page.evaluate(
@@ -72,9 +72,7 @@ test("My lab keeps a compact welcome and daily vocabulary while other tools stay
   await expect(
     page.getByRole("button", { name: "Little science wonders", exact: true }),
   ).toHaveCount(0);
-  expect(await page.evaluate(() => localStorage.getItem("csl:state"))).toBe(
-    saved,
-  );
+  expect(await savedLearning(page)).toEqual(saved);
   await page
     .getByRole("button", { name: "Illustrations", exact: true })
     .click();
@@ -97,7 +95,7 @@ test("old minigame bookmarks lead through the welcome hub to science learning", 
   await expect(page).toHaveURL(/#\/leaderboard$/);
   await page.getByRole("link", { name: "My lab", exact: true }).click();
   await page
-    .getByRole("button", { name: "Start today’s discovery", exact: true })
+    .getByRole("button", { name: "Start Cells quiz · 5 min", exact: true })
     .click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await expect(

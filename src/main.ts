@@ -39,6 +39,7 @@ import "./styles/interactions.css";
 import "./styles/subject-art.css";
 import "./styles/profile-photo.css";
 import "./styles/tools.css";
+import "./styles/study-flow.css";
 import { loadExperience, applyExperience } from "./store/experience";
 import { loadColorMode, loadDeviceColorMode } from "./store/color-mode";
 import { loadProfileDesign } from "./store/profile-design";
@@ -56,7 +57,13 @@ import { h, toast, button, download, modal } from "./ui/dom";
 import { shell, empty, resetNavigation } from "./ui/shell";
 import { jerryLauncher } from "./ui/tools";
 import { dashboard } from "./ui/dashboard";
-import { branchPage, islandPage, startDeck, openTopicFinder } from "./ui/learn";
+import {
+  branchPage,
+  islandPage,
+  restoreIslandStop,
+  startDeck,
+  openTopicFinder,
+} from "./ui/learn";
 import { playPage } from "./ui/play";
 import { shopPage } from "./ui/shop";
 import {
@@ -101,6 +108,7 @@ let renderId = 0,
   scheduled = false,
   initialized = false;
 let renderedUserId: string | undefined;
+let returningToIsland = false;
 async function render() {
   const id = ++renderId;
   const path = location.hash.slice(1).split("?")[0] || "/";
@@ -278,7 +286,39 @@ async function render() {
     app.contains(document.activeElement)
       ? document.activeElement
       : undefined;
+  const previousStep =
+    app.querySelector<HTMLElement>("[data-quiz-step]")?.dataset.quizStep;
   app.replaceChildren(shell(page, path));
+  if (returningToIsland && path === "/island") {
+    returningToIsland = false;
+    if (!identityChanged) restoreIslandStop(page);
+  }
+  // Refreshes from the store or tab focus must not pull a reader back up.
+  const stepChanged = previousStep !== page.dataset.quizStep;
+  if (
+    page.dataset.quizStep &&
+    (stepChanged ||
+      focused?.matches(
+        ".answer-feedback > h3, .question-card > h2, .results-page > h1",
+      )) &&
+    !document.querySelector("dialog[open]")
+  ) {
+    const feedback = page.querySelector<HTMLElement>(".answer-feedback > h3");
+    const heading =
+      feedback ??
+      page.querySelector<HTMLElement>(
+        ".question-card > h2, .results-page > h1",
+      );
+    heading?.focus({ preventScroll: true });
+    if (stepChanged && feedback) {
+      const top = feedback.getBoundingClientRect().top;
+      const target = Math.max(96, innerHeight * 0.25);
+      if (top < 88 || top > innerHeight * 0.45)
+        window.scrollBy({ top: top - target, behavior: "instant" });
+    } else if (stepChanged) {
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+  }
   if (
     !identityChanged &&
     focused?.isConnected &&
@@ -312,7 +352,13 @@ window.addEventListener("keydown", (event) => {
   event.preventDefault();
   openTopicFinder();
 });
-window.addEventListener("hashchange", () => {
+window.addEventListener("hashchange", (event) => {
+  const from = new URL(event.oldURL).hash;
+  returningToIsland =
+    location.hash === "#/island" &&
+    (from.startsWith("#/branch/") ||
+      from.startsWith("#/island/activities") ||
+      from.startsWith("#/play/"));
   resetNavigation();
   window.scrollTo({ top: 0 });
   schedule();

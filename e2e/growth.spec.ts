@@ -53,8 +53,7 @@ test("real easy-deck learning earns persistent badges, XP and useful garden acti
     await answer();
     await page
       .getByRole("button", {
-        name:
-          index === 7 ? "See my discoveries" : "On to the next little wonder",
+        name: index === 7 ? "See my discoveries" : "Next question",
         exact: true,
       })
       .click();
@@ -73,7 +72,7 @@ test("real easy-deck learning earns persistent badges, XP and useful garden acti
     if (index === 0)
       await page
         .getByRole("button", {
-          name: "On to the next little wonder",
+          name: "Next question",
           exact: true,
         })
         .click();

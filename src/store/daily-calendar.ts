@@ -47,6 +47,17 @@ export async function loadCalendar() {
       if (cache?.owner === owner) return cache.calendar;
       throw new Error("Refresh your calendar to see the latest rewards.");
     }
+    // A refresh triggered after a claim can still return a pre-claim snapshot.
+    // A confirmed receipt is final for this account and classroom day.
+    const previous = cachedCalendar();
+    if (
+      previous &&
+      (result.server_day < previous.server_day ||
+        (result.server_day === previous.server_day &&
+          previous.claims.some((c) => c.claim_date === previous.server_day) &&
+          !result.claims.some((c) => c.claim_date === result.server_day)))
+    )
+      return previous;
     cache = { owner, calendar: result, loaded: Date.now() };
     window.dispatchEvent(new Event("csl:daily-calendar-status"));
     return result;

@@ -401,12 +401,18 @@ export function shell(page: HTMLElement, route: string) {
     if (route !== "/friends" && route !== "/leaderboard")
       void attachGuide(guideHost);
   }, 0);
+  // Keep the optional first-visit walkthrough out of the student's task.
+  const studyRoute =
+    route === "/" ||
+    route === "/review" ||
+    route.startsWith("/play/") ||
+    route.startsWith("/island") ||
+    route.startsWith("/branch/");
   const main = h(
     "main",
     { id: "main", class: "main", tabIndex: -1, "data-page-route": route },
     pageNavigation(route),
-    guideHost,
-    page,
+    studyRoute ? [page, guideHost] : [guideHost, page],
   );
   const workspace = h(
     "div",

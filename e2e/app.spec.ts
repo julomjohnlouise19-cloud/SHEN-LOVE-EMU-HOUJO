@@ -51,7 +51,7 @@ test("phase 1: Cells vertical slice, mastery and Review Box", async ({
     await expect(page.locator(".answer-feedback")).toBeVisible();
     await page
       .getByRole("button", {
-        name: i === 7 ? "See my discoveries" : "On to the next little wonder",
+        name: i === 7 ? "See my discoveries" : "Next question",
       })
       .click();
   }

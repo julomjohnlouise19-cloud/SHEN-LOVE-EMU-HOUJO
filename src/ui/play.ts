@@ -10,7 +10,8 @@ import { empty } from "./shell";
 import { startDeck } from "./learn";
 import { growthCelebration } from "./growth-card";
 import { learningGrowth } from "../core/growth";
-import { soundEnabled, reducedMotion } from "../store/experience";
+import { learningToday } from "./learning-day";
+import { soundEnabled } from "../store/experience";
 import {
   soundButton,
   celebrateLevelUp,
@@ -307,13 +308,17 @@ export async function playPage(runId: string) {
   );
   return h(
     "div",
-    { class: "play-page page-enter", "data-branch": deck.branch },
+    {
+      class: "play-page page-enter",
+      "data-branch": deck.branch,
+      "data-quiz-step": `${run.id}:${index}:${revealing ? "feedback" : "question"}`,
+    },
     h(
       "div",
       { class: "play-topline" },
       soundButton(),
       button(
-        h("span", null, "← ", "Save & leave this quiz"),
+        "Save & leave",
         () => {
           modal("Take a little break?", [
             h(
@@ -347,7 +352,7 @@ export async function playPage(runId: string) {
             ? "MISCONCEPTION BOSS"
             : run.mode === "daily"
               ? "DAILY CHALLENGE"
-              : `${run.level.toUpperCase()} · ${run.ids.length} CARDS`,
+              : run.level.toUpperCase(),
       ),
     ),
     h(
@@ -362,7 +367,7 @@ export async function playPage(runId: string) {
       h(
         "span",
         { class: "play-counter" },
-        "Little discovery ",
+        "Question ",
         h("strong", null, index + 1),
         ` / ${run.ids.length}`,
       ),
@@ -393,7 +398,7 @@ export async function playPage(runId: string) {
           )[q.type] ?? "A MOMENT OF CURIOSITY",
           q.ph ? h("span", { class: "ph-tag" }, "IN OUR ISLANDS") : null,
         ),
-        h("h2", null, q.prompt),
+        h("h2", { tabIndex: -1 }, q.prompt),
         q.diagram
           ? h(
               "div",
@@ -444,27 +449,10 @@ export async function playPage(runId: string) {
               },
               h(
                 "h3",
-                null,
+                { tabIndex: -1 },
                 icon(result.correct ? "check" : "sprout", 21),
-                result.correct
-                  ? "A little a-ha! You’ve got it."
-                  : "A mix-up is a chance to grow.",
+                result.correct ? "That’s right!" : "Answer: " + answerLabel(q),
               ),
-              result.misconception
-                ? h(
-                    "p",
-                    null,
-                    `A lot of people think “${q.options?.find((o) => o.id === result.value)?.text}” fits here. Here’s why that’s a mix-up.`,
-                  )
-                : null,
-              !result.correct
-                ? h(
-                    "p",
-                    null,
-                    h("strong", null, "Let’s untangle it: "),
-                    answerLabel(q),
-                  )
-                : null,
               !result.correct && incorrectChoiceRationale(q, result.value)
                 ? h(
                     "p",
@@ -487,7 +475,7 @@ export async function playPage(runId: string) {
                     "small",
                     null,
                     icon("box", 14),
-                    "Tucked into your Review Box for a little practice later.",
+                    "In your Review Box for later practice.",
                   )
                 : h(
                     "small",
@@ -496,27 +484,27 @@ export async function playPage(runId: string) {
                     `+${result.merits} merits · +${result.xp} XP`,
                   ),
               growthCelebration(run.id, q.id),
+              reasoningCheck(q),
+            )
+          : null,
+        revealing
+          ? h(
+              "div",
+              { class: "quiz-advance" },
               button(
                 h(
                   "span",
                   null,
-                  run.completed
-                    ? "See my discoveries"
-                    : "On to the next little wonder",
-                  icon("arrow", 17),
+                  run.completed ? "See my discoveries" : "Next question",
+                  icon("arrow", 18),
                 ),
                 () => {
                   feedbackRun = "";
                   feedbackIndex = -1;
                   refresh();
-                  window.scrollTo({
-                    top: 0,
-                    behavior: reducedMotion() ? "auto" : "smooth",
-                  });
                 },
                 "button primary",
               ),
-              reasoningCheck(q),
             )
           : null,
       ),
@@ -583,9 +571,31 @@ function resultPage(runId: string) {
   const correct = run.answers.filter((a) => a.correct).length,
     merits = run.answers.reduce((n, a) => n + a.merits, 0),
     xp = run.answers.reduce((n, a) => n + a.xp, 0);
+  const today = learningToday();
+  const missed = run.answers.filter((answer) => !answer.correct);
+  const due = missed
+    .filter((answer) =>
+      u.review.some(
+        (card) =>
+          card.questionId === answer.questionId &&
+          card.due <= today &&
+          card.lastReviewed !== today,
+      ),
+    )
+    .map((answer) => answer.questionId);
+  // Reuse the existing Review Box schedule, including its one-review-per-day limit.
+  const retry = due.length
+    ? button(
+        due.length === missed.length
+          ? "Retry missed questions"
+          : `Review ${due.length} due now`,
+        act(() => startDeck(d.id, "medium", "review", undefined, due)),
+        "button primary",
+      )
+    : null;
   return h(
     "div",
-    { class: "results-page page-enter" },
+    { class: "results-page page-enter", "data-quiz-step": run.id + ":results" },
     h(
       "div",
       { class: "result-stars" },
@@ -596,7 +606,7 @@ function resultPage(runId: string) {
     h("p", { class: "eyebrow" }, "ONE LITTLE DECK. A LITTLE MORE GROWTH."),
     h(
       "h1",
-      null,
+      { tabIndex: -1 },
       correct === run.ids.length
         ? "A perfect little discovery!"
         : "Look how much you’ve discovered.",
@@ -604,9 +614,29 @@ function resultPage(runId: string) {
     h(
       "p",
       { class: "page-subtitle" },
-      `${d.name} · ${run.level} · Every question made a connection.`,
+      `${d.name} · ${run.mode === "review" ? "Review Box" : run.level} · ${correct} of ${run.ids.length} correct`,
     ),
-    growthCelebration(run.id),
+    missed.length
+      ? h(
+          "p",
+          { class: "result-note" },
+          retry
+            ? "Review the missed ideas without changing this score."
+            : "Your missed questions will return when they’re due in Review Box.",
+        )
+      : null,
+    h(
+      "div",
+      { class: "result-actions" },
+      retry,
+      button(
+        "Another little discovery",
+        act(() => startDeck(run.deckId, run.level)),
+        retry ? "button outline" : "button primary",
+      ),
+      button("Visit my Review Box", () => go("/review"), "button outline"),
+      button("Back to my lab", () => go("/"), "text-button"),
+    ),
     h(
       "div",
       { class: "result-stats paper" },
@@ -651,25 +681,7 @@ function resultPage(runId: string) {
         `Level ${levelOf(u, s.rules)} · ${learningGrowth(u, s.rules).title.name} · Your understanding grows every time you try.`,
       ),
     ),
-    correct < run.ids.length
-      ? h(
-          "div",
-          { class: "notice" },
-          icon("box", 20),
-          `${run.ids.length - correct} useful mix-ups are safe in your Review Box. A little spaced practice helps them stick.`,
-        )
-      : null,
-    h(
-      "div",
-      { class: "result-actions" },
-      button("Visit my Review Box", () => go("/review"), "button primary"),
-      button(
-        "Another little discovery",
-        act(() => startDeck(run.deckId, run.level)),
-        "button outline",
-      ),
-      button("Back to my lab", () => go("/"), "text-button"),
-    ),
+    growthCelebration(run.id),
     h(
       "p",
       { class: "fine-print" },

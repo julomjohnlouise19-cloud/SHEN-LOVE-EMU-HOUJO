@@ -5,7 +5,7 @@ import { button, h } from "./dom";
 import { authModal } from "./auth";
 import { entryDestination, go } from "./actions";
 import { icon } from "./svg";
-import { practiceShelf } from "./quick-practice";
+import { cellsPreviewButton, practiceShelf } from "./quick-practice";
 import { brandLink } from "./branding";
 import { connectionNotice } from "./connectivity";
 import { aboutUsButton } from "./about-button";
@@ -62,18 +62,19 @@ export function welcomeHub() {
           h(
             "p",
             { class: "welcome-description" },
-            "Try a quick quiz or explore hands-on science lessons for Grades 7–10.",
+            "Start with Cells, a short Life Science quiz for Grades 7–10.",
           ),
           h(
             "div",
             { class: "welcome-actions" },
+            cellsPreviewButton(),
             button(
-              h("span", null, "Explore as guest", icon("arrow", 18)),
+              "Explore as guest",
               async () => {
                 await guestSession();
                 go(entryDestination());
               },
-              "button primary welcome-guest",
+              "button outline welcome-guest",
             ),
             button("Sign in", () => authModal(), "button outline"),
             button(
@@ -87,8 +88,8 @@ export function welcomeHub() {
             { class: "welcome-storage" },
             icon("lock", 14),
             cloudEnabled
-              ? "Your account keeps your completed discoveries. Guest practice stays on this device."
-              : "Profiles and progress stay in this browser.",
+              ? "Quiz previews aren’t saved. Full guest practice stays on this device."
+              : "Quiz previews aren’t saved. Full guest practice stays in this browser.",
           ),
         ),
         h(

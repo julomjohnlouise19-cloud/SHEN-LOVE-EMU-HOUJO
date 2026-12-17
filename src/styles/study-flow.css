@@ -1,0 +1,320 @@
+/* Use the same primary action and focus treatment across all color stories. */
+.welcome-copy .welcome-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 8px;
+  max-width: 420px;
+}
+.welcome-actions :is(.welcome-try, .welcome-register) {
+  grid-column: 1/-1;
+}
+.welcome-copy .welcome-actions .button {
+  min-width: 0;
+  padding: 8px;
+  font-size: 1rem;
+  line-height: 1.35;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+:root .welcome-hub .welcome-actions .welcome-register.text-button {
+  min-height: 44px;
+}
+.welcome-hub .welcome-storage {
+  max-width: 420px;
+  align-items: start;
+  margin-block: 8px 0;
+  gap: 8px;
+  font-size: 0.875rem;
+}
+.welcome-storage .icon {
+  margin-top: 4px;
+}
+.sample-reader {
+  display: grid;
+  align-content: start;
+}
+.sample-dialog .sample-body,
+.sample-reader {
+  gap: 8px;
+}
+.sample-dialog .sample-body h3 {
+  font-size: 1.375rem;
+  line-height: 1.25;
+  margin-bottom: 8px;
+}
+.sample-body .sample-feedback:not(:empty) {
+  padding: 8px 16px;
+  line-height: 1.45;
+}
+.sample-body > .button {
+  min-height: 48px;
+}
+.sample-body .sample-options .button {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.my-lab-next-step > div,
+.my-lab-next-step .discovery-actions .button {
+  min-width: 0;
+  max-width: 100%;
+}
+.my-lab-next-step .button > span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+.my-lab-next-step .button .icon {
+  flex: none;
+}
+#main .guide-host:not(:empty):last-child {
+  margin-block-start: 24px;
+}
+/* Keep a second sticky bar from covering the answer on short screens. */
+.main[data-page-route^="/play/"] .page-navigation {
+  position: static;
+  flex-wrap: nowrap;
+}
+.play-page .play-topline .text-button,
+.results-page .result-actions .text-button {
+  padding: 8px;
+  border-radius: var(--control-radius);
+  text-align: center;
+}
+.play-page .question-card {
+  min-width: 0;
+  overflow: visible;
+}
+.play-page .question-card > h2,
+.play-page .answer-feedback > h3,
+.results-page > h1 {
+  overflow-wrap: anywhere;
+  scroll-margin-top: 88px;
+}
+.play-page .answer-feedback > h3 .icon {
+  flex: none;
+}
+.play-page .answer-feedback small {
+  font-size: 0.875rem;
+}
+.play-page .answer-feedback p {
+  font-size: 1rem;
+  line-height: 1.5;
+  margin-block: 8px;
+}
+.play-page .answer-feedback {
+  margin-top: 16px;
+  padding: 16px;
+  border-radius: var(--control-radius);
+}
+.play-page .quiz-advance {
+  background: var(--lab-surface);
+  border-top: 1px solid var(--lab-line);
+  margin-top: 16px;
+  padding-block: 8px;
+  display: flex;
+  justify-content: end;
+}
+.quiz-advance .button > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.play-page .quiz-advance .button {
+  min-height: 48px;
+  font-size: 1rem;
+  white-space: normal;
+}
+.play-page .quiz-advance .icon {
+  flex: none;
+}
+.results-page .result-note {
+  color: var(--lab-muted);
+  line-height: 1.5;
+  margin: 8px 0 16px;
+}
+.results-page .result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 16px auto 24px;
+}
+.results-page .result-actions > :is(.button, .text-button) {
+  margin: 0;
+  min-height: 48px;
+  white-space: normal;
+  line-height: 1.35;
+}
+.results-page .result-actions > .button {
+  font-size: 1rem;
+}
+.results-page .result-actions > .text-button,
+.play-page .play-topline .text-button,
+.play-page .answer-controls .text-button,
+.play-page .answer-feedback .text-button {
+  min-height: 44px;
+  font-size: 0.875rem;
+}
+.play-page .play-topline .pill,
+.play-page .play-counter,
+.results-page > .fine-print {
+  font-size: 0.8125rem;
+}
+@media (min-height: 500px) {
+  .play-page .quiz-advance {
+    position: sticky;
+    z-index: 3;
+    bottom: var(--mobile-tools-height, 0px);
+  }
+  :root:has(.play-page) {
+    scroll-padding-bottom: calc(var(--mobile-tools-height, 0px) + 80px);
+  }
+}
+@media (max-width: 760px) {
+  .welcome-copy .welcome-actions,
+  .welcome-copy .welcome-storage {
+    margin-inline: auto;
+  }
+  .welcome-hub .welcome-main .welcome-hero {
+    padding-block: 8px;
+    gap: 16px;
+  }
+  .welcome-copy .welcome-description {
+    line-height: 1.4;
+  }
+  :root .modal.sample-dialog {
+    margin: 0;
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: 100dvh;
+    border: 0;
+    border-radius: 0;
+    padding: max(16px, env(safe-area-inset-top)) 16px
+      max(16px, env(safe-area-inset-bottom));
+    background: var(--lab-surface);
+  }
+  .sample-dialog[open]:has(.sample-reader),
+  .sample-body:has(.sample-reader) {
+    display: flex;
+    flex-direction: column;
+  }
+  .sample-dialog .modal-chrome {
+    margin-bottom: 8px;
+    position: static;
+    flex: none;
+  }
+  .sample-body:has(.sample-reader) {
+    min-height: 0;
+    flex: 1;
+  }
+  .sample-reader {
+    overflow-y: auto;
+    min-height: 0;
+  }
+  .sample-body > .button.primary {
+    flex: none;
+  }
+  .sample-body .sample-options .button {
+    min-height: 44px;
+  }
+  .my-lab-welcome {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .my-lab-welcome-top {
+    display: contents;
+  }
+  .my-lab-welcome .lab-illustration {
+    grid-row: 3;
+    width: min(100%, 344px);
+    margin-inline: auto;
+  }
+  .my-lab-welcome .my-lab-next-step {
+    margin-top: 0;
+    padding-top: 0;
+    border: 0;
+    gap: 8px;
+  }
+  .my-lab-welcome .my-lab-next-step .button {
+    font-size: 1rem;
+    width: 100%;
+  }
+  .my-lab-next-step .discovery-actions {
+    width: 100%;
+  }
+  .science-island .page-heading,
+  :root .science-island .topic-finder {
+    margin-bottom: 16px;
+  }
+  :root[data-theme] .science-island .island-activity-entry {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 16px;
+    margin-bottom: 16px;
+    gap: 8px;
+  }
+  .science-island
+    .island-activity-entry
+    :is(.activity-entry-mini-map, .eyebrow) {
+    display: none;
+  }
+  .play-page .play-topline {
+    margin-bottom: 8px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .play-page .play-header {
+    margin-bottom: 8px;
+    gap: 8px;
+  }
+  .play-page > .progress {
+    margin-bottom: 16px;
+  }
+  .play-page .question-card {
+    padding: 16px;
+  }
+  .play-page .question-card > h2 {
+    font-size: 1.25rem;
+    line-height: 1.35;
+    margin-block: 8px 16px;
+  }
+  .play-page .question-type {
+    margin-bottom: 8px;
+  }
+  .play-page .answer-area {
+    gap: 8px;
+  }
+  .play-page .answer-controls {
+    flex-wrap: wrap;
+    padding-top: 8px;
+    margin-top: 16px;
+    gap: 8px;
+  }
+  .play-page .quiz-advance .button,
+  .results-page .result-actions > * {
+    width: 100%;
+  }
+  .results-page .result-stars {
+    margin-bottom: 8px;
+  }
+  .results-page .result-stats {
+    margin-block: 16px;
+  }
+}
+
+/* Only the selected and correct choices are needed in the short feedback view. */
+@media (max-width: 760px) and (max-height: 680px) {
+  .sample-dialog .sample-options .button[aria-disabled]:not(.right, .miss) {
+    display: none;
+  }
+  .sample-dialog .modal-heading {
+    margin-bottom: 0;
+  }
+  .sample-dialog .sample-body h3 {
+    font-size: 1.25rem;
+  }
+  .play-page .play-topline .pill {
+    margin-left: auto;
+  }
+}

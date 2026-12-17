@@ -174,9 +174,7 @@ test("Continue learning resumes the same saved question after logout without dup
   }
   await page.getByRole("button", { name: "Check my answer" }).click();
   await expect(page.locator(".answer-feedback")).toBeVisible();
-  await page
-    .getByRole("button", { name: "On to the next little wonder" })
-    .click();
+  await page.getByRole("button", { name: "Next question" }).click();
   await expect(
     page.getByRole("button", { name: "Check my answer" }),
   ).toBeVisible();
@@ -213,7 +211,7 @@ test("Continue learning resumes the same saved question after logout without dup
     .getByRole("button", { name: "Explore as guest", exact: true })
     .click();
   await page
-    .getByRole("button", { name: "Continue learning", exact: true })
+    .getByRole("button", { name: "Resume Cells · 1 of 8", exact: true })
     .click();
   await expect(page.locator(".question-card > h2")).toHaveText(nextPrompt);
   expect(await snapshot()).toEqual(before);

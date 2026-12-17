@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { test, expect, exploreAsGuest } from "./fixtures";
+import { test, expect, exploreAsGuest, savedLearning } from "./fixtures";
 import { boundedPage, brightSurfaces } from "./interface-helpers";
 import { wordBoard, type ActivityProgress } from "../src/core/activities";
 
@@ -55,10 +55,13 @@ test("the discovery map is themed, keyboard usable and shows real saved activity
     "Starlight Lookout",
   ])
     await expect(map.getByText(name, { exact: true })).toBeVisible();
-  const before = await page.evaluate(() => ({
-    learning: localStorage.getItem("csl:state"),
-    activities: localStorage.getItem("csl:activities:guest"),
-  }));
+  const saved = async () => ({
+    learning: await savedLearning(page),
+    activities: await page.evaluate(() =>
+      localStorage.getItem("csl:activities:guest"),
+    ),
+  });
+  const before = await saved();
   await page
     .getByRole("combobox", { name: "Activity science branch", exact: true })
     .selectOption("chemistry");
@@ -98,12 +101,7 @@ test("the discovery map is themed, keyboard usable and shows real saved activity
       fullPage: true,
     });
   }
-  expect(
-    await page.evaluate(() => ({
-      learning: localStorage.getItem("csl:state"),
-      activities: localStorage.getItem("csl:activities:guest"),
-    })),
-  ).toEqual(before);
+  expect(await saved()).toEqual(before);
   await page.setViewportSize({ width: 1280, height: 1000 });
   const wordIsland = map.getByRole("link", {
     name: "Open Word Hunt",

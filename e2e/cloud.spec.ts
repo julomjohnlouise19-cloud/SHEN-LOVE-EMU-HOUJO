@@ -90,7 +90,7 @@ test("quiz upload survives failures and logout without crossing accounts", async
     await expect(page.locator(".answer-feedback")).toBeVisible();
     await page
       .getByRole("button", {
-        name: i === 7 ? "See my discoveries" : "On to the next little wonder",
+        name: i === 7 ? "See my discoveries" : "Next question",
       })
       .click();
   }
@@ -280,9 +280,7 @@ test("a failed queue write rolls back the final answer and rewards", async ({
   for (let i = 0; i < 7; i++) {
     await answer(page);
     await expect(page.locator(".answer-feedback")).toBeVisible();
-    await page
-      .getByRole("button", { name: "On to the next little wonder" })
-      .click();
+    await page.getByRole("button", { name: "Next question" }).click();
   }
   await expect(
     page.getByRole("button", { name: "Check my answer" }),

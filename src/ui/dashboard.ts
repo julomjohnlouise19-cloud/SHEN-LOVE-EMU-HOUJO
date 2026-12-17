@@ -148,7 +148,7 @@ export function dashboard() {
                   " of " +
                   resume.ids.length +
                   " cards answered"
-              : "8 cards · About 5 minutes · Grade " + user.grade,
+              : "8 cards · Grade " + user.grade,
           ),
           resume
             ? progress(
@@ -164,7 +164,9 @@ export function dashboard() {
             h(
               "span",
               null,
-              resume ? "Continue learning" : "Start today’s discovery",
+              resume
+                ? `Resume ${unfinishedDeck!.name} · ${resume.answers.length} of ${resume.ids.length}`
+                : `Start ${recommended.name} quiz · 5\u00a0min`,
               icon("arrow", 17),
             ),
             () =>

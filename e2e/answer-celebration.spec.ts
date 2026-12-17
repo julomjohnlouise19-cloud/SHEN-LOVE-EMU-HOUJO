@@ -86,7 +86,7 @@ async function answer(page: Page, correct: boolean) {
 async function next(page: Page) {
   const previous = await page.locator(".question-card > h2").innerText();
   await page
-    .getByRole("button", { name: "On to the next little wonder", exact: true })
+    .getByRole("button", { name: "Next question", exact: true })
     .click();
   await expect(page.locator(".answer-feedback")).toHaveCount(0);
   await expect(page.locator(".question-card > h2")).not.toHaveText(previous);

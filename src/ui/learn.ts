@@ -245,11 +245,8 @@ function topicFinder(beforeOpen?: () => void) {
       ? { class: "topic-finder picker", "aria-label": "Topics" }
       : {
           class: "topic-finder paper",
-          "aria-labelledby": "topic-finder-title",
+          "aria-label": "Topics",
         },
-    beforeOpen
-      ? null
-      : h("h2", { id: "topic-finder-title" }, "Find your next discovery"),
     h(
       "label",
       { class: "topic-search-label", for: search.id },
@@ -271,12 +268,30 @@ function topicFinder(beforeOpen?: () => void) {
     results,
   );
 }
+// One return target for the current tab. Never carry a stop across accounts.
+let islandStop: { owner: string; branch: string; top: number } | undefined;
+
+export function restoreIslandStop(page: HTMLElement) {
+  const stop = islandStop;
+  islandStop = undefined;
+  if (!stop || stop.owner !== currentUser()?.id) return;
+  const marker =
+    stop.branch === "activities"
+      ? page.querySelector<HTMLElement>(".island-activity-entry a")
+      : page.querySelector<HTMLElement>(
+          `.map-island[data-branch="${stop.branch}"]`,
+        );
+  if (!marker) return;
+  window.scrollTo({ top: stop.top, behavior: "instant" });
+  marker.focus({ preventScroll: true });
+}
+
 export function islandPage() {
   const u = currentUser()!,
     r = getState().rules;
-  return h(
+  const island = h(
     "div",
-    { class: "page-enter" },
+    { class: "page-enter science-island" },
     pageHeading(
       "SCIENCE ISLAND",
       "What do you want to explore?",
@@ -381,6 +396,29 @@ export function islandPage() {
       "Your grade helps us recommend a starting point. Explore any branch, at your own pace.",
     ),
   );
+  island.addEventListener(
+    "click",
+    (event) => {
+      if (
+        !(event.target instanceof Element) ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey
+      )
+        return;
+      const marker = event.target.closest<HTMLElement>(
+        ".map-island:not(.island-locked), .island-activity-entry a",
+      );
+      if (marker)
+        islandStop = {
+          owner: u.id,
+          branch: marker.dataset.branch ?? "activities",
+          top: window.scrollY,
+        };
+    },
+    { capture: true },
+  );
+  return island;
 }
 export function branchPage(id: string) {
   const b = branchById(id);

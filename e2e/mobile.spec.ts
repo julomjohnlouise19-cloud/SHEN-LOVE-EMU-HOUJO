@@ -222,8 +222,7 @@ test("an eight-card discovery works with touch controls and retains its result",
     ).toBe(true);
     await page
       .getByRole("button", {
-        name:
-          index === 7 ? "See my discoveries" : "On to the next little wonder",
+        name: index === 7 ? "See my discoveries" : "Next question",
       })
       .tap();
   }

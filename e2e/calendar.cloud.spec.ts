@@ -109,6 +109,12 @@ test("a delayed calendar read cannot restore the ready marker after a successful
     );
     release();
     await (await response).finished();
+    // A second request can start after the claim but still read an older snapshot.
+    const afterClaim = page.waitForResponse(
+      `${host}/rest/v1/rpc/csl_daily_calendar`,
+    );
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await (await afterClaim).finished();
     await page.evaluate(
       () =>
         new Promise((resolve) =>

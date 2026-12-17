@@ -15,7 +15,11 @@ const samples = {
 };
 type Sample = keyof typeof samples;
 
-function preview(id: Sample, trigger: HTMLElement) {
+function preview(
+  id: Sample,
+  trigger: HTMLElement,
+  backLabel = "Back to subjects",
+) {
   const deck = deckById(id)!;
   const body = h("div", { class: "sample-body" });
   const { dialog, close } = modal(deck.name, [body], false, trigger);
@@ -51,12 +55,14 @@ function preview(id: Sample, trigger: HTMLElement) {
     }
     body.append(
       button(
-        "Back to subjects",
+        backLabel,
         close,
         missed.length ? "button outline full" : "button primary full",
       ),
+      h("small", null, "Practice only. Your score isn’t saved."),
       h("small", null, deck.sourceNote),
     );
+    body.scrollTop = 0;
     dialog.scrollTop = 0;
     title.focus({ preventScroll: true });
   }
@@ -94,7 +100,8 @@ function preview(id: Sample, trigger: HTMLElement) {
       );
       next.hidden = false;
       next.focus({ preventScroll: true });
-      next.scrollIntoView({ block: "nearest" });
+      feedback.scrollIntoView({ block: "nearest", behavior: "instant" });
+      next.scrollIntoView({ block: "nearest", behavior: "instant" });
     }
     const rng = seededRng(crypto.getRandomValues(new Uint32Array(1))[0]);
     for (const option of shuffle(options, rng)) {
@@ -106,16 +113,21 @@ function preview(id: Sample, trigger: HTMLElement) {
     }
     body.replaceChildren(
       h(
-        "p",
-        { class: "sample-count" },
-        "Practice · Question " + (index + 1) + " of " + cards.length,
+        "div",
+        { class: "sample-reader" },
+        h(
+          "p",
+          { class: "sample-count" },
+          "Practice · Question " + (index + 1) + " of " + cards.length,
+        ),
+        title,
+        choices,
+        feedback,
+        h("small", null, "Practice only. Your answers aren’t saved."),
       ),
-      title,
-      choices,
-      feedback,
       next,
-      h("small", null, "Practice only. Your answers aren’t saved."),
     );
+    body.scrollTop = 0;
     dialog.scrollTop = 0;
     title.focus({ preventScroll: true });
   }
@@ -154,8 +166,17 @@ function preview(id: Sample, trigger: HTMLElement) {
   void load();
 }
 
-// Tilt the artwork inside a stationary hit target. Touch and keyboard users
-// get the same action without having to track a moving pointer target.
+export function cellsPreviewButton() {
+  const start = button(
+    h("span", null, "Try a 3-question quiz", icon("arrow", 18)),
+    () => preview("life.cells", start, "Back to welcome"),
+    "button primary welcome-try",
+    { "aria-haspopup": "dialog" },
+  );
+  return start;
+}
+
+// Tilt the artwork inside a stationary hit target.
 function practiceButton(id: Sample) {
   const deck = deckById(id)!;
   const branch = branchById(deck.branch)!;
@@ -201,8 +222,8 @@ export function practiceShelf() {
     h(
       "div",
       { class: "practice-heading" },
-      h("h2", { id: "practice-title" }, "Try a quick quiz"),
-      h("p", null, "3 questions · No sign-in needed"),
+      h("h2", { id: "practice-title" }, "Choose a quiz by subject"),
+      h("p", null, "3 questions each · No sign-in needed"),
     ),
     h(
       "div",

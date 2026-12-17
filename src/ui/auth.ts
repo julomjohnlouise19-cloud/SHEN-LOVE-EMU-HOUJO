@@ -673,11 +673,6 @@ export function authModal(registerFirst = false, recoverFirst = false) {
                     : "/admin"
                   : "/"),
             );
-            toast(
-              joining
-                ? "Welcome to your little science lab. Let’s make a discovery!"
-                : "Welcome back, scientist.",
-            );
             refresh();
           } catch (value) {
             if (!dialog.open || view !== currentView) return;
