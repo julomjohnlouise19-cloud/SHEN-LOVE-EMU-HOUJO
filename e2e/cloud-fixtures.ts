@@ -1,4 +1,4 @@
-import { test as base, expect, type Page } from "@playwright/test";
+import { test as base, expect, type BrowserContext, type Page } from "@playwright/test";
 import { fixtureVideoMedia } from "./video-fixtures";
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
@@ -100,7 +100,12 @@ export interface Backend {
   activity: Record<string, unknown>[];
   overrides: { question: Question; active: boolean; version: number }[];
 }
-export const test = base.extend<{ backend: Backend }>({
+// The Messages test needs a separate authenticated browser context per friend.
+type InstallBackend = (
+  args: { context: BrowserContext },
+  use: (state: Backend) => Promise<void>,
+) => Promise<void>;
+const fixtures: { backend: [InstallBackend, { auto: true }] } = {
   backend: [
     async ({ context }, use) => {
       const state: Backend = {
@@ -1158,7 +1163,9 @@ export const test = base.extend<{ backend: Backend }>({
     },
     { auto: true },
   ],
-});
+};
+export const test = base.extend<{ backend: Backend }>(fixtures);
+export const installBackend = fixtures.backend[0];
 export { expect };
 export async function signIn(page: Page, name = "student1") {
   await page.getByRole("button", { name: "Sign in", exact: true }).click();

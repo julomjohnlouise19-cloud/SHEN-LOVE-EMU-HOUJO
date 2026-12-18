@@ -47,7 +47,9 @@ const nav = [
   ["/notebook", "notebook", "My notebook"],
   ...(import.meta.env.VITE_MESSAGES_PREVIEW === "true" && !cloudEnabled
     ? [["/messages", "letters", "Messages · Preview"]]
-    : []),
+    : import.meta.env.VITE_MESSAGES_STAGING === "true" && cloudEnabled
+      ? [["/messages", "letters", "Messages"]]
+      : []),
   ["/shop", "shop", "Supply shop"],
   ["/spin", "spin", "Daily spin"],
   ["/leaderboard", "trophy", "Leaderboard"],
@@ -89,7 +91,12 @@ export function shell(
     { "aria-label": "Main navigation" },
     ...(teacherMode
       ? teacherNav.filter(([path]) => hasStudio() || path !== "/teacher/health")
-      : nav
+      : nav.filter(
+          ([path]) =>
+            path !== "/messages" ||
+            !cloudEnabled ||
+            (user?.role === "student" && user.id !== "guest"),
+        )
     ).map(([path, ico, label]) =>
       h(
         "div",

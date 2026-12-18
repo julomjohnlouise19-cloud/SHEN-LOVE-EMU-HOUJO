@@ -18,8 +18,13 @@ export default defineConfig(({ mode }) => {
   });
   return {
     base,
-    // Exclude the fictional desk, including its lazy chunks, from ordinary builds.
+    // Only the selected rehearsal transport is bundled. Ordinary builds omit both.
     define: {
+      "import.meta.env.VITE_MESSAGES_STAGING": JSON.stringify(
+        config.enabled && process.env.VITE_MESSAGES_STAGING === "true"
+          ? "true"
+          : "false",
+      ),
       "import.meta.env.VITE_MESSAGES_PREVIEW": JSON.stringify(
         !config.enabled && process.env.VITE_MESSAGES_PREVIEW === "true"
           ? "true"

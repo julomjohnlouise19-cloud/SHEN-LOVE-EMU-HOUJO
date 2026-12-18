@@ -675,3 +675,10 @@ Application commit 857acff0e42d0dbe3982219eb1cd1af852bc47e0 is published. [Run 4
 - [x] Run lint, strict typecheck, 139 unit/property checks, science and offline reading validation, merit simulation, generated SQL consistency and isolated PostgreSQL tests. Verify geometry across 960 combinations and recheck quiz position in 12 first-visit sessions.
 - [x] Pass 122 local and 118 simulated Supabase Chromium tests, then verify the repository-path build with the Pages test against its extracted ZIP. Verify the separate fictional server across a real process restart.
 - [ ] Live backend check exited 1 because cloud configuration is unavailable to the local runner. All 14 curated links passed address validation, but public reachability was unverified. No exact-candidate CI run or production email delivery is claimed.
+
+### Private Messages · Supabase test build
+
+- [x] Add a separate, opt-in tester installation and instructions. Leave the ordinary setup, classroom data, Pages and the local fictional rehearsal intact.
+- [x] Exercise Science friends invitations and acceptance, text, the Cells postcard round trip, reload, lost response, offline retry, unread counts, earlier history, mute, report and blocking in two Chromium sessions against isolated PostgreSQL. Verify access denial for third parties, blocked users and impersonation.
+- [x] Check lint, types, 139 unit tests, 972 reviewed questions, generated SQL, reading library, reference format, merit simulation and PostgreSQL. Pass 13 focused local tests, 18 simulated cloud tests, one Pages path test and one two-browser messaging test. Recheck the separate SQLite preview.
+- [ ] Connect the private launcher to an authorized isolated hosted project. The required cloud check exits 1 without configuration. Verify hosted Auth and PostgREST, physical keyboards and the test accounts there. Confirm report reviewers, retention and explicit student rollout approval before enabling any real messaging.

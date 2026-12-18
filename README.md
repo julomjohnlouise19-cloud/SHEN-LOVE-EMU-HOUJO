@@ -8,7 +8,9 @@ A local-first science learning game for Philippine Grade 7–10 students. Vite +
 
 ## Review a private release candidate
 
-Use Node 24 and `npm ci`. For an ordinary local build, leave `VITE_MESSAGES_PREVIEW` unset. The first saved full Cells practice for a signed-in student adds one garden leaf per account on this browser. An offline cloud submission waits for a server receipt. Preview quizzes and review sessions do not award leaves. The keepsake is independent of XP, the daily flowers and the completion records.
+Use Node 24 and `npm ci`. For an ordinary build, leave `VITE_MESSAGES_PREVIEW` and `VITE_MESSAGES_STAGING` unset. The first saved full Cells practice for a signed-in student adds one garden leaf per account on this browser. An offline cloud submission waits for a server receipt. Preview quizzes and review sessions do not award leaves. The keepsake is independent of XP, the daily flowers and the completion records.
+
+**Supabase Messages test** — Follow the [private test project guide](docs/MESSAGES_STAGING.md) with a separate project and three fictional accounts. Run `npm run preview:messages` for a local, unpublished browser preview. Run `npm run e2e:messages` to verify the database rules and the two-browser flow in an isolated PostgreSQL container. This test uses simulated Auth and an HTTP bridge. The normal setup and Pages builds leave this inbox disabled. Live reporting, retention and student access remain unapproved.
 
 **Fictional Messages rehearsal only** — Build into a separate directory. The ordinary Pages build excludes this inbox. Never upload the rehearsal folder to Pages or use real student information.
 

@@ -205,9 +205,12 @@ async function render() {
   try {
     if (path === "/") page = dashboard();
     else if (
-      import.meta.env.VITE_MESSAGES_PREVIEW === "true" &&
-      !cloudEnabled &&
-      path === "/messages"
+      path === "/messages" &&
+      ((import.meta.env.VITE_MESSAGES_PREVIEW === "true" && !cloudEnabled) ||
+        (import.meta.env.VITE_MESSAGES_STAGING === "true" &&
+          cloudEnabled &&
+          user.role === "student" &&
+          user.id !== "guest"))
     )
       page = (await import("./ui/messages")).messagesPage();
     else if (path === "/growth")

@@ -3,6 +3,19 @@ import { h, button, modal } from "./dom";
 import { icon } from "./svg";
 import { openCellsPostcard } from "./quick-practice";
 import { currentUser } from "../store";
+import { client } from "../store/cloud-client";
+
+const staging = import.meta.env.VITE_MESSAGES_STAGING === "true";
+type Action =
+  "inbox" | "history" | "since" | "send" | "mute" | "seen" | "report" | "block";
+class DeliveryIssue extends Error {
+  constructor(
+    message: string,
+    readonly edit = false,
+  ) {
+    super(message);
+  }
+}
 
 type Letter = {
   id: number;
@@ -17,10 +30,13 @@ type Friend = {
   avatar: number;
   unread: number;
   muted: boolean;
-  last?: Letter;
+  last?: Pick<Letter, "id" | "sent" | "text"> | null;
 };
-type Inbox = { actor: string; name: string; friends: Friend[] };
-type Draft = Pick<Letter, "text" | "request"> & { sending: boolean };
+type Inbox = { actor: string; name?: string; friends: Friend[] };
+type Draft = Pick<Letter, "text" | "request"> & {
+  sending: boolean;
+  revise?: boolean;
+};
 type HistoryPage = { rows: Letter[]; more: boolean };
 const clock = (ts: number) =>
   new Date(ts).toLocaleTimeString("en-PH", {
@@ -48,7 +64,11 @@ export function messagesPage() {
     class: "message-desk",
     "aria-label": "Together · Messages",
   });
-  const info = h("small", { class: "qa-label" }, "Fictional preview");
+  const info = h(
+    "small",
+    { class: "qa-label" },
+    staging ? "Test accounts only" : "Fictional preview",
+  );
   const banner = h("p", {
     role: "status",
     class: "letter-status",
@@ -130,6 +150,9 @@ export function messagesPage() {
     life.abort();
     observer.disconnect();
     activity?.close();
+    document
+      .querySelectorAll<HTMLDialogElement>("dialog.letter-dialog[open]")
+      .forEach((dialog) => dialog.close());
     drafts.clear();
     attempts.clear();
     rows = [];
@@ -138,36 +161,82 @@ export function messagesPage() {
   const observer = new MutationObserver(() => {
     if (!valid()) dispose();
   });
-  function denied() {
+  function denied(missing = false) {
     if (!valid()) return;
     dispose();
     root.replaceChildren(
       h(
         "section",
         { class: "letter-empty" },
-        h("h2", null, "This preview is private"),
+        h(
+          "h2",
+          null,
+          staging ? "Messages unavailable" : "This preview is private",
+        ),
         h(
           "p",
           null,
-          "Open a fictional profile link from the preview launcher.",
+          missing
+            ? "Messages has not been installed on this test project."
+            : staging
+              ? "This inbox is limited to approved test accounts."
+              : "Open a fictional profile link from the preview launcher.",
         ),
         h("a", { href: "#/" }, "Back to My lab"),
       ),
     );
   }
   async function api<T>(
-    action: string,
+    action: Action,
     id = "",
     data: Record<string, unknown> = {},
   ): Promise<T> {
-    if (!navigator.onLine) throw Error("Offline");
+    if (!valid() || !navigator.onLine) throw Error("Offline");
+    const signal = AbortSignal.any([life.signal, AbortSignal.timeout(8000)]);
+    if (staging) {
+      // Never fall back to the local simulator or trust an actor from a URL.
+      const response = await client!
+        .rpc("csl_messages", {
+          p_owner: owner,
+          p_action: action,
+          p_peer: id || null,
+          p_data: data,
+        })
+        .abortSignal(signal);
+      if (!valid()) throw Error("Account changed");
+      const result = response.data;
+      if (
+        result?.denied ||
+        response.status === 401 ||
+        response.status === 403 ||
+        response.error?.code === "PGRST202"
+      ) {
+        if (result?.denied && !result.account && id) revoke(id);
+        else denied(response.error?.code === "PGRST202");
+        throw Error("Access denied");
+      }
+      if (response.error || !result) throw Error("Unavailable");
+      if (result.revise)
+        throw new DeliveryIssue(
+          "Use respectful language. Edit your message to try again.",
+          true,
+        );
+      if (result.invalid)
+        throw new DeliveryIssue("Check your message and try again.", true);
+      if (result.limited)
+        throw new DeliveryIssue(
+          "Sending too quickly. Wait a minute and retry.",
+        );
+      return result as T;
+    }
     const res = await fetch(import.meta.env.BASE_URL + "letters", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action, actor, peer: id, ...data }),
       cache: "no-store",
-      signal: AbortSignal.any([life.signal, AbortSignal.timeout(8000)]),
+      signal,
     });
+    if (!valid()) throw Error("Account changed");
     if (res.status === 403) {
       if (!id) denied();
       else revoke(id);
@@ -177,6 +246,7 @@ export function messagesPage() {
   }
   function revoke(id: string) {
     inboxRevision++;
+    lastInbox = "";
     drafts.delete(id);
     attempts.delete(id);
     friends = friends.filter((f) => f.key !== id);
@@ -213,7 +283,9 @@ export function messagesPage() {
       ...matches.map((f) => {
         const text = !f.last
           ? "Science friend"
-          : (f.last.text ?? "Discovery Postcard · Cells");
+          : f.muted
+            ? "Private conversation"
+            : (f.last.text ?? "Discovery Postcard · Cells");
         return button(
           h(
             "span",
@@ -334,12 +406,13 @@ export function messagesPage() {
   const older = button(
     "Load earlier messages",
     async () => {
-      const id = peer;
+      const id = peer,
+        generation = turn;
       try {
         const data = await api<HistoryPage>("history", id, {
           cursor: rows[0].id,
         });
-        if (!active(id)) return;
+        if (!active(id) || turn !== generation) return;
         const before = feed.scrollHeight,
           y = feed.scrollTop;
         more = data.more;
@@ -361,11 +434,29 @@ export function messagesPage() {
     if (!draft) return;
     pending.append(
       h("span", null, draft.text ?? "Cells postcard"),
-      draft.sending ? "Sending…" : "Send unconfirmed",
+      draft.sending
+        ? "Sending…"
+        : draft.revise
+          ? "Not sent"
+          : "Send unconfirmed",
     );
     if (!draft.sending)
       pending.append(
-        button("Retry", () => deliver(peer, draft), "letter-more"),
+        draft.revise
+          ? button(
+              "Edit",
+              () => {
+                input.value = [draft.text, input.value]
+                  .filter(Boolean)
+                  .join(" ");
+                attempts.delete(peer);
+                syncComposer();
+                notify();
+                input.focus();
+              },
+              "letter-more",
+            )
+          : button("Retry", () => deliver(peer, draft), "letter-more"),
       );
   }
   input.addEventListener("input", syncComposer);
@@ -399,14 +490,17 @@ export function messagesPage() {
         merge([data.row]);
         void refresh();
       }
-    } catch {
+    } catch (error) {
       draft.sending = false;
+      draft.revise = error instanceof DeliveryIssue && error.edit;
       if (active(id)) {
         syncComposer();
         notify(
-          navigator.onLine
-            ? "Delivery wasn’t confirmed. Retry safely."
-            : "Offline. Your message is still here.",
+          error instanceof DeliveryIssue
+            ? error.message
+            : navigator.onLine
+              ? "Delivery wasn’t confirmed. Retry safely."
+              : "Offline. Your message is still here.",
         );
       }
     }
@@ -580,17 +674,33 @@ export function messagesPage() {
       const revision = inboxRevision;
       const inboxData = await api<Inbox>("inbox");
       if (!valid() || revision !== inboxRevision) return;
-      if (actor && actor !== inboxData.actor) {
+      if (
+        (actor && actor !== inboxData.actor) ||
+        (staging && owner !== inboxData.actor)
+      ) {
         denied();
         return;
       }
+      const initialInbox = !actor;
       actor = inboxData.actor;
-      info.textContent = "Preview · " + inboxData.name;
+      if (!staging) info.textContent = "Preview · " + inboxData.name;
       const changed = lastInbox !== JSON.stringify(inboxData);
       if (changed) {
         lastInbox = JSON.stringify(inboxData);
         friends = inboxData.friends;
+        for (const key of new Set([...drafts.keys(), ...attempts.keys()])) {
+          if (!friends.some((f) => f.key === key)) {
+            drafts.delete(key);
+            attempts.delete(key);
+          }
+        }
         renderList();
+      }
+      // Restore after the first successful inbox response, even if the page
+      // initially opened offline or in a background tab.
+      if (initialInbox && !peer) {
+        const selected = friends.find((f) => f.key === history.state?.peer);
+        if (selected) void openFriend(selected, false);
       }
       if (peer && !friends.some((f) => f.key === peer)) {
         revoke(peer);
@@ -620,7 +730,10 @@ export function messagesPage() {
         notify();
       if (id) markRead();
     } catch {
-      if (valid()) notify("Offline or unavailable. Reconnecting…");
+      if (valid()) {
+        if (!actor) list.replaceChildren("Waiting for a connection…");
+        notify("Offline or unavailable. Reconnecting…");
+      }
     } finally {
       loading = false;
     }
@@ -641,12 +754,17 @@ export function messagesPage() {
       ),
     );
     const feedback = h("p", { role: "status" });
-    async function apply(action: string) {
+    async function apply(action: "mute" | "report" | "block") {
       try {
-        await api(action, target, {
-          enabled: !f.muted,
-          cursor: Number(report.value),
-        });
+        await api(
+          action,
+          target,
+          action === "mute"
+            ? { enabled: !f.muted }
+            : action === "report"
+              ? { cursor: Number(report.value) }
+              : {},
+        );
         if (!active(target)) return;
         if (action === "block") {
           close();
@@ -654,8 +772,9 @@ export function messagesPage() {
           return;
         }
         if (action === "report") {
-          feedback.textContent =
-            "Report stored locally for testing. No one was notified.";
+          feedback.textContent = staging
+            ? "Report saved in the test database. No one was notified."
+            : "Report stored locally for testing. No one was notified.";
           return;
         }
         // A poll can replace the row while its settings dialog is open.
@@ -678,7 +797,9 @@ export function messagesPage() {
         h(
           "p",
           null,
-          "Fictional friends only. No notifications leave this preview.",
+          staging
+            ? "Test messages only. Muting hides the message preview in your inbox."
+            : "Fictional friends only. No notifications leave this preview.",
         ),
         button(
           f.muted ? "Unmute" : "Mute",
@@ -695,7 +816,9 @@ export function messagesPage() {
         h(
           "p",
           null,
-          "Blocking ends access to this thread for both friends in this preview.",
+          staging
+            ? "Blocking removes this Science friend and closes the conversation for both of you."
+            : "Blocking ends access to this thread for both friends in this preview.",
         ),
         button("Block friend", () => apply("block"), "button outline"),
       ].flat(),
@@ -731,7 +854,16 @@ export function messagesPage() {
           history.state?.peer ? history.back() : back(),
         ),
         portrait(f),
-        h("div", null, title, h("small", null, "Fictional friend · Preview")),
+        h(
+          "div",
+          null,
+          title,
+          h(
+            "small",
+            null,
+            staging ? "Private · Test accounts" : "Fictional friend · Preview",
+          ),
+        ),
         tool("Conversation settings", "options", safety),
       ),
       feed,
@@ -804,11 +936,8 @@ export function messagesPage() {
     fit();
     back();
     list.replaceChildren("Loading friends…");
-    void refresh().then(() => {
-      const selected = friends.find((f) => f.key === history.state?.peer);
-      if (valid() && selected) void openFriend(selected, false);
-    });
-    timer = window.setInterval(refresh, 1600);
+    void refresh();
+    timer = window.setInterval(refresh, staging ? 3000 : 1600);
   });
   return root;
 }

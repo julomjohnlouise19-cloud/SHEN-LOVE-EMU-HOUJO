@@ -1,0 +1,448 @@
+// The browser uses the Supabase client and fixture sign-in. Only the HTTP-to-SQL
+// boundary is substituted for the messages RPC. PostgreSQL enforces every decision.
+import { execFileSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { setTimeout as wait } from "node:timers/promises";
+import type { BrowserContext, Page } from "@playwright/test";
+import {
+  test,
+  expect,
+  host,
+  users,
+  signIn,
+  installBackend,
+} from "./cloud-fixtures";
+
+const db = "cozy-letters-" + randomUUID();
+const [mika, lea, teacher] = users.map((u) => u.id);
+const noel = "00000000-0000-4000-8000-000000000004";
+const docker = (args: string[], input?: string) =>
+  execFileSync("docker", ["--host=unix:///var/run/docker.sock", ...args], {
+    encoding: "utf8",
+    input,
+    maxBuffer: 4 * 1024 * 1024,
+    stdio: ["pipe", "pipe", "pipe"],
+  }).trim();
+const sql = (query: string) =>
+  docker(
+    [
+      "exec",
+      "-i",
+      db,
+      "psql",
+      "-U",
+      "postgres",
+      "-X",
+      "-qAt",
+      "-v",
+      "ON_ERROR_STOP=1",
+    ],
+    query,
+  );
+const file = (name: string) => readFileSync(name, "utf8");
+const upgrade = () => sql(file("supabase/messages-staging.sql"));
+// Explicit test allowlist. Only arguments (encoded as JSON) come from the browser.
+const endpoints = new Map([
+  ["csl_messages", "p_owner uuid,p_action text,p_peer uuid,p_data jsonb"],
+  ["csl_social_home", ""],
+  ["csl_touch_social_activity", ""],
+  [
+    "csl_classmate_directory",
+    "p_query text,p_active_only boolean,p_offset integer",
+  ],
+  ["csl_friend_list", "p_kind text,p_offset integer"],
+  [
+    "csl_social_action",
+    "p_action text,p_target uuid,p_username text,p_version bigint,p_request_id uuid",
+  ],
+]);
+const call = (uid: string, payload: unknown, name = "csl_messages") => {
+  expect([mika, lea, teacher, noel]).toContain(uid);
+  const args = endpoints.get(name);
+  if (args === undefined) throw Error("Unsupported test call");
+  const hex = Buffer.from(JSON.stringify(payload ?? {})).toString("hex");
+  const columns = args
+    ? args
+        .split(",")
+        .map((x) => x.split(" ")[0])
+        .join(",")
+    : "";
+  const source = args
+    ? `from jsonb_to_record(convert_from(decode('${hex}','hex'),'UTF8')::jsonb) as r(${args})`
+    : "";
+  const result = sql(
+    `set role authenticated;set request.jwt.claim.sub='${uid}';select public.${name}(${columns}) ${source};`,
+  );
+  return result ? JSON.parse(result) : null;
+};
+const rpc = (
+  uid: string,
+  action: string,
+  peer: string | null = null,
+  data: unknown = {},
+  owner = uid,
+) =>
+  call(uid, { p_owner: owner, p_peer: peer, p_action: action, p_data: data });
+const btn = (page: Page, name: string) =>
+  page.getByRole("button", { name, exact: true });
+const input = (page: Page) =>
+  page.getByRole("textbox", { name: "Message", exact: true });
+const friend = (page: Page, id: string) =>
+  page.locator('[data-friend="' + id + '"]');
+const denyPair = (uid: string, peer: string, owner = uid) => {
+  for (const action of [
+    "history",
+    "since",
+    "send",
+    "seen",
+    "mute",
+    "report",
+    "block",
+  ]) {
+    expect(rpc(uid, action, peer, { cursor: 1 }, owner).denied, action).toBe(
+      true,
+    );
+  }
+};
+async function initialize() {
+  for (let i = 0; i < 60; i++) {
+    try {
+      docker(["exec", db, "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]);
+      break;
+    } catch {
+      if (i === 59) throw Error("PostgreSQL did not start");
+      await wait(250);
+    }
+  }
+  sql(file("scripts/test-supabase.sql"));
+  sql(file("supabase/setup.sql"));
+  upgrade();
+  sql(`insert into auth.users values
+   ('${mika}','student1@example.test','{}'),
+   ('${lea}','student2@example.test','{}'),
+   ('${teacher}','teacher@example.test','{"display_name":"Teacher","grade":9}'),
+   ('${noel}','noel@example.test','{}');
+   insert into public.csl_teachers(user_id) values('${teacher}');`);
+  sql(`update auth.users set email='unrelated@example.org' where id='${noel}'`);
+  expect(upgrade).toThrow(/separate test project/);
+  expect(() => sql(file("supabase/messages-testers.sql"))).toThrow(
+    /test project/,
+  );
+  sql(`update auth.users set email='noel@example.test' where id='${noel}'`);
+  expect(rpc(mika, "inbox").denied).toBe(true);
+  expect(sql("select count(*) from csl_private.dm_testers")).toBe("0");
+  for (const role of ["anon", "authenticated"]) {
+    for (const table of [
+      "dm_pairs",
+      "dm_messages",
+      "dm_member_state",
+      "dm_reports",
+      "dm_testers",
+    ]) {
+      expect(
+        sql(`select relrowsecurity and not has_table_privilege('${role}',oid,'SELECT,INSERT,UPDATE,DELETE')
+        from pg_class where oid='csl_private.${table}'::regclass`),
+      ).toBe("t");
+    }
+  }
+  expect(
+    sql(
+      "select has_function_privilege('anon','public.csl_messages(uuid,text,uuid,jsonb)','execute')",
+    ),
+  ).toBe("f");
+  expect(sql(file("supabase/messages-testers.sql"))).toBe("3");
+  expect(sql(file("supabase/messages-testers.sql"))).toBe("3");
+  expect(
+    sql(`select string_agg(display_name, ',' order by display_name)
+      from public.csl_profiles join csl_private.dm_testers using(user_id)`),
+  ).toBe("Lea Santos,Mika Reyes,Noel Diaz");
+  // Even accidental enrollment must not override a teacher role.
+  sql(`insert into csl_private.dm_testers values ('${teacher}')`);
+  expect(rpc(teacher, "inbox").denied).toBe(true);
+  expect(rpc(noel, "inbox").friends).toEqual([]);
+  expect(rpc(mika, "history", lea).denied).toBe(true);
+  denyPair(noel, lea);
+  denyPair(noel, lea, mika);
+}
+function checkMembership() {
+  expect(rpc(lea, "inbox").friends).toHaveLength(1);
+  expect(
+    rpc(mika, "send", lea, { request: randomUUID(), text: null, score: 100 })
+      .invalid,
+  ).toBe(true);
+  expect(rpc(mika, "send", lea, { request: randomUUID() }).invalid).toBe(true);
+  expect(
+    rpc(mika, "send", lea, { request: randomUUID(), text: "a".repeat(1201) })
+      .invalid,
+  ).toBe(true);
+  expect(
+    rpc(mika, "send", lea, { request: randomUUID(), text: "   " }).invalid,
+  ).toBe(true);
+  sql(
+    `update public.csl_social_profiles set listed=false where user_id='${lea}'`,
+  );
+  expect(rpc(mika, "history", lea).denied).toBe(true);
+  sql(`update public.csl_social_profiles set listed=true where user_id='${lea}';
+      update public.csl_profiles set active=false where user_id='${lea}'`);
+  expect(rpc(lea, "inbox").denied).toBe(true);
+  expect(rpc(mika, "inbox").friends).toEqual([]);
+  sql(`update public.csl_profiles set active=true where user_id='${lea}'`);
+}
+
+async function connect(context: BrowserContext, uid: string) {
+  const requests: string[] = [];
+  let lose = false;
+  await context.route(host + "/rest/v1/rpc/*", async (route) => {
+    const req = route.request();
+    const name = new URL(req.url()).pathname.split("/").at(-1)!;
+    if (!endpoints.has(name)) return route.fallback();
+    if (req.method() === "OPTIONS") return route.fallback();
+    expect(req.method()).toBe("POST");
+    const subject = JSON.parse(
+      Buffer.from(
+        req.headers().authorization.split(".")[1],
+        "base64url",
+      ).toString(),
+    ).sub;
+    expect(subject).toBe(uid);
+    const body = req.postDataJSON();
+    if (name === "csl_messages") expect(body.p_owner).toBe(uid);
+    let response = call(subject, body, name);
+    if (name === "csl_messages" && body.p_action === "send") {
+      requests.push(body.p_data.request);
+      if (lose) {
+        lose = false;
+        response = null;
+      }
+    }
+    await route.fulfill({
+      json: response,
+      headers: { "access-control-allow-origin": "*" },
+    });
+  });
+  return {
+    requests,
+    dropReceipt: () => {
+      lose = true;
+    },
+  };
+}
+
+test("private Cells thread uses the signed-in Supabase RPC and survives reconnect", async ({
+  browser,
+  context,
+  page,
+  baseURL,
+  backend,
+}, info) => {
+  test.setTimeout(150000);
+  docker([
+    "run",
+    "--detach",
+    "--name",
+    db,
+    "--network",
+    "none",
+    "-e",
+    "POSTGRES_HOST_AUTH_METHOD=trust",
+    "postgres:17-alpine",
+  ]);
+  const other = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    baseURL,
+  });
+  try {
+    await test.step(
+      "Testers only, no grants, accepted friends only",
+      initialize,
+    );
+    await installBackend({ context: other }, async (secondBackend) => {
+      backend.communityReady = secondBackend.communityReady = true;
+      const student = await connect(context, mika);
+      await connect(other, lea);
+      const second = await other.newPage();
+      const shot = (p: Page, name: string) =>
+        p.screenshot({ path: info.outputPath(name + ".png") });
+      await test.step("Two independent signed-in students find each other", async () => {
+        for (const [p, login] of [
+          [page, "student1"],
+          [second, "student2"],
+        ] as const) {
+          await p.goto("./");
+          await signIn(p, login);
+        }
+        await page
+          .getByRole("link", { name: "Science friends", exact: true })
+          .click();
+        await page
+          .locator(".friend-card")
+          .filter({ hasText: "Lea Santos" })
+          .getByRole("button", { name: "Add friend", exact: true })
+          .click();
+        await expect(btn(page, "Sent (1)")).toBeVisible();
+        expect(
+          rpc(mika, "send", lea, {
+            text: "No access yet",
+            request: randomUUID(),
+          }).denied,
+        ).toBe(true);
+        await second
+          .getByRole("link", { name: "Science friends", exact: true })
+          .click();
+        await btn(second, "Invitations (1)").click();
+        await btn(second, "Accept invitation").click();
+        await expect(btn(second, "My friends (1)")).toBeVisible();
+        checkMembership();
+        for (const p of [page, second]) {
+          await p.getByRole("link", { name: "Messages", exact: true }).click();
+          await expect(btn(p, "Message a friend")).toBeVisible();
+        }
+        await page.setViewportSize({ width: 390, height: 844 });
+        await btn(page, "New message").press("Enter");
+        await page.getByRole("searchbox").fill("Lea");
+        await friend(page, lea).press("Enter");
+        await expect(input(page)).toBeVisible();
+        expect(
+          await input(page).evaluate((el) =>
+            parseFloat(getComputedStyle(el, "::placeholder").fontSize),
+          ),
+        ).toBeGreaterThanOrEqual(16);
+      });
+      const question =
+        "Does the cell membrane control what enters and leaves a plant cell?";
+      await test.step("Revise a rejected draft, lose a receipt, retry without duplication", async () => {
+        await input(page).fill("gago");
+        await input(page).press("Enter");
+        await btn(page, "Edit").click();
+        await expect(input(page)).toHaveValue("gago");
+        student.dropReceipt();
+        await input(page).fill(question);
+        await input(page).press("Enter");
+        await btn(page, "Retry").click();
+        await expect(page.locator(".letter")).toHaveCount(1);
+        expect(student.requests).toHaveLength(3);
+        expect(student.requests[1]).toBe(student.requests[2]);
+        expect(
+          rpc(mika, "send", lea, {
+            request: student.requests[1],
+            text: "different",
+          }).invalid,
+        ).toBe(true);
+        await expect(
+          friend(second, mika).locator("strong[aria-label]"),
+        ).toHaveText("1", { timeout: 9000 });
+        await second.setViewportSize({ width: 390, height: 844 });
+        await shot(second, "inbox");
+        await second.setViewportSize({ width: 1440, height: 900 });
+        await friend(second, mika).click();
+        await expect(second.locator(".letter-feed")).toContainText(question);
+        await expect.poll(() => rpc(lea, "inbox").friends[0].unread).toBe(0);
+      });
+      await test.step("Reply, postcard, reduced keyboard area, Back, reconnect and reload", async () => {
+        await input(second).fill(
+          "Yes. The membrane regulates transport. Try this plant cell question.",
+        );
+        await btn(second, "Send").click();
+        await btn(second, "Add postcard").click();
+        await btn(second, "Send Cells postcard").click();
+        await expect(btn(page, "Try it")).toBeVisible({ timeout: 9000 });
+        await shot(second, "split");
+        await page.evaluate(
+          () => (document.documentElement.dataset.colorMode = "dark"),
+        );
+        await input(page).fill("Is it a chloroplast?");
+        await input(page).focus();
+        await page.setViewportSize({ width: 390, height: 505 });
+        await expect(input(page)).toBeInViewport({ ratio: 1 });
+        await shot(page, "composer");
+        await page.setViewportSize({ width: 390, height: 844 });
+        await shot(page, "thread");
+        await btn(page, "Try it").click();
+        await expect(page.locator(".sample-reader h3")).toBeVisible();
+        await page.goBack();
+        await expect(input(page)).toHaveValue("Is it a chloroplast?");
+        await expect(btn(page, "Try it")).toBeFocused();
+        await context.setOffline(true);
+        await btn(page, "Send").click();
+        await expect(btn(page, "Retry")).toBeVisible();
+        await shot(page, "retry");
+        await context.setOffline(false);
+        await btn(page, "Retry").click();
+        await expect(page.locator(".letter")).toHaveCount(4);
+        upgrade();
+        await page.reload();
+        await expect(page.locator(".letter")).toHaveCount(4);
+        await expect(btn(page, "Try it")).toHaveCount(1);
+        await expect(second.locator(".letter")).toHaveCount(4, {
+          timeout: 9000,
+        });
+      });
+
+      await test.step("Older messages, unread updates and scrolling stay in order", async () => {
+        const first = rpc(mika, "history", lea).rows[0].id;
+        for (let i = 0; i < 30; i++) {
+          const data = rpc(lea, "send", mika, {
+            request: randomUUID(),
+            text: "Cell organelle discussion " + (i + 1),
+          });
+          expect(data.row).toBeTruthy();
+        }
+        const batch = rpc(mika, "since", lea, { cursor: first });
+        expect(batch.more).toBeTruthy();
+        expect(batch.rows).toHaveLength(25);
+        await page.setViewportSize({ width: 320, height: 568 });
+        await page.reload();
+        await expect(page.locator(".letter")).toHaveCount(25);
+        const feed = page.locator(".letter-feed");
+        await feed.evaluate((el) => {
+          el.scrollTop = 0;
+        });
+        await btn(page, "Load earlier messages").click();
+        await expect(page.locator(".letter")).toHaveCount(34);
+        const offset = await feed.evaluate((el) => el.scrollTop);
+        expect(offset).toBeGreaterThan(0);
+        await input(second).fill("Can we compare the cell wall next?");
+        await btn(second, "Send").click();
+        await expect(btn(page, "New messages")).toBeVisible({ timeout: 9500 });
+        expect(await feed.evaluate((el) => el.scrollTop)).toEqual(offset);
+        expect(rpc(mika, "inbox").friends[0].unread).toBeGreaterThan(0);
+        await btn(page, "New messages").click();
+        await expect.poll(() => rpc(mika, "inbox").friends[0].unread).toBe(0);
+        expect(rpc(mika, "seen", lea, { cursor: first }).ok).toBe(true);
+        expect(rpc(mika, "inbox").friends[0].unread).toBe(0);
+        expect(rpc(mika, "report", lea, { cursor: first }).invalid).toBe(true);
+      });
+      await test.step("Mute, report, block, revocation and denied requests", async () => {
+        await btn(page, "Conversation settings").click();
+        await btn(page, "Mute").click();
+        await page.reload();
+        await expect(page.locator(".letter")).toHaveCount(25);
+        await btn(page, "Conversation settings").click();
+        await expect(btn(page, "Unmute")).toBeVisible();
+        await btn(page, "Report message").click();
+        await expect(
+          page.getByText(/Report saved in the test database/),
+        ).toBeVisible();
+        await btn(page, "Report message").click();
+        expect(sql("select count(*) from csl_private.dm_reports")).toBe("1");
+        await btn(page, "Block friend").click();
+        await expect(page.locator(".letter-feed")).toHaveCount(0);
+        await expect(second.locator(".letter-feed")).toHaveCount(0, {
+          timeout: 9500,
+        });
+        denyPair(mika, lea);
+        denyPair(lea, mika);
+        expect(sql("select count(*) from csl_private.dm_pairs")).toBe("1");
+        expect(sql("select count(*) from csl_private.dm_messages")).toBe("35");
+        sql("delete from csl_private.dm_testers");
+        await expect(second.getByText("Messages unavailable")).toBeVisible({
+          timeout: 9000,
+        });
+      });
+    });
+  } finally {
+    await other.close();
+    docker(["rm", "--force", db]);
+  }
+});

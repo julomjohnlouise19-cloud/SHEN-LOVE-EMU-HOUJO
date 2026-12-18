@@ -1,4 +1,4 @@
-/* Fictional friends preview, loaded only by the QA build. */
+/* Loaded only by opt-in test builds. */
 :root:has(.message-desk) {
   overflow: hidden;
   &
@@ -109,6 +109,7 @@
     box-shadow: none;
   }
   & :is(input, textarea)::placeholder {
+    font-size: inherit;
     color: var(--note-meta);
   }
   & :focus-visible {
@@ -266,6 +267,7 @@
   border-bottom: 1px solid var(--note-edge);
 }
 .letter-head > div {
+  min-width: 0;
   flex: 1;
 }
 .letter-empty {
@@ -297,6 +299,7 @@
   align-items: flex-end;
 }
 :root .message-desk .letter p {
+  font-size: 1rem;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   padding: 8px 16px;
