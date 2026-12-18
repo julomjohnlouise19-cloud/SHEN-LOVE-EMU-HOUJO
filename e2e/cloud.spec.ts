@@ -98,6 +98,7 @@ test("quiz upload survives failures and logout without crossing accounts", async
     "Temporary test outage",
   );
   expect(backend.rejected).toBeGreaterThan(0);
+  await expect(page.locator(".cells-leaf")).toHaveCount(0);
   expect(
     await page.evaluate(
       () =>
@@ -123,6 +124,7 @@ test("quiz upload survives failures and logout without crossing accounts", async
     "Your completed discoveries are saved.",
   );
   expect(backend.rows).toHaveLength(1);
+  await expect(page.locator(".my-lab .cells-leaf")).toHaveCount(1);
   await page.getByRole("link", { name: "Saved records" }).click();
   await expect(
     page.getByRole("cell", { name: "Student One", exact: true }),

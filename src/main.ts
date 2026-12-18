@@ -40,6 +40,7 @@ import "./styles/subject-art.css";
 import "./styles/profile-photo.css";
 import "./styles/tools.css";
 import "./styles/study-flow.css";
+import "./styles/field-guide.css";
 import { loadExperience, applyExperience } from "./store/experience";
 import { loadColorMode, loadDeviceColorMode } from "./store/color-mode";
 import { loadProfileDesign } from "./store/profile-design";
@@ -56,6 +57,7 @@ import {
 import { h, toast, button, download, modal } from "./ui/dom";
 import { shell, empty, resetNavigation } from "./ui/shell";
 import { jerryLauncher } from "./ui/tools";
+import { mountDiscovery } from "./ui/discovery";
 import { dashboard } from "./ui/dashboard";
 import {
   branchPage,
@@ -109,6 +111,18 @@ let renderId = 0,
   initialized = false;
 let renderedUserId: string | undefined;
 let returningToIsland = false;
+let arriving = false;
+let activeRoute = "";
+function updateFeedbackJump() {
+  const feedback = app.querySelector<HTMLElement>(".answer-feedback > h3");
+  const jump = app.querySelector<HTMLButtonElement>(".feedback-jump");
+  if (!jump || !feedback) return;
+  const bottom = jump.parentElement!.getBoundingClientRect().top;
+  const rect = feedback.getBoundingClientRect();
+  jump.hidden = rect.top >= 64 && rect.bottom + 48 <= bottom;
+}
+window.addEventListener("resize", updateFeedbackJump);
+window.addEventListener("scroll", updateFeedbackJump, { passive: true });
 async function render() {
   const id = ++renderId;
   const path = location.hash.slice(1).split("?")[0] || "/";
@@ -124,6 +138,9 @@ async function render() {
   if (user) void touchCommunityActivity();
   const identityChanged = renderedUserId !== user?.id;
   if (identityChanged) {
+    arriving = !!user && !renderedUserId && user.id !== "guest";
+    if (renderedUserId) app.replaceChildren();
+    activeRoute = "";
     applyExperience();
     if (user) void loadExperience(user.id).catch(() => undefined);
     document.documentElement.dataset.theme = "meadow";
@@ -160,7 +177,9 @@ async function render() {
         "",
         `#${welcomeRoute(location.hash.slice(1) || "/")}`,
       );
-    app.replaceChildren(welcomeHub());
+    if (activeRoute !== location.hash || !app.querySelector(".welcome-hub"))
+      app.replaceChildren(welcomeHub());
+    activeRoute = location.hash;
     document.title = `Welcome · ${APP_NAME}`;
     if (passwordRecoveryActive()) passwordRecoveryModal();
     if (identityChanged)
@@ -175,9 +194,22 @@ async function render() {
     );
     return;
   }
+  // Do not replace a live composer when a tab regains focus.
+  if (
+    !identityChanged &&
+    path === "/messages" &&
+    app.querySelector(".message-desk")
+  )
+    return;
   let page: HTMLElement;
   try {
     if (path === "/") page = dashboard();
+    else if (
+      import.meta.env.VITE_MESSAGES_PREVIEW === "true" &&
+      !cloudEnabled &&
+      path === "/messages"
+    )
+      page = (await import("./ui/messages")).messagesPage();
     else if (path === "/growth")
       page = (await import("./ui/growth")).growthPage();
     else if (path === "/island") page = islandPage();
@@ -288,7 +320,37 @@ async function render() {
       : undefined;
   const previousStep =
     app.querySelector<HTMLElement>("[data-quiz-step]")?.dataset.quizStep;
-  app.replaceChildren(shell(page, path));
+  const routeChanged = activeRoute !== location.hash;
+  activeRoute = location.hash;
+  if (routeChanged && !page.dataset.quizStep)
+    page.dataset.arrival = arriving ? "lab" : "page";
+  if (page.dataset.quizStep && previousStep !== page.dataset.quizStep)
+    page.dataset.arrival = "question";
+  const quizY = scrollY;
+  // Detaching the first-visit guide until the next tick temporarily shortens
+  // the page. Browsers then clamp the scroll position on short explanations.
+  const guide =
+    !identityChanged && !routeChanged && page.dataset.quizStep
+      ? app.querySelector<HTMLElement>(".guide-host:has(.welcome-guide)")
+      : null;
+  app.replaceChildren(shell(page, path, guide));
+  mountDiscovery(page);
+  if (routeChanged && page.classList.contains("activities-page")) {
+    const stop = history.state?.stop;
+    const link =
+      path === "/island/activities" && typeof stop === "string"
+        ? page.querySelector<HTMLElement>(
+            '[data-focus-key="island-' + CSS.escape(stop) + '"]',
+          )
+        : null;
+    const target = link ?? page.querySelector("h1");
+    if (target) {
+      if (!link) target.tabIndex = -1;
+      target.focus({ preventScroll: true });
+      if (link)
+        window.scrollTo({ top: history.state.offset, behavior: "instant" });
+    }
+  }
   if (returningToIsland && path === "/island") {
     returningToIsland = false;
     if (!identityChanged) restoreIslandStop(page);
@@ -310,11 +372,9 @@ async function render() {
         ".question-card > h2, .results-page > h1",
       );
     heading?.focus({ preventScroll: true });
-    if (stepChanged && feedback) {
-      const top = feedback.getBoundingClientRect().top;
-      const target = Math.max(96, innerHeight * 0.25);
-      if (top < 88 || top > innerHeight * 0.45)
-        window.scrollBy({ top: top - target, behavior: "instant" });
+    if (feedback) {
+      window.scrollTo({ top: quizY, behavior: "instant" });
+      updateFeedbackJump();
     } else if (stepChanged) {
       window.scrollTo({ top: 0, behavior: "instant" });
     }
@@ -328,8 +388,20 @@ async function render() {
   )
     focused.focus({ preventScroll: true });
   if (passwordRecoveryActive()) passwordRecoveryModal();
-  if (identityChanged)
-    app.querySelector<HTMLElement>("#main")?.focus({ preventScroll: true });
+  if (
+    (arriving ||
+      identityChanged ||
+      (!routeChanged && focused?.matches("h1"))) &&
+    !page.dataset.quizStep &&
+    !document.querySelector("dialog[open]")
+  ) {
+    const title =
+      page.querySelector<HTMLElement>("h1") ??
+      app.querySelector<HTMLElement>("#main")!;
+    title.tabIndex = -1;
+    title.focus({ preventScroll: true });
+  }
+  arriving = false;
   document.title = `${path === "/" ? "My little lab" : path.startsWith("/play") ? "A little discovery" : path === "/admin" ? "SSC mission control" : path.split("/").pop()?.replaceAll("-", " ")} · ${APP_NAME}`;
 }
 function schedule() {
@@ -362,6 +434,16 @@ window.addEventListener("hashchange", (event) => {
   resetNavigation();
   window.scrollTo({ top: 0 });
   schedule();
+});
+window.addEventListener("pagehide", (e) => {
+  if (e.persisted && renderedUserId) {
+    app.replaceChildren();
+    document
+      .querySelectorAll<HTMLDialogElement>("dialog[open]")
+      .forEach((d) => d.close());
+    document.querySelector("#toasts")?.replaceChildren();
+    activeRoute = "";
+  }
 });
 window.addEventListener("pageshow", schedule);
 window.addEventListener("csl:password-recovery", schedule);

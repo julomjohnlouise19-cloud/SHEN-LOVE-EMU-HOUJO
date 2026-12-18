@@ -1,0 +1,814 @@
+import "../styles/messages.css";
+import { h, button, modal } from "./dom";
+import { icon } from "./svg";
+import { openCellsPostcard } from "./quick-practice";
+import { currentUser } from "../store";
+
+type Letter = {
+  id: number;
+  sender: string;
+  request: string;
+  text: string | null;
+  sent: number;
+};
+type Friend = {
+  key: string;
+  name: string;
+  avatar: number;
+  unread: number;
+  muted: boolean;
+  last?: Letter;
+};
+type Inbox = { actor: string; name: string; friends: Friend[] };
+type Draft = Pick<Letter, "text" | "request"> & { sending: boolean };
+type HistoryPage = { rows: Letter[]; more: boolean };
+const clock = (ts: number) =>
+  new Date(ts).toLocaleTimeString("en-PH", {
+    hour: "numeric",
+    minute: "2-digit",
+  });
+const portrait = (f: Friend) =>
+  h("span", {
+    class: "pen-pal",
+    "aria-hidden": true,
+    style: {
+      "--x": [0.7, 33.7, 66.25, 99][f.avatar % 4] + "%",
+      "--y": f.avatar < 4 ? "65.9%" : "94.4%",
+    },
+  });
+const tool = (label: string, shape: string, fn: () => unknown) =>
+  button(icon(shape, 21), fn, "letter-tool", {
+    "aria-label": label,
+    title: label,
+  });
+
+export function messagesPage() {
+  const owner = currentUser()!.id;
+  const root = h("section", {
+    class: "message-desk",
+    "aria-label": "Together · Messages",
+  });
+  const info = h("small", { class: "qa-label" }, "Fictional preview");
+  const banner = h("p", {
+    role: "status",
+    class: "letter-status",
+    hidden: true,
+  });
+  const search = h("input", {
+    type: "search",
+    placeholder: "Search friends by name",
+    "aria-label": "Search friends by name",
+  });
+  const list = h("div", { class: "letter-list" });
+  const newMessage = button(
+    h("span", null, icon("pencil", 17), "New message"),
+    compose,
+    "letter-main",
+    { disabled: true },
+  );
+  const inbox = h(
+    "section",
+    { class: "letter-inbox", "aria-label": "Inbox" },
+    h(
+      "div",
+      { class: "letter-top" },
+      h("a", { href: "#/" }, icon("returnArrow"), "My lab"),
+      info,
+    ),
+    h(
+      "div",
+      { class: "letter-top" },
+      h("h1", { tabIndex: -1 }, "Messages"),
+      newMessage,
+    ),
+    h("label", { class: "letter-search" }, icon("search"), search),
+    list,
+    h(
+      "small",
+      { class: "letter-privacy" },
+      icon("lock", 16),
+      "Only accepted friends can message you.",
+    ),
+  );
+  const thread = h("section", {
+    class: "thread",
+    "aria-label": "Conversation",
+  });
+  root.append(banner, inbox, thread);
+  let actor = "",
+    peer = "",
+    lastInbox = "",
+    inboxY = 0,
+    chooser = false,
+    loading = false,
+    dead = false;
+  let friends: Friend[] = [];
+  let read = 0,
+    more = false,
+    activity: HTMLDialogElement | undefined;
+  let rows: Letter[] = [];
+  // The sync cursor advances only through complete server pages. A send receipt
+  // may have a higher id than incoming letters we have not fetched yet.
+  let synced: number | undefined;
+  let opening = false;
+  let turn = 0,
+    inboxRevision = 0;
+  const drafts = new Map<string, string>(),
+    attempts = new Map<string, Draft>();
+  const life = new AbortController();
+  const options = { signal: life.signal };
+  let timer = 0;
+  const valid = () => !dead && root.isConnected && currentUser()?.id === owner;
+  const active = (id: string) => valid() && peer === id;
+  function notify(text = "") {
+    banner.textContent = text;
+    banner.hidden = !text;
+  }
+  function dispose() {
+    dead = true;
+    window.clearInterval(timer);
+    life.abort();
+    observer.disconnect();
+    activity?.close();
+    drafts.clear();
+    attempts.clear();
+    rows = [];
+    friends = [];
+  }
+  const observer = new MutationObserver(() => {
+    if (!valid()) dispose();
+  });
+  function denied() {
+    if (!valid()) return;
+    dispose();
+    root.replaceChildren(
+      h(
+        "section",
+        { class: "letter-empty" },
+        h("h2", null, "This preview is private"),
+        h(
+          "p",
+          null,
+          "Open a fictional profile link from the preview launcher.",
+        ),
+        h("a", { href: "#/" }, "Back to My lab"),
+      ),
+    );
+  }
+  async function api<T>(
+    action: string,
+    id = "",
+    data: Record<string, unknown> = {},
+  ): Promise<T> {
+    if (!navigator.onLine) throw Error("Offline");
+    const res = await fetch(import.meta.env.BASE_URL + "letters", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action, actor, peer: id, ...data }),
+      cache: "no-store",
+      signal: AbortSignal.any([life.signal, AbortSignal.timeout(8000)]),
+    });
+    if (res.status === 403) {
+      if (!id) denied();
+      else revoke(id);
+    }
+    if (!res.ok) throw Error("Unavailable");
+    return res.json();
+  }
+  function revoke(id: string) {
+    inboxRevision++;
+    drafts.delete(id);
+    attempts.delete(id);
+    friends = friends.filter((f) => f.key !== id);
+    if (peer === id) {
+      activity?.close();
+      document
+        .querySelectorAll<HTMLDialogElement>(".letter-dialog")
+        .forEach((d) => d.close());
+      back();
+      drafts.delete(id);
+      notify("This conversation is no longer available.");
+    }
+    renderList();
+  }
+  function compose() {
+    chooser = true;
+    search.value = "";
+    renderList();
+    search.focus();
+  }
+  function renderList() {
+    newMessage.disabled = !friends.length;
+    search.disabled = !friends.length;
+    const y = list.scrollTop;
+    const key = (document.activeElement as HTMLElement)?.closest<HTMLElement>(
+      "[data-friend]",
+    )?.dataset.friend;
+    const query = search.value.trim().toLowerCase();
+    const matches = friends.filter(
+      (f) =>
+        f.name.toLowerCase().includes(query) && (chooser || query || f.last),
+    );
+    list.replaceChildren(
+      ...matches.map((f) => {
+        const text = !f.last
+          ? "Science friend"
+          : (f.last.text ?? "Discovery Postcard · Cells");
+        return button(
+          h(
+            "span",
+            { class: "letter-person" },
+            portrait(f),
+            h(
+              "span",
+              { class: "letter-snippet" },
+              h("strong", null, f.name),
+              h("span", null, text),
+            ),
+            h(
+              "span",
+              { class: "letter-meta" },
+              f.last
+                ? h(
+                    "time",
+                    { title: new Date(f.last.sent).toLocaleString() },
+                    clock(f.last.sent),
+                  )
+                : null,
+              f.unread
+                ? h(
+                    "strong",
+                    { "aria-label": f.unread + " unread" },
+                    String(f.unread),
+                  )
+                : null,
+              f.muted ? "Muted" : null,
+            ),
+          ),
+          () => openFriend(f),
+          "letter-row",
+          { "aria-current": f.key === peer, "data-friend": f.key },
+        );
+      }),
+    );
+    if (!matches.length)
+      list.append(
+        h(
+          "div",
+          { class: "letter-empty" },
+          icon("letters", 40),
+          h(
+            "h2",
+            null,
+            query
+              ? "No matching friends"
+              : friends.length
+                ? "Your inbox is empty"
+                : "No accepted friends yet",
+          ),
+          !query && friends.length
+            ? button("Message a friend", compose, "letter-main")
+            : null,
+        ),
+      );
+    list.scrollTop = y;
+    if (key)
+      list
+        .querySelector<HTMLElement>('[data-friend="' + CSS.escape(key) + '"]')
+        ?.focus({ preventScroll: true });
+  }
+  search.addEventListener("input", () => {
+    chooser = false;
+    list.scrollTop = 0;
+    renderList();
+  });
+  function back() {
+    const previous = peer;
+    if (previous) drafts.set(previous, input.value);
+    peer = "";
+    turn++;
+    rows = [];
+    root.classList.remove("in-thread");
+    thread.replaceChildren(
+      h(
+        "div",
+        { class: "letter-empty" },
+        icon("postcard", 42),
+        h("h2", null, "Choose a friend"),
+        h("p", null, "Send a question or share a Cells activity."),
+      ),
+    );
+    renderList();
+    list.scrollTop = inboxY;
+    if (previous)
+      (
+        list.querySelector<HTMLElement>(
+          '[data-friend="' + CSS.escape(previous) + '"]',
+        ) ?? search
+      ).focus({ preventScroll: true });
+  }
+  const input = h("textarea", {
+    rows: 1,
+    maxLength: 1200,
+    placeholder: "Write a message",
+    "aria-label": "Message",
+  });
+  const send = tool("Send", "deliver", () => sendText());
+  const add = tool("Add postcard", "postcard", postcardPicker);
+  const feed = h("div", {
+    class: "letter-feed",
+    tabIndex: 0,
+    role: "region",
+    "aria-label": "Message history",
+  });
+  const pending = h("div", { class: "letter-pending", role: "status" });
+  const newest = button(
+    "New messages",
+    () => {
+      bottom();
+      feed.focus({ preventScroll: true });
+    },
+    "letter-new",
+    { hidden: true },
+  );
+  const older = button(
+    "Load earlier messages",
+    async () => {
+      const id = peer;
+      try {
+        const data = await api<HistoryPage>("history", id, {
+          cursor: rows[0].id,
+        });
+        if (!active(id)) return;
+        const before = feed.scrollHeight,
+          y = feed.scrollTop;
+        more = data.more;
+        rows = [...data.rows, ...rows];
+        draw();
+        feed.scrollTop = y + feed.scrollHeight - before;
+        feed.focus({ preventScroll: true });
+      } catch {
+        if (active(id)) notify("Earlier messages unavailable. Try again.");
+      }
+    },
+    "letter-more",
+  );
+  function syncComposer() {
+    const draft = attempts.get(peer);
+    send.disabled = !!draft || !input.value.trim();
+    add.disabled = !!draft;
+    pending.replaceChildren();
+    if (!draft) return;
+    pending.append(
+      h("span", null, draft.text ?? "Cells postcard"),
+      draft.sending ? "Sending…" : "Send unconfirmed",
+    );
+    if (!draft.sending)
+      pending.append(
+        button("Retry", () => deliver(peer, draft), "letter-more"),
+      );
+  }
+  input.addEventListener("input", syncComposer);
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.isComposing && !e.shiftKey) {
+      e.preventDefault();
+      sendText();
+    }
+  });
+  function sendText() {
+    const text = input.value.trim();
+    if (!text || attempts.has(peer)) return;
+    input.value = "";
+    input.focus({ preventScroll: true });
+    void deliver(peer, { text, request: crypto.randomUUID(), sending: false });
+  }
+  async function deliver(id: string, draft: Draft) {
+    if (draft.sending || !active(id)) return;
+    draft.sending = true;
+    attempts.set(id, draft);
+    syncComposer();
+    try {
+      const data = await api<{ row: Letter }>("send", id, {
+        text: draft.text,
+        request: draft.request,
+      });
+      if (attempts.get(id) === draft) attempts.delete(id);
+      if (active(id)) {
+        notify();
+        syncComposer();
+        merge([data.row]);
+        void refresh();
+      }
+    } catch {
+      draft.sending = false;
+      if (active(id)) {
+        syncComposer();
+        notify(
+          navigator.onLine
+            ? "Delivery wasn’t confirmed. Retry safely."
+            : "Offline. Your message is still here.",
+        );
+      }
+    }
+  }
+  function postcardPicker() {
+    const target = peer;
+    const { dialog, close } = modal("Add postcard", [
+      postcard(),
+      h(
+        "p",
+        null,
+        "Only the Cells activity is shared. Your answers and score stay private.",
+      ),
+      button(
+        "Send Cells postcard",
+        () => {
+          close();
+          if (active(target) && !attempts.has(target))
+            void deliver(target, {
+              request: crypto.randomUUID(),
+              text: null,
+              sending: false,
+            });
+        },
+        "button primary",
+      ),
+    ]);
+    dialog.classList.add("letter-dialog");
+  }
+  function postcard(interactive = false) {
+    const action = button(
+      h("span", null, "Try it", icon("arrow", 16)),
+      () => {
+        if (activity?.open) return;
+        history.pushState({ activity: true, peer }, "");
+        const dialog = (activity = openCellsPostcard(action));
+        dialog.addEventListener(
+          "close",
+          () => {
+            activity = undefined;
+            if (valid() && history.state?.activity) history.back();
+          },
+          { once: true },
+        );
+      },
+      "letter-main",
+    );
+    return h(
+      "article",
+      { class: "letter-postcard" },
+      h("div", { class: "slide-paper", "aria-hidden": true }),
+      h(
+        "div",
+        null,
+        h("small", null, icon("postcard", 16), "Discovery Postcard"),
+        h("h3", null, "Can you name this cell part?"),
+        h(
+          "div",
+          { class: "letter-top" },
+          h("span", null, "Cells · Life Science"),
+          interactive ? action : null,
+        ),
+      ),
+    );
+  }
+  function draw() {
+    const last = feed.scrollTop;
+    const focused = (
+      document.activeElement as HTMLElement
+    )?.closest<HTMLElement>(".letter[data-id]")?.dataset.id;
+    feed.replaceChildren();
+    if (more) feed.append(older);
+    if (!rows.length)
+      feed.append(
+        h(
+          "div",
+          { class: "letter-empty" },
+          icon("letters", 32),
+          "Send the first message.",
+        ),
+      );
+    for (const [i, row] of rows.entries()) {
+      const mine = row.sender === actor;
+      const grouped =
+        i > 0 &&
+        rows[i - 1].sender === row.sender &&
+        row.sent - rows[i - 1].sent < 300000;
+      const node = h(
+        "div",
+        {
+          class: "letter" + (mine ? " mine" : "") + (grouped ? " grouped" : ""),
+          "data-id": row.id,
+        },
+        row.text === null ? postcard(true) : h("p", null, row.text),
+        h(
+          "small",
+          null,
+          h(
+            "time",
+            { title: new Date(row.sent).toLocaleString() },
+            clock(row.sent),
+          ),
+          mine ? " · Sent" : null,
+        ),
+      );
+      feed.append(node);
+    }
+    feed.scrollTop = last;
+    if (focused)
+      feed
+        .querySelector<HTMLElement>(
+          '[data-id="' + CSS.escape(focused) + '"] button',
+        )
+        ?.focus({ preventScroll: true });
+  }
+  function atBottom() {
+    return feed.scrollHeight - feed.clientHeight - feed.scrollTop <= 32;
+  }
+  function markRead() {
+    const end = rows.at(-1)?.id,
+      id = peer;
+    if (
+      !id ||
+      !end ||
+      document.hidden ||
+      document.querySelector("dialog[open]") ||
+      !atBottom() ||
+      (synced ?? 0) < end ||
+      read >= end
+    )
+      return;
+    newest.hidden = true;
+    read = end;
+    void api("seen", id, { cursor: end }).catch(() => {
+      if (active(id)) read = 0;
+    });
+  }
+  function bottom() {
+    feed.scrollTop = feed.scrollHeight;
+    newest.hidden = true;
+    markRead();
+  }
+  feed.addEventListener("scroll", markRead);
+  function merge(batch: Letter[]) {
+    const id = peer;
+    const incoming = batch.filter((row) => !rows.some((r) => r.id === row.id));
+    if (!incoming.length) return;
+    const stick = atBottom();
+    const draft = attempts.get(id);
+    if (
+      draft &&
+      incoming.some((r) => r.sender === actor && r.request === draft.request)
+    ) {
+      attempts.delete(id);
+      syncComposer();
+    }
+    rows = [...rows, ...incoming].sort((a, b) => a.id - b.id);
+    draw();
+    if (stick) {
+      if (incoming.at(-1)?.text === null)
+        feed.lastElementChild
+          ?.querySelector(".letter-postcard")
+          ?.classList.add("settle");
+      bottom();
+    } else newest.hidden = false;
+  }
+  async function refresh() {
+    if (loading || !valid() || document.hidden) return;
+    loading = true;
+    try {
+      const revision = inboxRevision;
+      const inboxData = await api<Inbox>("inbox");
+      if (!valid() || revision !== inboxRevision) return;
+      if (actor && actor !== inboxData.actor) {
+        denied();
+        return;
+      }
+      actor = inboxData.actor;
+      info.textContent = "Preview · " + inboxData.name;
+      const changed = lastInbox !== JSON.stringify(inboxData);
+      if (changed) {
+        lastInbox = JSON.stringify(inboxData);
+        friends = inboxData.friends;
+        renderList();
+      }
+      if (peer && !friends.some((f) => f.key === peer)) {
+        revoke(peer);
+        return;
+      }
+      const id = peer;
+      const generation = turn;
+      const lastId = friends.find((f) => f.key === id)?.last?.id ?? 0;
+      if (id && !opening && (synced === undefined || lastId > synced)) {
+        // Catch up in order, including after a long offline interval.
+        do {
+          const initial = synced === undefined;
+          const data: HistoryPage = await api<HistoryPage>(
+            initial ? "history" : "since",
+            id,
+            { cursor: synced },
+          );
+          if (!active(id) || generation !== turn) return;
+          if (initial) more = data.more;
+          synced = data.rows.at(-1)?.id ?? synced ?? 0;
+          merge(data.rows);
+          if (initial && !rows.length) draw();
+          if (initial || !data.more) break;
+        } while (active(id));
+      }
+      if (navigator.onLine && banner.textContent?.startsWith("Offline"))
+        notify();
+      if (id) markRead();
+    } catch {
+      if (valid()) notify("Offline or unavailable. Reconnecting…");
+    } finally {
+      loading = false;
+    }
+  }
+  function safety() {
+    const target = peer,
+      f = friends.find((x) => x.key === target)!;
+    const incoming = rows.filter((row) => row.sender === peer).reverse();
+    const report = h(
+      "select",
+      { "aria-label": "Message to report" },
+      ...incoming.map((r) =>
+        h(
+          "option",
+          { value: r.id },
+          clock(r.sent) + " · " + (r.text ?? "Cells postcard").slice(0, 45),
+        ),
+      ),
+    );
+    const feedback = h("p", { role: "status" });
+    async function apply(action: string) {
+      try {
+        await api(action, target, {
+          enabled: !f.muted,
+          cursor: Number(report.value),
+        });
+        if (!active(target)) return;
+        if (action === "block") {
+          close();
+          revoke(target);
+          return;
+        }
+        if (action === "report") {
+          feedback.textContent =
+            "Report stored locally for testing. No one was notified.";
+          return;
+        }
+        // A poll can replace the row while its settings dialog is open.
+        // Commit the acknowledged value to the current row, ignoring older polls.
+        inboxRevision++;
+        const current = friends.find((friend) => friend.key === target);
+        if (!current) return;
+        current.muted = !f.muted;
+        lastInbox = "";
+        renderList();
+        close();
+        notify(current.muted ? "Conversation muted." : "Conversation unmuted.");
+      } catch {
+        feedback.textContent = "Couldn’t save. Try again when connected.";
+      }
+    }
+    const { dialog, close } = modal(
+      "Conversation settings",
+      [
+        h(
+          "p",
+          null,
+          "Fictional friends only. No notifications leave this preview.",
+        ),
+        button(
+          f.muted ? "Unmute" : "Mute",
+          () => apply("mute"),
+          "button outline",
+        ),
+        incoming.length
+          ? [
+              h("label", null, "Choose a received message", report),
+              button("Report message", () => apply("report"), "button outline"),
+            ]
+          : null,
+        feedback,
+        h(
+          "p",
+          null,
+          "Blocking ends access to this thread for both friends in this preview.",
+        ),
+        button("Block friend", () => apply("block"), "button outline"),
+      ].flat(),
+    );
+    dialog.classList.add("letter-dialog");
+  }
+  async function openFriend(f: Friend, push = true) {
+    if (peer === f.key) return;
+    if (peer) drafts.set(peer, input.value);
+    inboxY = list.scrollTop;
+    if (push)
+      (peer ? history.replaceState : history.pushState).call(
+        history,
+        { peer: f.key },
+        "",
+      );
+    peer = f.key;
+    const generation = ++turn;
+    synced = undefined;
+    opening = true;
+    rows = [];
+    more = false;
+    read = 0;
+    const id = peer;
+    notify();
+    root.classList.add("in-thread");
+    const title = h("h2", { tabIndex: -1 }, f.name);
+    thread.replaceChildren(
+      h(
+        "div",
+        { class: "letter-head" },
+        tool("Back to inbox", "returnArrow", () =>
+          history.state?.peer ? history.back() : back(),
+        ),
+        portrait(f),
+        h("div", null, title, h("small", null, "Fictional friend · Preview")),
+        tool("Conversation settings", "options", safety),
+      ),
+      feed,
+      newest,
+      pending,
+      h("div", { class: "letter-compose" }, add, input, send),
+    );
+    title.focus({ preventScroll: true });
+    feed.replaceChildren("Loading messages…");
+    newest.hidden = true;
+    input.value = drafts.get(peer) ?? "";
+    syncComposer();
+    renderList();
+    try {
+      const data = await api<HistoryPage>("history", id);
+      if (!active(id) || generation !== turn) return;
+      synced = data.rows.at(-1)?.id ?? 0;
+      more = data.more;
+      rows = [
+        ...data.rows,
+        ...rows.filter((r) => !data.rows.some((d) => d.id === r.id)),
+      ];
+      draw();
+      bottom();
+    } catch {
+      if (active(id) && generation === turn)
+        feed.replaceChildren(
+          "History unavailable. Reconnect to load your messages.",
+        );
+    } finally {
+      if (generation === turn) opening = false;
+    }
+  }
+  function fit() {
+    const v = window.visualViewport;
+    const follow = atBottom();
+    root.style.height = (v?.height ?? innerHeight) + "px";
+    root.style.top = (v?.offsetTop ?? 0) + "px";
+    if (peer && follow) bottom();
+  }
+  window.visualViewport?.addEventListener("resize", fit, options);
+  window.visualViewport?.addEventListener("scroll", fit, options);
+  window.addEventListener(
+    "popstate",
+    () => {
+      if (!valid() || location.hash !== "#/messages") return;
+      if (activity?.open) {
+        activity.close();
+        return;
+      }
+      const chosen = friends.find((f) => f.key === history.state?.peer);
+      if (chosen) void openFriend(chosen, false);
+      else back();
+    },
+    options,
+  );
+  window.addEventListener("online", refresh, options);
+  window.addEventListener(
+    "offline",
+    () => notify("Offline. Messages will wait for a connection."),
+    options,
+  );
+  document.addEventListener("visibilitychange", refresh, options);
+  requestAnimationFrame(() => {
+    if (!valid()) {
+      dispose();
+      return;
+    }
+    observer.observe(document.querySelector("#app")!, { childList: true });
+    fit();
+    back();
+    list.replaceChildren("Loading friends…");
+    void refresh().then(() => {
+      const selected = friends.find((f) => f.key === history.state?.peer);
+      if (valid() && selected) void openFriend(selected, false);
+    });
+    timer = window.setInterval(refresh, 1600);
+  });
+  return root;
+}

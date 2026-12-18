@@ -609,20 +609,6 @@
     stroke-dashoffset: 0;
   }
 }
-@keyframes lab-nudge {
-  20% {
-    transform: translateX(-4px);
-  }
-  45% {
-    transform: translateX(3px);
-  }
-  65% {
-    transform: translateX(-2px);
-  }
-  85% {
-    transform: translateX(1px);
-  }
-}
 @keyframes lab-arrival {
   from {
     opacity: 0;
@@ -667,30 +653,6 @@
   :root:not([data-motion="reduce"]) {
     --lab-ease: cubic-bezier(0.2, 0.8, 0.25, 1);
 
-    & .welcome-copy > * {
-      animation: lab-reveal 380ms var(--lab-ease) backwards;
-    }
-    & .welcome-description {
-      animation-delay: 60ms;
-    }
-    & .welcome-actions {
-      animation-delay: 110ms;
-    }
-    & .welcome-storage {
-      animation-delay: 150ms;
-    }
-    & .welcome-art {
-      animation: lab-pop 480ms var(--lab-ease) backwards;
-    }
-    & :is(.my-lab-details dd, .result-stats strong) {
-      animation: lab-pop 300ms var(--lab-ease) backwards;
-    }
-    & .my-lab-details > div:nth-child(2) dd {
-      animation-delay: 55ms;
-    }
-    & .my-lab-details > div:nth-child(3) dd {
-      animation-delay: 110ms;
-    }
     & .sample-tile {
       transition:
         transform 200ms var(--lab-ease),
@@ -763,9 +725,6 @@
     & .terms-check input:checked {
       animation: lab-pop 0.2s var(--lab-ease);
     }
-    & .auth-dialog :is(.form-error:not(:empty), input:user-invalid) {
-      animation: lab-nudge 0.32s ease-out;
-    }
     & .growth-companion.is-cheering [data-icon="heart"] {
       animation: lab-heart 0.44s ease-out;
     }
@@ -786,38 +745,6 @@
     }
     & #toasts .toast.leaving {
       animation: lab-departure 140ms ease-in forwards;
-    }
-    & .sample-loading::after {
-      animation: lab-swap 0.25s ease-out alternate 4;
-    }
-    & .sample-loading {
-      color: transparent;
-      background: linear-gradient(
-          100deg,
-          var(--lab-ink) 38%,
-          var(--lab-muted) 50%,
-          var(--lab-ink) 62%
-        )
-        0 0/200% 100%;
-      background-clip: text;
-      animation: lab-load 1.25s linear 3;
-    }
-    & .button[aria-busy="true"] {
-      position: relative;
-      overflow: hidden;
-    }
-    & .button[aria-busy="true"]::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(
-        110deg,
-        transparent 25%,
-        #fff4,
-        transparent 75%
-      );
-      pointer-events: none;
-      animation: lab-shine 1s ease-in-out 4;
     }
     & .daily-vocabulary .button[aria-expanded]::before {
       transition: transform 240ms var(--lab-ease);

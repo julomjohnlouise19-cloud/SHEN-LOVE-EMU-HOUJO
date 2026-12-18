@@ -68,11 +68,7 @@ export function authModal(registerFirst = false, recoverFirst = false) {
   };
   let timer: ReturnType<typeof setInterval> | undefined;
   let view = 0;
-  const { dialog, close } = modal(
-    "A little space for your curiosity",
-    [],
-    true,
-  );
+  const { dialog, close } = modal("Lab account", [], true);
   dialog.classList.add("auth-dialog");
   function stageTitle(title: string) {
     dialog.setAttribute("aria-label", title);
@@ -82,6 +78,13 @@ export function authModal(registerFirst = false, recoverFirst = false) {
       ?.setAttribute("title", `Close ${title}`);
   }
   const body = h("div", { class: "auth-layout" });
+  body.addEventListener("focusin", (event) => {
+    if (
+      event.target instanceof HTMLElement &&
+      event.target.matches("input, select")
+    )
+      event.target.closest(".auth-fields")?.classList.add("has-edited");
+  });
   dialog.append(body);
   dialog.addEventListener("close", () => {
     view++;
@@ -213,38 +216,10 @@ export function authModal(registerFirst = false, recoverFirst = false) {
     }, 1000);
   }
   function art() {
-    return h(
-      "aside",
-      { class: "auth-story", "aria-label": "A place to discover" },
-      h("span", { class: "auth-orbit orbit-one", "aria-hidden": true }),
-      h("span", { class: "auth-orbit orbit-two", "aria-hidden": true }),
-      h("p", { class: "eyebrow" }, "SMALL STEPS. BRIGHT DISCOVERIES."),
-      h(
-        "h3",
-        null,
-        joining
-          ? "Your curiosity belongs here."
-          : "Welcome back to your happy place.",
-      ),
-      h(
-        "div",
-        { class: "auth-friends" },
-        mascot("cat"),
-        mascot("flask"),
-        mascot("sprout"),
-      ),
-      h(
-        "p",
-        null,
-        "Follow your learning trail, collect bright science ideas, and turn a little practice into an a-ha moment.",
-      ),
-      h(
-        "div",
-        { class: "auth-benefit" },
-        icon("lock", 16),
-        "Your own profile. Your growing story.",
-      ),
-    );
+    return h("aside", {
+      class: "auth-story journal-scene",
+      "aria-hidden": true,
+    });
   }
   // An SMTP failure can roll back the signup transaction. A resend for a
   // missing account can return success without ever generating an email.
@@ -486,12 +461,13 @@ export function authModal(registerFirst = false, recoverFirst = false) {
           : "Send a new code";
     }
     await updateWait();
+    if (!dialog.open || view !== currentView) return;
     timer = setInterval(() => {
       void updateWait();
     }, 1000);
   }
   function render() {
-    stageTitle("A little space for your curiosity");
+    stageTitle("Lab account");
     const currentView = ++view;
     let sending = false;
     clearInterval(timer);
@@ -617,6 +593,7 @@ export function authModal(registerFirst = false, recoverFirst = false) {
     const form = h(
       "form",
       {
+        class: joining ? "join-form" : "signin-form",
         onSubmit: async (event: SubmitEvent) => {
           event.preventDefault();
           if (submit.disabled) return;
@@ -781,16 +758,7 @@ export function authModal(registerFirst = false, recoverFirst = false) {
     const content: HTMLElement = h(
       "section",
       { class: "auth-fields" },
-      h(
-        "p",
-        { class: "eyebrow" },
-        joining ? "MEET YOUR INNER SCIENTIST" : "A NEW DISCOVERY AWAITS",
-      ),
-      h(
-        "h3",
-        null,
-        joining ? "Make yourself at home." : "Your little lab is ready.",
-      ),
+      h("h3", null, joining ? "Create account" : "Sign in"),
       h(
         "div",
         { class: "segmented" },
@@ -824,7 +792,7 @@ export function authModal(registerFirst = false, recoverFirst = false) {
               h("strong", null, "admin / admin123"),
             ),
             button(
-              "×",
+              icon("close", 18),
               () => content.querySelector(".dev-hint")?.remove(),
               "text-button",
               { "aria-label": "Dismiss demo credential hint" },
@@ -833,6 +801,10 @@ export function authModal(registerFirst = false, recoverFirst = false) {
         : null,
     );
     body.replaceChildren(art(), content);
+    const heading = content.querySelector("h3")!;
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+    dialog.scrollTop = 0;
     async function updateSubmit() {
       const wait =
         cloudEnabled && joining ? await emailWait(username.value) : 0;

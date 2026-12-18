@@ -360,8 +360,7 @@
       :is(
         .branch-page .deck-art .science-diagram,
         .deck-sheet-art .science-diagram,
-        .sample-dialog .sample-body h3,
-        .play-page .question-card:not(:has(.answer-feedback)) > h2
+        .sample-dialog .sample-body h3
       ) {
       animation: var(--arrival) 360ms var(--lab-ease) backwards;
     }

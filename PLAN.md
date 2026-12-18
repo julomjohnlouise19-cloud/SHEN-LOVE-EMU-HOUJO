@@ -663,6 +663,15 @@ Application commit 857acff0e42d0dbe3982219eb1cd1af852bc47e0 is published. [Run 4
 - [x] Check phone and desktop layouts, both display modes, enlarged text, reduced motion and accessible navigation. Preserve the existing artwork and palettes.
 - [x] Confirm that a delayed calendar response cannot restore the ready marker after a successful claim. Check the next classroom day and account changes.
 - [x] Build for the repository path, run the code and science checks, and exercise the Pages bundle offline.
-- [ ] A dedicated saved-discovery leaf cannot be verified in this version. The existing daily flower count is a separate measure.
-- [ ] Persistent friend messages and Discovery Postcards are absent. Their history, unread state, keyboard behavior, navigation, retries and access rules remain unverified.
+- [x] Confirm that the first saved student Cells practice stamps the result and adds one garden leaf on this device. Test failed uploads, reload, review, and two tabs independently from daily flowers.
+- [x] Verify the opt-in fictional Messages build with two accepted friends, an unrelated user, SQLite history, unread counts, a resized phone viewport, a Cells postcard, return to thread, reconnect, duplicate sends, mute, local reporting and blocking.
+- [x] Check both themes at all four widths for each palette, enlarged text and calm motion. Exercise a service worker upgrade and offline resume from the published path layout.
+- [ ] Leave real student Messages disabled pending school identity and permission enforcement, report handling and retention approval. A local preview cannot validate production access.
+- [ ] Verify the configured cloud backend, real account delivery and physical phone keyboards with authorized test accounts and devices.
 - [ ] Candidate CI and publication approval remain outstanding. No merge or deployment in this pass.
+
+### Unpublished Living Field Guide candidate
+
+- [x] Run lint, strict typecheck, 139 unit/property checks, science and offline reading validation, merit simulation, generated SQL consistency and isolated PostgreSQL tests. Verify geometry across 960 combinations and recheck quiz position in 12 first-visit sessions.
+- [x] Pass 122 local and 118 simulated Supabase Chromium tests, then verify the repository-path build with the Pages test against its extracted ZIP. Verify the separate fictional server across a real process restart.
+- [ ] Live backend check exited 1 because cloud configuration is unavailable to the local runner. All 14 curated links passed address validation, but public reachability was unverified. No exact-candidate CI run or production email delivery is claimed.

@@ -1,4 +1,11 @@
 const paths: Record<string, string> = {
+  letters:
+    '<path d="M4 4h11q2 0 2 2v6q0 2-2 2H9l-5 4v-4q-2 0-2-2V6q0-2 2-2Zm15 5h1q2 0 2 2v6q0 2-2 2v3l-4-3h-6"/>',
+  postcard:
+    '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m3 16 5-6 5 6m1-8h5m-5 4h5m-3 4h3"/>',
+  deliver: '<path d="m3 3 18 9-18 9 3-9-3-9Zm3 9h15"/>',
+  returnArrow: '<path d="M21 12H3m7-7-7 7 7 7"/>',
+  options: '<path d="M5 12h.1m6.9 0h.1m6.9 0h.1" stroke-width="4"/>',
   trash: '<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/>',
   plus: '<path d="M4 12h16M12 4v16"/>',
   resize: '<path d="M4 9h5V4m6 0v5h5m0 6h-5v5m-6 0v-5H4"/>',

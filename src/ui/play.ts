@@ -81,6 +81,20 @@ export async function playPage(runId: string) {
             seededRng(hashSeed(q.id)),
           );
     update(order);
+    const moveStep = (index: number, direction: -1 | 1) => {
+      const target = index + direction;
+      [order[index], order[target]] = [order[target], order[index]];
+      update(order);
+      renderOrder();
+      // Follow the moved label, switching direction at the ends of the list.
+      const row = answerArea.querySelectorAll(".order-row")[target];
+      const controls = row.querySelectorAll("button");
+      const next = controls[direction === -1 ? 0 : 1];
+      (next.disabled
+        ? row.querySelector<HTMLButtonElement>("button:enabled")
+        : next
+      )?.focus();
+    };
     const renderOrder = () =>
       answerArea.replaceChildren(
         h(
@@ -96,26 +110,18 @@ export async function playPage(runId: string) {
             h("span", { class: "option-letter" }, i + 1),
             h("span", null, q.options!.find((o) => o.id === id)!.text),
             button(
-              "↑",
-              () => {
-                [order[i - 1], order[i]] = [order[i], order[i - 1]];
-                update(order);
-                renderOrder();
-              },
-              "icon-button",
+              icon("arrow", 18),
+              () => moveStep(i, -1),
+              "icon-button move-up",
               {
                 disabled: revealing || i === 0,
                 "aria-label": `Move step ${i + 1} up`,
               },
             ),
             button(
-              "↓",
-              () => {
-                [order[i + 1], order[i]] = [order[i], order[i + 1]];
-                update(order);
-                renderOrder();
-              },
-              "icon-button",
+              icon("arrow", 18),
+              () => moveStep(i, 1),
+              "icon-button move-down",
               {
                 disabled: revealing || i === order.length - 1,
                 "aria-label": `Move step ${i + 1} down`,
@@ -163,10 +169,9 @@ export async function playPage(runId: string) {
     }
   } else if (q.options) {
     if (revealing && result) value = result.value;
-    const excluded =
-      hints.has(q.id) && !revealing
-        ? q.options.find((option) => option.id !== q.answer)
-        : undefined;
+    const excluded = hints.has(q.id)
+      ? q.options.find((option) => option.id !== q.answer)
+      : undefined;
     for (const [i, option] of q.options.entries()) {
       if (option === excluded) continue;
       const right = revealing && option.id === q.answer;
@@ -177,7 +182,11 @@ export async function playPage(runId: string) {
           null,
           h("span", { class: "option-letter" }, String.fromCharCode(65 + i)),
           h("span", null, option.text),
-          right ? icon("check", 18) : wrong ? icon("close", 18) : null,
+          right
+            ? icon("check", 18)
+            : wrong
+              ? icon("close", 18)
+              : h("span", { class: "option-mark", "aria-hidden": true }),
         ),
         () => {
           update(option.id);
@@ -492,6 +501,21 @@ export async function playPage(runId: string) {
               "div",
               { class: "quiz-advance" },
               button(
+                "Read feedback",
+                () => {
+                  const heading = document.querySelector<HTMLElement>(
+                    ".answer-feedback > h3",
+                  );
+                  heading?.focus({ preventScroll: true });
+                  heading?.scrollIntoView({
+                    block: "start",
+                    behavior: "instant",
+                  });
+                },
+                "text-button feedback-jump",
+                { hidden: true },
+              ),
+              button(
                 h(
                   "span",
                   null,
@@ -499,6 +523,13 @@ export async function playPage(runId: string) {
                   icon("arrow", 18),
                 ),
                 () => {
+                  // The full achievement stays in the garden and notifications.
+                  // Do not carry a badge popup over the next question or the result.
+                  document
+                    .querySelectorAll(
+                      "#toasts .toast:has(.achievement-toast-copy)",
+                    )
+                    .forEach((node) => node.remove());
                   feedbackRun = "";
                   feedbackIndex = -1;
                   refresh();
@@ -596,14 +627,18 @@ function resultPage(runId: string) {
   return h(
     "div",
     { class: "results-page page-enter", "data-quiz-step": run.id + ":results" },
-    h(
-      "div",
-      { class: "result-stars" },
-      "✧",
-      mascot(correct >= 6 ? "sprout" : "cat"),
-      "✧",
-    ),
-    h("p", { class: "eyebrow" }, "ONE LITTLE DECK. A LITTLE MORE GROWTH."),
+    run.deckId === "life.cells" &&
+      run.mode === "practice" &&
+      u.id !== "guest" &&
+      u.role === "student"
+      ? h("div", { "data-discovery": run.id, role: "status" })
+      : h(
+          "div",
+          { class: "result-stars" },
+          "✧",
+          mascot(correct >= 6 ? "sprout" : "cat"),
+          "✧",
+        ),
     h(
       "h1",
       { tabIndex: -1 },

@@ -35,3 +35,9 @@ Jupiter
 NASA and JPL, modified by OpenStax, Astronomy.
 https://github.com/openstax/osbooks-astronomy/blob/dff6acf8df597ceda73985308f838ed38417a606/modules/m59853/index.cnxml
 Image file OSC_Astro_11_01_Jupiter.jpg
+
+The Living Field Guide
+Original AI-assisted illustrations of the journal, island and garden.
+The diagrams are illustrations, not images obtained with a microscope.
+Fraunces by Undercase Type, SIL Open Font License (fonts/Fraunces-LICENSE.txt).
+The local Messages preview uses an original AI-assisted slide illustration and animal portraits.

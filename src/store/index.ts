@@ -1,3 +1,4 @@
+import { leafKey, stageLeaf } from "./discovery";
 import type { AppState, Command, Question, Session } from "../core/types";
 import { execute, applyResult } from "../core/commands";
 import { seededRng } from "../core/random";
@@ -448,7 +449,7 @@ export async function dispatch(command: Command) {
     );
   const queue = cloudActor && command.type === "SubmitAnswer";
   const events = await adapter.transaction(
-    queue ? [KEY, OUTBOX_KEY] : [KEY],
+    queue ? [KEY, OUTBOX_KEY] : [KEY, leafKey(actor.id)],
     (tx) => {
       const s = tx.get<AppState>(KEY)!;
       if (
@@ -465,9 +466,13 @@ export async function dispatch(command: Command) {
         result = execute(s, actor.id, command, ctx);
       const next = applyResult(s, actor.id, command, result, ctx);
       tx.set(KEY, next);
-      if (queue && command.type === "SubmitAnswer") {
+      if (command.type === "SubmitAnswer") {
         const run = next.runs.find((r) => r.id === command.runId);
-        if (run?.completed) stageCloudRun(tx, run);
+        if (run?.completed) {
+          if (queue) stageCloudRun(tx, run);
+          else if (actor.role === "student")
+            stageLeaf(tx, actor.id, run.id, run.deckId, run.mode);
+        }
       }
       return result.events;
     },

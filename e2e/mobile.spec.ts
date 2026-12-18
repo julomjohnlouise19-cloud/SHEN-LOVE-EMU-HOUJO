@@ -177,6 +177,22 @@ test("an eight-card discovery works with touch controls and retains its result",
           .getByRole("combobox", { name: `Match ${key}` })
           .selectOption(value);
     } else if (question.type === "order" && Array.isArray(question.answer)) {
+      const step = page.locator(".order-row > span:nth-child(2)").first();
+      expect(
+        await step.evaluate((el) => parseFloat(getComputedStyle(el).fontSize)),
+      ).toBeGreaterThanOrEqual(14);
+      const label = await step.innerText();
+      await page
+        .getByRole("button", { name: "Move step 1 down" })
+        .press("Enter");
+      await expect(page.locator(".order-row").nth(1)).toContainText(label);
+      await expect(
+        page.locator(".order-row").nth(1).locator("button:focus"),
+      ).toHaveCount(1);
+      await page.getByRole("button", { name: "Move step 2 up" }).press("Enter");
+      await expect(
+        page.getByRole("button", { name: "Move step 1 down" }),
+      ).toBeFocused();
       const correctOrder = question.answer;
       for (let target = 0; target < correctOrder.length; target++) {
         const text = question.options!.find(

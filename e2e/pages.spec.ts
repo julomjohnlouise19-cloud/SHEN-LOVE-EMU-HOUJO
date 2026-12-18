@@ -106,6 +106,15 @@ test("GitHub Pages loads styles, fonts, decks and offline assets under the repos
     return (await cache.keys()).map((request) => new URL(request.url).pathname);
   });
   expect(cachedPaths.length).toBeGreaterThan(30);
+  for (const name of [
+    "illustrations/living-guide.webp",
+    "illustrations/island-view.webp",
+    "fonts/fraunces.woff2",
+  ])
+    expect(cachedPaths).toContain(prefix + name);
+  expect(
+    cachedPaths.filter((name) => /\/(messages|postcards)-/.test(name)),
+  ).toEqual([]);
   expect(cachedPaths.every((path) => path.startsWith(prefix))).toBe(true);
   expect(cachedPaths).toContain(`${prefix}cozy-logo.webp`);
   expect(cachedPaths).toContain(`${prefix}cozy-mark.webp`);

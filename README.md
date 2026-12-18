@@ -6,6 +6,22 @@ Read the [student and teacher quick start](docs/QUICK_START.md) for the final we
 
 A local-first science learning game for Philippine Grade 7–10 students. Vite + strict TypeScript, no UI framework. The optional Supabase backend uses the official browser SDK. Learning illustrations are inline SVG; the supplied Cozy wordmark and matching circular logo are shared across the website as small transparent images. Google Fonts are self-hosted with OFL licenses.
 
+## Review a private release candidate
+
+Use Node 24 and `npm ci`. For an ordinary local build, leave `VITE_MESSAGES_PREVIEW` unset. The first saved full Cells practice for a signed-in student adds one garden leaf per account on this browser. An offline cloud submission waits for a server receipt. Preview quizzes and review sessions do not award leaves. The keepsake is independent of XP, the daily flowers and the completion records.
+
+**Fictional Messages rehearsal only** — Build into a separate directory. The ordinary Pages build excludes this inbox. Never upload the rehearsal folder to Pages or use real student information.
+
+```sh
+VITE_BACKEND_MODE=local VITE_MESSAGES_PREVIEW=true VITE_BASE_PATH=/SHEN-LOVE-EMU-HOUJO/ npm run build -- --outDir dist-rehearsal
+node scripts/verify-messages.mjs dist-rehearsal
+node scripts/messages-preview.mjs dist-rehearsal
+```
+
+The verification command expects Chromium at `/usr/bin/chromium` or `CHROMIUM_PATH` and uses a temporary in-memory database. The interactive server listens on loopback. Open Mika and Lea in separate browser profiles and select **Explore as guest**. Open Noel in a third profile for an unrelated account. Return through **Messages · Preview**. The practice account and the fictional contact are separate. The server keeps history and reports in `messages.sqlite.local` outside the app bundle. Ctrl+C stops the server. Restart from the same folder and use the new links to see the same inbox. No moderator is contacted. Real messaging requires a school service enforcing friend, participant and block rules plus approved report handling and retention.
+
+To roll back, preserve site data, sync any pending outbox when possible and export a backup. Restore the previous app at the same origin and base path, let the service worker update and check offline resume before reopening use. No database rollback or clearing browser storage is required.
+
 ## Open the website on GitHub Pages
 
 **Focus & practise** opens a lower-right Pomodoro timer throughout Study Room, topic notes, handbook chapters, videos, models and the periodic table. Choose 5/15/25/50 minutes, then start; the clock folds into a small pause/resume chip while you study. Expand it for details or **Finish studying** early, take an optional five-minute break (ten with 50-minute study), then open a related eight-card quiz. One temporary session follows resource navigation and nested panels without moving their content or restarting elapsed time. End it with X; reloading, leaving the account or starting its quiz ends it too. It follows Meadow/Aurora/Sunset and light/Dark mode. Timer use awards no progress or credits and needs no service, key or database setup.

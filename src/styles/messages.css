@@ -1,0 +1,468 @@
+/* Fictional friends preview, loaded only by the QA build. */
+:root:has(.message-desk) {
+  overflow: hidden;
+  &
+    :is(
+      .app-layout > .sidebar,
+      .workspace > .topbar,
+      .workspace > footer,
+      .mobile-lab-tools,
+      .jerry-launcher,
+      .main > :not(.message-desk),
+      .main ~ *
+    ) {
+    display: none;
+  }
+}
+:root .message-desk,
+.letter-dialog {
+  --note-paper: #fbf8ef;
+  --note-text: #193830;
+  --note-meta: #4d635b;
+  --note-edge: #d6ded2;
+  --note-fern: #075d4d;
+  --note-on: #fff;
+  --note-tint: #e6efe6;
+  --note-copper: #894512;
+  color: var(--note-text);
+  background: var(--note-paper);
+}
+:root[data-color-mode="dark"] :is(.message-desk, .letter-dialog) {
+  --note-paper: #22251f;
+  --note-text: #fff6e6;
+  --note-meta: #cbcbb9;
+  --note-edge: #51564e;
+  --note-fern: #a9e4c8;
+  --note-on: #102d23;
+  --note-tint: #343d35;
+  --note-copper: #efb875;
+}
+:root .message-desk {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  max-width: 1200px;
+  margin: 0 auto;
+  height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(320px, 34%) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  border-inline: 1px solid var(--note-edge);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
+  & :is(h1, h2, h3, p, button, a, small) {
+    margin: 0;
+    color: inherit;
+    line-height: 1.35;
+  }
+  & h1 {
+    font: 565 2rem/1.15 var(--guide-title);
+    letter-spacing: -0.045em;
+  }
+  & h2 {
+    font:
+      700 1.125rem/1.25 "DM Sans",
+      sans-serif;
+    overflow-wrap: anywhere;
+  }
+  & button,
+  & a {
+    display: inline-flex;
+    gap: 8px;
+    justify-content: center;
+    align-items: center;
+    min-height: 44px;
+    min-width: 44px;
+    border-radius: 16px;
+    padding: 8px;
+    text-decoration: none;
+    font-weight: 650;
+    background: none;
+    border: none;
+    cursor: pointer;
+  }
+  & button > span {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  & :is(a, button):hover {
+    background: var(--note-tint);
+  }
+  & [hidden] {
+    display: none;
+  }
+  & small {
+    font-size: 0.8125rem;
+    color: var(--note-meta);
+  }
+  & :is(input, textarea) {
+    outline-offset: 0;
+    color: var(--note-text);
+    font: inherit;
+    font-size: max(16px, 1rem);
+    min-width: 0;
+    line-height: 1.4;
+    padding: 8px;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+  }
+  & :is(input, textarea)::placeholder {
+    color: var(--note-meta);
+  }
+  & :focus-visible {
+    outline: 3px solid var(--note-fern);
+    outline-offset: -3px;
+  }
+  & .letter-tool {
+    border-radius: 50%;
+  }
+  & .icon {
+    flex: none;
+  }
+}
+:root .letter-status:not([hidden]) {
+  grid-column: 1/-1;
+  grid-row: 1;
+  background: var(--note-tint);
+  font-size: 0.875rem;
+  text-align: center;
+  padding: 4px 8px;
+}
+.letter-inbox,
+.thread {
+  grid-row: 2;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+.letter-inbox {
+  grid-column: 1;
+  border-right: 1px solid var(--note-edge);
+  padding: 8px 16px;
+  gap: 8px;
+}
+.thread {
+  grid-column: 2;
+}
+.letter-top,
+.letter-head,
+.letter-search,
+.letter-privacy,
+.letter-compose,
+.letter-pending:not(:empty) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.letter-top {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+:root
+  :is(.message-desk, .letter-dialog)
+  :is(.letter-main, .letter-new, .letter-compose .letter-tool:last-child) {
+  background: var(--note-fern);
+  color: var(--note-on);
+  font-size: 0.9375rem;
+  padding: 8px 16px;
+  border-radius: 16px;
+  &:hover {
+    filter: brightness(1.12);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--note-on);
+    outline-offset: -4px;
+  }
+}
+.letter-search {
+  border: 1px solid var(--note-meta);
+  padding-left: 8px;
+  border-radius: 16px;
+}
+.letter-search input {
+  width: 100%;
+  height: 44px;
+}
+.letter-list,
+.letter-feed {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  flex: 1;
+  min-height: 0;
+  overflow-anchor: none;
+}
+:root .message-desk .letter-row {
+  display: flex;
+  text-align: left;
+  padding: 16px 4px;
+  width: 100%;
+  border-radius: 0;
+  border-bottom: 1px solid var(--note-edge);
+  font-weight: 400;
+  &[aria-current="true"] {
+    background: var(--note-tint);
+  }
+  &:has(.letter-meta strong) {
+    font-weight: 700;
+  }
+}
+.letter-person {
+  /* Reserve the same two lines when an unread count clears on Back. */
+  min-height: 3rem;
+  min-width: 0;
+  width: 100%;
+}
+.pen-pal {
+  display: block;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--note-tint) url("../illustrations/postcards.webp") var(--x)
+    var(--y) / 410% auto;
+}
+.letter-snippet,
+.letter-meta {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+.letter-snippet {
+  flex: 1;
+  font-size: 0.875rem;
+}
+.letter-snippet > * {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.letter-snippet strong {
+  font-size: 1rem;
+}
+.letter-meta {
+  justify-items: end;
+  font-size: 0.8125rem;
+  color: var(--note-meta);
+}
+.letter-meta strong {
+  padding: 4px 8px;
+  border-radius: 16px;
+  background: var(--note-fern);
+  color: var(--note-on);
+}
+.letter-privacy {
+  justify-content: center;
+  padding: 8px 0;
+}
+.letter-head,
+.letter-compose {
+  padding: 8px 16px;
+  flex: none;
+}
+.letter-head {
+  border-bottom: 1px solid var(--note-edge);
+}
+.letter-head > div {
+  flex: 1;
+}
+.letter-empty {
+  display: grid;
+  place-items: center;
+  gap: 16px;
+  margin: auto;
+  text-align: center;
+  padding: 32px 16px;
+}
+.letter-list .letter-empty {
+  margin-top: 12%;
+}
+.letter-feed {
+  padding: 16px clamp(16px, 4vw, 32px);
+}
+.letter {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin-top: 16px;
+}
+.letter.grouped,
+.letter:first-child {
+  margin-top: 4px;
+}
+.letter.mine {
+  align-items: flex-end;
+}
+:root .message-desk .letter p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 8px 16px;
+  max-width: min(90%, 42ch);
+  border-radius: 16px 16px 16px 4px;
+  background: var(--note-tint);
+  line-height: 1.5;
+}
+:root .message-desk .mine p {
+  background: var(--note-fern);
+  color: var(--note-on);
+  border-radius: 16px 16px 4px 16px;
+}
+.letter-postcard {
+  width: min(100%, 328px);
+  overflow: hidden;
+  border-radius: 16px;
+  border: 1px solid var(--note-edge);
+  background: var(--note-paper);
+  color: var(--note-text);
+}
+.slide-paper {
+  background: var(--note-tint) url("../illustrations/postcards.webp") center
+    12.8%/100% auto;
+  aspect-ratio: 2.48;
+}
+.letter-postcard > div:last-child {
+  padding: 16px;
+  display: grid;
+  gap: 8px;
+  font-size: 0.9rem;
+}
+:root .letter-postcard h3 {
+  font: 565 1.4rem/1.15 var(--guide-title);
+  letter-spacing: -0.03em;
+  margin: 0;
+  color: var(--note-text);
+}
+:root .letter-postcard small {
+  font-weight: 700;
+  color: var(--note-copper);
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+:root .letter-dialog {
+  display: grid;
+  gap: 16px;
+  justify-items: start;
+}
+:root .letter-dialog:not([open]) {
+  display: none;
+}
+.letter-dialog :is(.modal-chrome, label, select) {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.letter-compose {
+  border-top: 1px solid var(--note-edge);
+}
+:root .message-desk .letter-compose textarea {
+  border-radius: 24px;
+  border: 1px solid var(--note-meta);
+  flex: 1;
+  height: 48px;
+  resize: none;
+  padding: 8px 16px;
+  line-height: 1.65;
+}
+:root .message-desk .letter-compose .letter-tool:last-child {
+  border-radius: 50%;
+  padding: 8px;
+}
+:root .message-desk button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.letter-pending {
+  background: var(--note-tint);
+  font-size: 0.875rem;
+}
+.letter-pending:not(:empty) {
+  padding: 4px 16px;
+  justify-content: end;
+  flex-wrap: wrap;
+}
+.letter-pending > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+  min-width: 5ch;
+}
+:root .message-desk .letter-more {
+  text-decoration: underline;
+}
+.letter-new {
+  align-self: center;
+}
+@media (max-width: 760px) {
+  :root .message-desk {
+    grid-template-columns: minmax(0, 1fr);
+    border: none;
+  }
+  .letter-inbox {
+    border: 0;
+  }
+  .thread {
+    grid-column: 1;
+  }
+  .message-desk:not(.in-thread) .thread,
+  .message-desk.in-thread .letter-inbox {
+    display: none;
+  }
+  .letter-head,
+  .letter-compose {
+    padding: 8px;
+  }
+  .pen-pal {
+    width: 40px;
+    height: 40px;
+  }
+  :root .message-desk h1 {
+    font-size: 1.7rem;
+  }
+  :root .message-desk .letter-main {
+    padding: 8px;
+  }
+}
+@media (max-height: 450px) {
+  .letter-head .pen-pal,
+  .letter-head small,
+  .letter-privacy {
+    display: none;
+  }
+  .letter-head,
+  .letter-compose {
+    padding-block: 4px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduce"]) .message-desk.in-thread .thread {
+    animation: guide-fade var(--panel) linear;
+  }
+  :root:not([data-motion="reduce"]) .letter-postcard.settle {
+    animation: guide-panel var(--change) var(--enter);
+  }
+}
+
+:root .letter-dialog :is(p, select, .button) {
+  font-size: 1rem;
+  line-height: 1.45;
+}
+:root .letter-dialog .button {
+  min-height: 44px;
+  white-space: normal;
+  padding: 8px 16px;
+}
+:root .letter-dialog label {
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+}
+:root .letter-dialog select {
+  inline-size: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
+}

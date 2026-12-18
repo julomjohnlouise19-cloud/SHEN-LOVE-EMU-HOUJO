@@ -1,3 +1,4 @@
+import { leafKey, stageLeaf } from "./discovery";
 import { client, cloudEnabled, AUTH_KEY } from "./cloud-client";
 export { cloudEnabled } from "./cloud-client";
 import {
@@ -435,9 +436,10 @@ export async function flushCloud() {
         p_answers: job.answers,
       });
       if (error) throw new Error(`Quiz upload is waiting: ${error.message}`);
-      await adapter.transaction([OUTBOX_KEY], (tx) =>
-        tx.set(OUTBOX_KEY, acknowledge(outbox(tx), job)),
-      );
+      await adapter.transaction([OUTBOX_KEY, leafKey(owner)], (tx) => {
+        tx.set(OUTBOX_KEY, acknowledge(outbox(tx), job));
+        stageLeaf(tx, owner, job.runId, job.deckId, job.mode);
+      });
       window.dispatchEvent(new Event("csl:quiz-saved"));
     }
     if (owner === identity) status("");

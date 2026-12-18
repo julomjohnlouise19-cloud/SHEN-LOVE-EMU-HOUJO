@@ -86,6 +86,14 @@ test("a student resumes the same Cells round and reviews only the due miss", asy
       await page
         .locator(".answer-area input")
         .fill(wrong ? "unsure" : String(q.answer));
+    if (wrong) {
+      // A second immediate submit must not grade twice.
+      await button("Check my answer").evaluate((el: HTMLButtonElement) => {
+        el.form!.addEventListener("submit", () => el.form?.requestSubmit(), {
+          once: true,
+        });
+      });
+    }
     await button("Check my answer").click();
     const feedback = page.locator(".answer-feedback > h3");
     await expect(feedback).toBeFocused();
@@ -143,13 +151,24 @@ test("a student resumes the same Cells round and reviews only the due miss", asy
         badges: user.badges,
       };
     });
+  const leaf = page.locator(".cells-leaf");
+  await expect(leaf).toHaveText("Cells leaf saved to your garden");
   const initial = await saved();
   expect(initial.completed).toBe(1);
   expect(initial.mastery).toBe(1);
   await button("Back to my lab").click();
   const flowers = page.locator(".lab-garden .flower.in-bloom");
   await expect(flowers).toHaveCount(8);
+  await expect(leaf).toHaveText("Cells leaf");
   await page.reload();
+  await expect(leaf).toHaveText("Cells leaf");
+  await expect(page.locator(".cells-leaf.fresh")).toHaveCount(0);
+  const otherPromise = page.waitForEvent("popup");
+  await page.evaluate(() => window.open(location.href, "_blank") && true);
+  const other = await otherPromise;
+  await expect(other.locator(".cells-leaf")).toHaveCount(1);
+  await expect(other.locator(".cells-leaf.fresh")).toHaveCount(0);
+  await other.close();
   await expect(flowers).toHaveCount(8);
   await page.goto(round);
   await expect(score).toContainText("7 of 8 correct");
@@ -160,6 +179,7 @@ test("a student resumes the same Cells round and reviews only the due miss", asy
   await submit(true);
   await button("See my discoveries").click();
   await expect(score).toContainText("0 of 1 correct");
+  await expect(leaf).toHaveCount(0);
   await page.goto(round);
   await expect(score).toContainText("7 of 8 correct");
   await expect(button("Retry missed questions")).toHaveCount(0);

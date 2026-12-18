@@ -120,6 +120,7 @@ export function dashboard() {
             "Explore science at your own pace.",
           ),
           gardenNote,
+          h("div", { "data-discovery": "", role: "status" }),
         ),
         h("div", { class: "lab-illustration" }, garden, gardenPortrait(user)),
       ),

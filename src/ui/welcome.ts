@@ -97,7 +97,9 @@ export function welcomeHub() {
           { class: "welcome-print" },
           h("img", {
             class: "welcome-art",
-            alt: "Illustration of a red panda eating bamboo",
+            alt: "A red panda peeks over a field journal beside a microscope",
+            srcset:
+              import.meta.env.BASE_URL + "illustrations/living-guide.webp",
             src:
               import.meta.env.BASE_URL + "illustrations/red-panda-print.webp",
             width: 1200,

@@ -1,0 +1,458 @@
+@font-face {
+  font-family: Fraunces;
+  font-weight: 565;
+  font-display: swap;
+  src: url("/fonts/fraunces.woff2") format("woff2");
+}
+:root {
+  --guide-title: Fraunces, Georgia, serif;
+  --press: 100ms;
+  --change: 140ms;
+  --panel: 180ms;
+  --handoff: 220ms;
+  --enter: cubic-bezier(0.2, 0, 0, 1);
+  --leave: cubic-bezier(0.4, 0, 1, 1);
+  --guide-art: url("/illustrations/living-guide.webp");
+}
+:root .welcome-copy #welcome-title,
+:root .auth-fields h3,
+:root .my-lab-welcome h1,
+:root .my-lab-next-step h2,
+:root .play-page .question-card > h2,
+:root .results-page > h1 {
+  font-family: var(--guide-title);
+  font-weight: 565;
+  letter-spacing: -0.035em;
+}
+:root .welcome-copy #welcome-title {
+  font-size: clamp(34px, 5.1vw, 64px);
+}
+:root .modal.auth-dialog .auth-story.journal-scene {
+  background: var(--lab-soft) var(--guide-art) no-repeat;
+  background-size: cover;
+  background-position: 64% center;
+  padding: 0;
+  min-height: 0;
+  min-width: 0;
+  border-radius: 18px;
+}
+:root .auth-dialog .auth-layout {
+  gap: 24px;
+}
+:root .auth-dialog .auth-fields {
+  position: relative;
+  min-width: 0;
+}
+:root .auth-dialog .auth-fields h3 {
+  margin: 4px 0 16px;
+  font-size: clamp(1.5rem, 4vw, 2rem);
+}
+:root .auth-dialog .signin-form .form-error {
+  display: flex;
+  align-items: center;
+  min-height: 3.1em;
+  line-height: 1.5;
+  margin: 0;
+  font-size: 0.93rem;
+}
+:root .auth-dialog .signin-form > .button {
+  width: 100%;
+  min-height: 52px;
+  line-height: 1.35;
+}
+:root .auth-dialog .auth-fields input {
+  scroll-margin: 96px 0 24px;
+}
+:root .auth-dialog .segmented button {
+  min-height: 44px;
+}
+:root .auth-fields h3:focus-visible {
+  outline: 0;
+  text-decoration: underline;
+  text-decoration-color: var(--lab-brand);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+:root .auth-fields .dev-hint {
+  color: var(--lab-muted);
+  background: var(--lab-soft);
+  border: 1px solid var(--lab-line);
+  gap: 8px;
+  padding: 4px 8px;
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+:root .auth-fields .dev-hint .text-button {
+  min-width: 44px;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+}
+:root .auth-dialog .auth-fields .field :is(input, select) {
+  font-size: max(16px, 1rem);
+}
+:root .play-page .answer-option .option-mark {
+  display: block;
+  min-width: 18px;
+  height: 18px;
+}
+:root .quiz-advance:not(:has([hidden])) {
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+}
+:root .play-page .feedback-jump {
+  font-size: 0.875rem;
+  min-height: 44px;
+  max-width: 8em;
+  color: var(--lab-brand-deep);
+  white-space: normal;
+}
+:root .feedback-jump[hidden] {
+  display: none;
+}
+:root .play-page .quiz-advance .button {
+  min-width: 0;
+  padding: 8px;
+}
+:root .play-page .quiz-advance .button span {
+  justify-content: center;
+  white-space: normal;
+}
+:root .play-page .answer-option > span > .icon {
+  flex: none;
+}
+@media (max-width: 760px) {
+  :root .auth-dialog .auth-layout {
+    display: block;
+  }
+  :root .auth-dialog .auth-story.journal-scene {
+    display: none;
+  }
+  :root .auth-dialog:has(.signin-form) .auth-story.journal-scene {
+    display: block;
+    aspect-ratio: 3.8;
+    background-size: cover;
+    background-position: center 39%;
+    margin-bottom: 16px;
+  }
+  :root .auth-dialog .signin-form .form-error {
+    min-height: 4.5em;
+  }
+  :root .play-page .question-card {
+    padding: 16px;
+  }
+  :root .play-page .question-card > h2 {
+    margin-top: 0;
+  }
+  :root .play-page .question-type:not(:has(.ph-tag)) {
+    display: none;
+  }
+}
+@keyframes guide-fade {
+  from {
+    opacity: 0.42;
+  }
+}
+@keyframes guide-form {
+  from {
+    opacity: 0.3;
+    translate: 0 4px;
+  }
+}
+@keyframes guide-panel {
+  from {
+    opacity: 0.4;
+    translate: 0 8px;
+  }
+}
+@keyframes guide-marker {
+  from {
+    opacity: 0.6;
+    translate: -4px 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduce"]) {
+    &
+      :is(
+        .page-enter,
+        .welcome-copy > *,
+        .welcome-art,
+        .my-lab-details dd,
+        .result-stats strong,
+        .garden-rack .in-bloom,
+        .play-page .question-card > h2,
+        .auth-dialog.modal[open],
+        .answer-option.selected .option-letter
+      ) {
+      animation: none;
+    }
+    & .auth-dialog .auth-fields {
+      animation: guide-form var(--panel) var(--enter);
+    }
+    & .auth-dialog .auth-fields.has-edited {
+      animation: none;
+    }
+    & .main [data-arrival="page"] {
+      animation: guide-fade var(--panel) linear;
+    }
+    & .main [data-arrival="lab"] .my-lab-welcome {
+      animation: guide-fade var(--handoff) linear;
+    }
+    &
+      .main
+      [data-arrival="question"]
+      .question-card:not(:has(.answer-feedback))
+      > h2,
+    & .main .answer-feedback,
+    &
+      :is(
+        .sample-feedback:not(:empty),
+        .topic-results:not([hidden]),
+        .vocabulary-meaning:not([hidden])
+      ) {
+      animation: guide-fade var(--change) linear;
+    }
+    &
+      .modal[open]:not(.auth-dialog):not(
+        :has(:focus:is(input, select, textarea))
+      ),
+    & .sidebar.open,
+    & #toasts .toast:not(.leaving) {
+      animation: guide-panel var(--panel) var(--enter);
+    }
+    & .modal[open]:has(:focus:is(input, select, textarea)) {
+      animation: none;
+    }
+    &
+      :is(
+        .filter-tab.selected,
+        .difficulty-option.selected,
+        .segmented .selected,
+        .nav-item.active
+      ) {
+      animation: guide-marker var(--change) var(--enter);
+    }
+    & :is(.button, button, .answer-option, .text-button, .icon-button) {
+      transition:
+        background-color var(--press),
+        border-color var(--press),
+        color var(--press),
+        box-shadow var(--press);
+    }
+    & button:active:not(:disabled) {
+      transform: none;
+      box-shadow: inset 0 0 0 2px currentColor;
+    }
+    & .sample-dialog .sample-body h3,
+    & .main .branch-page .science-diagram {
+      animation-duration: var(--change);
+      animation-delay: 0ms;
+    }
+  }
+}
+:root[data-motion="reduce"] *,
+:root[data-motion="reduce"] *::before,
+:root[data-motion="reduce"] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root *,
+  :root *::before,
+  :root *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+:root .welcome-print .welcome-art {
+  object-position: center 32%;
+}
+:root .adventure-welcome-art {
+  background: var(--lab-soft) url("/illustrations/island-view.webp")
+    center/cover;
+  border: 1px solid var(--lab-line);
+  border-radius: 16px;
+}
+:root .activities-page .page-heading:has(.arrival-landmark) {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 16px;
+}
+.arrival-landmark.science-diary-sticker {
+  width: clamp(48px, 10vw, 88px);
+  height: auto;
+  aspect-ratio: 1;
+}
+.adventure-island-link:is(:active, .trail-lit) .adventure-islet-land {
+  outline: 3px solid var(--lab-brand-deep);
+  outline-offset: 4px;
+}
+:root .activities-page .activity-flashcard {
+  height: auto;
+  min-height: 16rem;
+}
+:root .activity-flashcard .flashcard-inner {
+  display: grid;
+  transform: none;
+  transition: none;
+  min-height: inherit;
+  height: auto;
+}
+:root .activity-flashcard .flashcard-side {
+  transform: none;
+  position: relative;
+  grid-area: 1/1;
+  padding: 24px;
+  overflow-wrap: anywhere;
+}
+:root .flashcard-side[aria-hidden="true"] {
+  visibility: hidden;
+}
+.cells-leaf {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  margin-top: 8px;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--lab-brand-deep);
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  font-weight: 700;
+  background: var(--lab-surface);
+}
+.cells-leaf i {
+  display: block;
+  width: 24px;
+  height: 16px;
+  flex: none;
+  border-radius: 100% 0 100% 0;
+  background:
+    linear-gradient(-33deg, transparent 45%, #f4d68c 46% 53%, transparent 54%),
+    repeating-linear-gradient(64deg, #48704d 0 4px, #9ab977 4px 5px);
+  transform-origin: bottom left;
+}
+:root .results-page [data-discovery] {
+  min-height: 44px;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+}
+:root .play-page :is(.order-row, .answer-instruction, .match-row strong) {
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+:root .play-page .order-row {
+  padding: 8px;
+  gap: 8px;
+}
+:root .play-page .order-row .option-letter {
+  width: 24px;
+  height: 24px;
+  font-size: 0.875rem;
+}
+:root .play-page .order-row .icon-button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 8px;
+}
+:root .order-row .move-up .icon {
+  rotate: -90deg;
+}
+:root .order-row .move-down .icon {
+  rotate: 90deg;
+}
+@media (max-width: 360px) {
+  :root .play-page .order-row {
+    grid-template-columns: 24px minmax(0, 1fr) 44px 44px;
+  }
+  :root .play-page .order-row > span:nth-child(2) {
+    grid-column: 2 / -1;
+  }
+  :root .play-page .order-row .move-up {
+    grid-column: 3;
+  }
+}
+:root .play-page .match-row select {
+  font-size: 1rem;
+  opacity: 1;
+  color: var(--lab-ink);
+}
+:root .play-page .match-row select:disabled {
+  -webkit-text-fill-color: currentColor;
+}
+:root
+  .results-page
+  :is(
+    .result-stats span,
+    .result-mastery span,
+    .result-mastery small,
+    .page-subtitle,
+    .result-note
+  ) {
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+:root .results-page .result-stats > div {
+  min-width: 0;
+  padding: 8px 4px;
+}
+:root .results-page .result-actions .text-button {
+  justify-content: center;
+}
+:root .sample-dialog .modal-heading:has(.postcard-back) {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+:root .sample-dialog .postcard-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 16px;
+  min-height: 44px;
+  padding: 8px;
+  background: var(--lab-soft);
+  color: var(--lab-brand-deep);
+}
+@media (max-width: 420px) {
+  :root .sample-dialog:has(.postcard-back) .modal-brand-name {
+    display: none;
+  }
+}
+@keyframes guide-stamp {
+  from {
+    opacity: 0.5;
+    transform: scale(1.06) rotate(-3deg);
+  }
+}
+@keyframes guide-bloom {
+  from {
+    transform: scale(0.6, 0.2) rotate(12deg);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduce"]) {
+    & .results-page .cells-leaf.fresh {
+      animation: guide-stamp var(--panel) var(--enter);
+    }
+    & .my-lab .cells-leaf.fresh i {
+      animation: guide-bloom var(--handoff) var(--enter);
+    }
+    & [data-arrival] .arrival-landmark {
+      animation: guide-marker var(--handoff) var(--enter);
+    }
+    & .flashcard-side[aria-hidden="false"] {
+      animation: guide-fade var(--change) linear;
+    }
+  }
+}

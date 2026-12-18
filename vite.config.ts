@@ -18,6 +18,14 @@ export default defineConfig(({ mode }) => {
   });
   return {
     base,
+    // Exclude the fictional desk, including its lazy chunks, from ordinary builds.
+    define: {
+      "import.meta.env.VITE_MESSAGES_PREVIEW": JSON.stringify(
+        !config.enabled && process.env.VITE_MESSAGES_PREVIEW === "true"
+          ? "true"
+          : "false",
+      ),
+    },
     plugins: [
       {
         name: "cozy-cloud-csp",
@@ -55,6 +63,9 @@ export default defineConfig(({ mode }) => {
             `${base}diary-buddies/science-diary.webp`,
             `${base}fonts/fonts.css`,
             `${base}fonts/fredoka.woff2`,
+            `${base}fonts/fraunces.woff2`,
+            `${base}illustrations/living-guide.webp`,
+            `${base}illustrations/island-view.webp`,
             `${base}fonts/dm-sans.woff2`,
             `${base}researchers/moon-garden-frame.svg`,
             ...researchers.map(
@@ -69,11 +80,20 @@ export default defineConfig(({ mode }) => {
             ),
             ...assets,
           ];
-          const version = createHash("sha256")
-            .update(paths.join("|"))
-            .digest("hex")
-            .slice(0, 12);
+          // Public art and fonts have stable filenames. A changed file must still
+          // invalidate the old offline manifest even when no chunk was edited.
           const template = await readFile("public/sw.js", "utf8");
+          const digest = createHash("sha256")
+            .update(template)
+            .update(paths.join("|"));
+          for (const path of paths.slice(1, paths.length - assets.length)) {
+            digest.update(
+              await readFile(
+                resolve("public", path.slice(base.length).split("?")[0]),
+              ),
+            );
+          }
+          const version = digest.digest("hex").slice(0, 12);
           await writeFile(
             resolve(options.dir ?? "dist", "sw.js"),
             template

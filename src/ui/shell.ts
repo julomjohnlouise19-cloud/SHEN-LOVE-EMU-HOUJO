@@ -45,6 +45,9 @@ const nav = [
   ["/sources", "library", "Study Room"],
   ["/suggestions", "bulb", "Suggestion box"],
   ["/notebook", "notebook", "My notebook"],
+  ...(import.meta.env.VITE_MESSAGES_PREVIEW === "true" && !cloudEnabled
+    ? [["/messages", "letters", "Messages · Preview"]]
+    : []),
   ["/shop", "shop", "Supply shop"],
   ["/spin", "spin", "Daily spin"],
   ["/leaderboard", "trophy", "Leaderboard"],
@@ -63,7 +66,11 @@ const teacherNav = [
   ["/teacher/activity", "clock", "Activity history"],
   ["/", "arrow", "Return to my lab"],
 ];
-export function shell(page: HTMLElement, route: string) {
+export function shell(
+  page: HTMLElement,
+  route: string,
+  retainedGuide: HTMLElement | null = null,
+) {
   releaseNavigation();
   const mobile = window.matchMedia("(max-width: 760px)");
   const user = currentUser(),
@@ -87,9 +94,11 @@ export function shell(page: HTMLElement, route: string) {
       h(
         "div",
         null,
-        !teacherMode && path === "/shop"
-          ? h("p", { class: "nav-caption" }, "A LITTLE EXTRA")
-          : null,
+        path === "/messages"
+          ? h("p", { class: "nav-caption" }, "Together")
+          : !teacherMode && path === "/shop"
+            ? h("p", { class: "nav-caption" }, "A LITTLE EXTRA")
+            : null,
         h(
           "a",
           {
@@ -396,11 +405,9 @@ export function shell(page: HTMLElement, route: string) {
       }),
     ),
   );
-  const guideHost = h("div", { class: "guide-host" });
-  setTimeout(() => {
-    if (route !== "/friends" && route !== "/leaderboard")
-      void attachGuide(guideHost);
-  }, 0);
+  const guideHost = retainedGuide ?? h("div", { class: "guide-host" });
+  if (!retainedGuide && route !== "/friends" && route !== "/leaderboard")
+    setTimeout(() => void attachGuide(guideHost), 0);
   // Keep the optional first-visit walkthrough out of the student's task.
   const studyRoute =
     route === "/" ||

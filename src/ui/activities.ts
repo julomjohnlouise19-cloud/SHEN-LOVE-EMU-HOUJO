@@ -36,6 +36,29 @@ import {
   clearCelebration,
 } from "./experience-controls";
 
+const landmarks = {
+  match: {
+    name: "Connection Cove",
+    art: 6,
+    description: "Two ideas. One bright connection.",
+  },
+  words: {
+    name: "Wordwood Grove",
+    art: 7,
+    description: "Follow the letters. Find a little wonder.",
+  },
+  cards: {
+    name: "Memory Meadow",
+    art: 8,
+    description: "A quiet corner for an a-ha moment.",
+  },
+  planets: {
+    name: "Starlight Lookout",
+    art: 4,
+    description: "Eight worlds, one very curious explorer.",
+  },
+};
+
 const formats = [
   {
     id: "match",
@@ -330,13 +353,17 @@ export async function activitiesPage(requestedMode: string) {
     "p",
     { class: "activity-save-note" },
     icon("check", 14),
-    "Your rounds and badges are saved for this account on this device. Pick up where you left off.",
+    user.id === "guest"
+      ? "Guest rounds and badges stay in this browser."
+      : "Your rounds and badges are saved for this account on this device. Pick up where you left off.",
   );
   page.append(
     pageHeading(
       mode === "badges"
         ? "YOUR DISCOVERY PASSPORT"
-        : "SCIENCE ISLAND · DISCOVERY ACTIVITIES",
+        : format
+          ? "SCIENCE ISLAND · " + landmarks[format.id].name
+          : "SCIENCE ISLAND · DISCOVERY ACTIVITIES",
       format?.name ??
         (mode === "badges"
           ? "Your curiosity, collected."
@@ -352,6 +379,10 @@ export async function activitiesPage(requestedMode: string) {
     saveNote,
   );
 
+  if (format) {
+    const heading = page.querySelector<HTMLElement>(".page-heading")!;
+    heading.prepend(diarySticker(landmarks[format.id].art, "arrival-landmark"));
+  }
   async function refresh() {
     if (busy || currentUser()?.id !== user.id) return;
     try {
@@ -579,28 +610,6 @@ export async function activitiesPage(requestedMode: string) {
     }
   }
   function hub() {
-    const landmarks = {
-      match: {
-        name: "Connection Cove",
-        art: 6,
-        description: "Two ideas. One bright connection.",
-      },
-      words: {
-        name: "Wordwood Grove",
-        art: 7,
-        description: "Follow the letters. Find a little wonder.",
-      },
-      cards: {
-        name: "Memory Meadow",
-        art: 8,
-        description: "A quiet corner for an a-ha moment.",
-      },
-      planets: {
-        name: "Starlight Lookout",
-        art: 4,
-        description: "Eight worlds, one very curious explorer.",
-      },
-    };
     return h(
       "div",
       { class: "activity-hub discovery-adventure" },
@@ -621,12 +630,7 @@ export async function activitiesPage(requestedMode: string) {
             "Your " + topic.name + " trail is ready. Pick an island to begin.",
           ),
         ),
-        h(
-          "div",
-          { class: "adventure-welcome-art", "aria-hidden": true },
-          diarySticker(0),
-          h("span", { class: "adventure-compass" }, icon("island", 20)),
-        ),
+        h("div", { class: "adventure-welcome-art", "aria-hidden": true }),
       ),
       h(
         "div",
@@ -711,6 +715,25 @@ export async function activitiesPage(requestedMode: string) {
               {
                 href: route(format.id, topic.id),
                 class: "adventure-island-link",
+                onClick: (event: MouseEvent) => {
+                  if (
+                    event.metaKey ||
+                    event.ctrlKey ||
+                    event.shiftKey ||
+                    event.altKey
+                  )
+                    return;
+                  const link = event.currentTarget as HTMLElement;
+                  link.classList.add("trail-lit");
+                  history.replaceState(
+                    {
+                      ...history.state,
+                      stop: format.id,
+                      offset: window.scrollY,
+                    },
+                    "",
+                  );
+                },
                 "aria-label": "Open " + format.name,
                 "data-focus-key": "island-" + format.id,
               },

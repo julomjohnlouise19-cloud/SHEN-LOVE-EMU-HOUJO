@@ -19,12 +19,19 @@ function preview(
   id: Sample,
   trigger: HTMLElement,
   backLabel = "Back to subjects",
+  postcard = false,
 ) {
   const deck = deckById(id)!;
   const body = h("div", { class: "sample-body" });
   const { dialog, close } = modal(deck.name, [body], false, trigger);
   dialog.classList.add("sample-dialog");
   dialog.dataset.branch = deck.branch;
+  if (postcard) {
+    const back = dialog.querySelector<HTMLButtonElement>(".dialog-close")!;
+    back.className = "text-button postcard-back";
+    back.replaceChildren(icon("returnArrow", 18), "Messages");
+    back.setAttribute("aria-label", "Back to conversation");
+  }
 
   function summary(cards: Question[], missed: Question[]) {
     const score = cards.length - missed.length;
@@ -150,6 +157,7 @@ function preview(
           previewIds.includes(q.id),
       );
       if (cards.length !== 3) throw new Error("No preview available");
+      if (postcard) cards.unshift(...cards.splice(1, 1));
       show(cards, 0, []);
     } catch {
       if (dialog.open)
@@ -164,7 +172,10 @@ function preview(
     }
   }
   void load();
+  return dialog;
 }
+export const openCellsPostcard = (trigger: HTMLElement) =>
+  preview("life.cells", trigger, "Return to messages", true);
 
 export function cellsPreviewButton() {
   const start = button(

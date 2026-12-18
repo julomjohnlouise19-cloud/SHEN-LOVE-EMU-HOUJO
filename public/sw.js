@@ -30,9 +30,11 @@ async function cachedDocument(request, response) {
   return new Response(data.slice(start, end + 1), { status: 206, headers });
 }
 async function cachedResponse(request) {
-  const cached = await caches.match(request, { ignoreVary: true });
+  // An older worker can finish a fetch during activation. Only read this release.
+  const options = { ignoreVary: true, cacheName: CACHE };
+  const cached = await caches.match(request, options);
   if (cached) return cachedDocument(request, cached);
-  if (request.mode === 'navigate') return caches.match(BASE_URL, { ignoreVary: true });
+  if (request.mode === 'navigate') return caches.match(BASE_URL, options);
 }
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET' || new URL(event.request.url).origin !== self.location.origin) return;
