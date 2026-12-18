@@ -277,9 +277,42 @@
   margin: auto;
   text-align: center;
   padding: 32px 16px;
+  max-inline-size: 42ch;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 .letter-list .letter-empty {
-  margin-top: 12%;
+  margin-top: min(12%, 8dvh);
+}
+:root .message-desk .letter-empty p {
+  font-size: 1rem;
+  color: var(--note-meta);
+  line-height: 1.5;
+}
+.message-desk.no-friends .letter-inbox,
+.letter-access {
+  grid-column: 1 / -1;
+  border: 0;
+}
+.message-desk.no-friends .letter-inbox {
+  width: min(100%, 45rem);
+  margin-inline: auto;
+}
+.message-desk.no-friends .letter-privacy,
+.message-desk.no-friends .thread {
+  display: none;
+}
+.letter-access {
+  grid-row: 1 / -1;
+  min-width: 0;
+  max-height: 100%;
+  overflow-y: auto;
+}
+:root .message-desk .letter-empty .icon {
+  color: var(--note-fern);
+}
+:root .message-desk .letter-main .icon {
+  color: inherit;
 }
 .letter-feed {
   padding: 16px clamp(16px, 4vw, 32px);

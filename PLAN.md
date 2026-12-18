@@ -682,3 +682,11 @@ Application commit 857acff0e42d0dbe3982219eb1cd1af852bc47e0 is published. [Run 4
 - [x] Exercise Science friends invitations and acceptance, text, the Cells postcard round trip, reload, lost response, offline retry, unread counts, earlier history, mute, report and blocking in two Chromium sessions against isolated PostgreSQL. Verify access denial for third parties, blocked users and impersonation.
 - [x] Check lint, types, 139 unit tests, 972 reviewed questions, generated SQL, reading library, reference format, merit simulation and PostgreSQL. Pass 13 focused local tests, 18 simulated cloud tests, one Pages path test and one two-browser messaging test. Recheck the separate SQLite preview.
 - [ ] Connect the private launcher to an authorized isolated hosted project. The required cloud check exits 1 without configuration. Verify hosted Auth and PostgREST, physical keyboards and the test accounts there. Confirm report reviewers, retention and explicit student rollout approval before enabling any real messaging.
+
+### Test inbox setup and recovery
+
+- [x] Check a single installation against three confirmed fictional profiles. Reject unconfirmed and extra users, roll back an ineligible profile, and preserve an existing message on rerun.
+- [x] Give a new student a direct path from Messages to Science friends. Distinguish setup, enrollment, search and connection issues. Verify keyboard, focus, enlarged text, retry and invitation acceptance.
+- [x] Check the portable preview with simulated Auth, the Supabase client, a local HTTP bridge and isolated PostgreSQL. Compare all 123 served assets with the build, including the configured project and cache version. Confirm the printed SQL is identical and reject classroom and private credentials.
+- [x] Run lint, strict types, 139 unit checks, generated SQL, question and reading library validation, source address checks, the Pages path test, 18 simulated cloud checks, 2 focused Messages tests and the separate SQLite rehearsal.
+- [ ] The user confirmed platform 3, community 2 and 972 questions. The hosted test inbox, actual account login and physical phone keyboard still require verification. Real student access and publication remain disabled.

@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "e2e": "playwright test",
+    "pack:messages": "node --import tsx scripts/preview-messages.ts --pack",
     "preview:messages": "node --import tsx scripts/preview-messages.ts",
     "e2e:messages": "playwright test --config playwright.messages.config.ts",
     "e2e:pages": "playwright test --config playwright.pages.config.ts",

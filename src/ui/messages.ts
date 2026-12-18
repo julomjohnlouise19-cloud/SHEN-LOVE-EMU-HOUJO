@@ -79,6 +79,12 @@ export function messagesPage() {
     placeholder: "Search friends by name",
     "aria-label": "Search friends by name",
   });
+  const searchBar = h(
+    "label",
+    { class: "letter-search" },
+    icon("search"),
+    search,
+  );
   const list = h("div", { class: "letter-list" });
   const newMessage = button(
     h("span", null, icon("pencil", 17), "New message"),
@@ -101,7 +107,7 @@ export function messagesPage() {
       h("h1", { tabIndex: -1 }, "Messages"),
       newMessage,
     ),
-    h("label", { class: "letter-search" }, icon("search"), search),
+    searchBar,
     list,
     h(
       "small",
@@ -161,30 +167,51 @@ export function messagesPage() {
   const observer = new MutationObserver(() => {
     if (!valid()) dispose();
   });
-  function denied(missing = false) {
+  function denied(reason: "account" | "missing" | "session" = "account") {
     if (!valid()) return;
     dispose();
+    const title = h(
+      "h2",
+      { id: "message-access-title", tabIndex: -1 },
+      staging ? "Messages unavailable" : "This preview is private",
+    );
+    const detail = {
+      missing:
+        "This project can’t find Messages. Check the test project URL and run the Messages setup in Supabase.",
+      session: "Your session has expired. Return to My lab and sign in again.",
+      account:
+        "Use an enrolled test account with classroom sharing on. Check your sharing settings in Science friends.",
+    };
     root.replaceChildren(
       h(
         "section",
-        { class: "letter-empty" },
-        h(
-          "h2",
-          null,
-          staging ? "Messages unavailable" : "This preview is private",
-        ),
+        {
+          class: "letter-empty letter-access",
+          "aria-labelledby": "message-access-title",
+        },
+        icon("lock", 32),
+        title,
         h(
           "p",
           null,
-          missing
-            ? "Messages has not been installed on this test project."
-            : staging
-              ? "This inbox is limited to approved test accounts."
-              : "Open a fictional profile link from the preview launcher.",
+          staging
+            ? detail[reason]
+            : "Open a fictional profile link from the preview launcher.",
         ),
-        h("a", { href: "#/" }, "Back to My lab"),
+        staging && reason === "account"
+          ? h(
+              "a",
+              { href: "#/friends", class: "letter-main" },
+              "Open Science friends",
+            )
+          : null,
+        staging && reason === "missing"
+          ? button("Check again", () => location.reload(), "letter-main")
+          : null,
+        h("a", { href: "#/" }, icon("returnArrow", 18), "Back to My lab"),
       ),
     );
+    title.focus();
   }
   async function api<T>(
     action: Action,
@@ -212,7 +239,14 @@ export function messagesPage() {
         response.error?.code === "PGRST202"
       ) {
         if (result?.denied && !result.account && id) revoke(id);
-        else denied(response.error?.code === "PGRST202");
+        else
+          denied(
+            response.error?.code === "PGRST202"
+              ? "missing"
+              : response.status === 401
+                ? "session"
+                : "account",
+          );
         throw Error("Access denied");
       }
       if (response.error || !result) throw Error("Unavailable");
@@ -270,6 +304,13 @@ export function messagesPage() {
   function renderList() {
     newMessage.disabled = !friends.length;
     search.disabled = !friends.length;
+    const noFriends = staging && !friends.length;
+    root.classList.toggle("no-friends", noFriends);
+    searchBar.hidden = newMessage.hidden = noFriends;
+    if (noFriends) {
+      search.value = "";
+      chooser = false;
+    }
     const y = list.scrollTop;
     const key = (document.activeElement as HTMLElement)?.closest<HTMLElement>(
       "[data-friend]",
@@ -336,11 +377,29 @@ export function messagesPage() {
               ? "No matching friends"
               : friends.length
                 ? "Your inbox is empty"
-                : "No accepted friends yet",
+                : noFriends
+                  ? "No friends yet"
+                  : "No accepted friends yet",
           ),
-          !query && friends.length
-            ? button("Message a friend", compose, "letter-main")
-            : null,
+          noFriends
+            ? [
+                h(
+                  "p",
+                  null,
+                  "Send or accept a friend request to start chatting.",
+                ),
+                h(
+                  "a",
+                  { class: "letter-main", href: "#/friends" },
+                  icon("classmates", 20),
+                  "Open Science friends",
+                ),
+              ]
+            : query
+              ? button("Clear search", compose, "letter-main")
+              : friends.length
+                ? button("Message a friend", compose, "letter-main")
+                : null,
         ),
       );
     list.scrollTop = y;
@@ -731,7 +790,18 @@ export function messagesPage() {
       if (id) markRead();
     } catch {
       if (valid()) {
-        if (!actor) list.replaceChildren("Waiting for a connection…");
+        if (!actor && !list.querySelector(".letter-retry")) {
+          list.replaceChildren(
+            h(
+              "div",
+              { class: "letter-empty letter-retry" },
+              icon("letters", 32),
+              h("h2", null, "Inbox unavailable"),
+              h("p", null, "Check your connection. We’ll keep trying."),
+              button("Retry now", refresh, "letter-main"),
+            ),
+          );
+        }
         notify("Offline or unavailable. Reconnecting…");
       }
     } finally {
@@ -935,7 +1005,9 @@ export function messagesPage() {
     observer.observe(document.querySelector("#app")!, { childList: true });
     fit();
     back();
-    list.replaceChildren("Loading friends…");
+    list.replaceChildren(
+      h("p", { role: "status", class: "letter-empty" }, "Loading friends…"),
+    );
     void refresh();
     timer = window.setInterval(refresh, staging ? 3000 : 1600);
   });

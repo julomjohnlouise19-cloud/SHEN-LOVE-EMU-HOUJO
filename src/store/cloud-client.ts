@@ -6,7 +6,11 @@ const config = readCloudConfig({
   VITE_SUPABASE_PUBLISHABLE_KEY: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
 });
 export const cloudEnabled = config.enabled;
-export const AUTH_KEY = "csl:cloud-auth";
+// A test launcher may serve several isolated test projects on the same local port.
+export const AUTH_KEY =
+  import.meta.env.VITE_MESSAGES_STAGING === "true" && cloudEnabled
+    ? "csl:test-auth:" + new URL(config.url).hostname
+    : "csl:cloud-auth";
 export const client = cloudEnabled
   ? createClient(config.url, config.publishableKey, {
       auth: {

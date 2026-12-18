@@ -1,5 +1,6 @@
 // The browser uses the Supabase client and fixture sign-in. Only the HTTP-to-SQL
 // boundary is substituted for the messages RPC. PostgreSQL enforces every decision.
+import { messagesSetup } from "../scripts/messages-setup";
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -105,7 +106,20 @@ const denyPair = (uid: string, peer: string, owner = uid) => {
     );
   }
 };
-async function initialize() {
+function startDatabase() {
+  docker([
+    "run",
+    "--detach",
+    "--name",
+    db,
+    "--network",
+    "none",
+    "-e",
+    "POSTGRES_HOST_AUTH_METHOD=trust",
+    "postgres:17-alpine",
+  ]);
+}
+async function installBase() {
   for (let i = 0; i < 60; i++) {
     try {
       docker(["exec", db, "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]);
@@ -117,6 +131,9 @@ async function initialize() {
   }
   sql(file("scripts/test-supabase.sql"));
   sql(file("supabase/setup.sql"));
+}
+async function initialize() {
+  await installBase();
   upgrade();
   sql(`insert into auth.users values
    ('${mika}','student1@example.test','{}'),
@@ -229,6 +246,44 @@ async function connect(context: BrowserContext, uid: string) {
   };
 }
 
+test("combined test install checks confirmation and rolls back on failure", async () => {
+  startDatabase();
+  try {
+    await installBase();
+    const install = () => sql(messagesSetup());
+    sql(`alter table auth.users add column email_confirmed_at timestamptz;
+    insert into auth.users(id,email,email_confirmed_at) values
+      ('${mika}','student1@example.test',now()),
+      ('${lea}','student2@example.test',now()),
+      ('${noel}','noel@example.test',null);`);
+    expect(install).toThrow(/three confirmed test users/);
+    sql(`update auth.users set email_confirmed_at=now();
+    insert into public.csl_teachers(user_id) values ('${noel}')`);
+    expect(install).toThrow(/three active fictional student accounts/);
+    expect(sql("select to_regclass('csl_private.dm_messages') is null")).toBe(
+      "t",
+    );
+    sql(`delete from public.csl_teachers where user_id='${noel}'`);
+    expect(install()).toBe("3|t");
+    expect(rpc(mika, "history", lea).denied).toBe(true);
+    sql(`set role authenticated;set request.jwt.claim.sub='${mika}';
+      select public.csl_social_action('send','${lea}',null,0,gen_random_uuid());
+      set request.jwt.claim.sub='${lea}';
+      select public.csl_social_action('accept','${mika}',null,1,gen_random_uuid());`);
+    const msg = { request: randomUUID(), text: "What do chloroplasts do?" };
+    expect(rpc(mika, "send", lea, msg).row.text).toBe(msg.text);
+    expect(install()).toBe("3|t");
+    expect(rpc(lea, "history", mika).rows).toHaveLength(1);
+    expect(rpc(noel, "history", lea).denied).toBe(true);
+    sql(
+      `insert into auth.users(id,email) values ('${teacher}','other@example.org')`,
+    );
+    expect(install).toThrow(/three confirmed test users/);
+  } finally {
+    docker(["rm", "--force", db]);
+  }
+});
+
 test("private Cells thread uses the signed-in Supabase RPC and survives reconnect", async ({
   browser,
   context,
@@ -237,17 +292,7 @@ test("private Cells thread uses the signed-in Supabase RPC and survives reconnec
   backend,
 }, info) => {
   test.setTimeout(150000);
-  docker([
-    "run",
-    "--detach",
-    "--name",
-    db,
-    "--network",
-    "none",
-    "-e",
-    "POSTGRES_HOST_AUTH_METHOD=trust",
-    "postgres:17-alpine",
-  ]);
+  startDatabase();
   const other = await browser.newContext({
     viewport: { width: 1440, height: 900 },
     baseURL,
@@ -272,9 +317,54 @@ test("private Cells thread uses the signed-in Supabase RPC and survives reconnec
           await p.goto("./");
           await signIn(p, login);
         }
-        await page
-          .getByRole("link", { name: "Science friends", exact: true })
-          .click();
+        const endpoint = host + "/rest/v1/rpc/csl_messages";
+        let outage = true;
+        let installed = false;
+        await page.route(endpoint, async (route) => {
+          if (route.request().method() !== "POST") return route.fallback();
+          if (!installed)
+            return route.fulfill({
+              status: 404,
+              json: {
+                code: "PGRST202",
+                message: "Could not find the function",
+              },
+            });
+          if (outage)
+            return route.fulfill({
+              status: 503,
+              json: { message: "Unavailable" },
+            });
+          return route.fallback();
+        });
+        await page.getByRole("link", { name: "Messages", exact: true }).click();
+        await expect(page.getByText(/can’t find Messages/)).toBeVisible();
+        await shot(page, "missing");
+        installed = true;
+        await btn(page, "Check again").press("Enter");
+        await expect(btn(page, "Retry now")).toBeVisible();
+        outage = false;
+        await btn(page, "Retry now").press("Enter");
+        const findFriend = page.getByRole("link", {
+          name: "Open Science friends",
+        });
+        await expect(findFriend).toBeVisible();
+        await page.setViewportSize({ width: 320, height: 640 });
+        await page.evaluate(
+          () => (document.documentElement.style.fontSize = "125%"),
+        );
+        await expect(findFriend).toBeInViewport({ ratio: 1 });
+        await expect(page.getByRole("searchbox")).toBeHidden();
+        await expect(page.locator(".letter-list .letter-empty p")).toHaveCSS(
+          "font-size",
+          "20px",
+        );
+        await shot(page, "first-friend");
+        await page.evaluate(
+          () => (document.documentElement.style.fontSize = ""),
+        );
+        await page.setViewportSize({ width: 1280, height: 850 });
+        await findFriend.press("Enter");
         await page
           .locator(".friend-card")
           .filter({ hasText: "Lea Santos" })
@@ -300,6 +390,9 @@ test("private Cells thread uses the signed-in Supabase RPC and survives reconnec
         }
         await page.setViewportSize({ width: 390, height: 844 });
         await btn(page, "New message").press("Enter");
+        await page.getByRole("searchbox").fill("Noel");
+        await btn(page, "Clear search").press("Enter");
+        await expect(page.getByRole("searchbox")).toBeFocused();
         await page.getByRole("searchbox").fill("Lea");
         await friend(page, lea).press("Enter");
         await expect(input(page)).toBeVisible();
@@ -439,6 +532,13 @@ test("private Cells thread uses the signed-in Supabase RPC and survives reconnec
         await expect(second.getByText("Messages unavailable")).toBeVisible({
           timeout: 9000,
         });
+        await expect(
+          second.getByRole("heading", { name: "Messages unavailable" }),
+        ).toBeFocused();
+        await expect(
+          second.getByRole("link", { name: "Open Science friends" }),
+        ).toBeVisible();
+        await shot(second, "access");
       });
     });
   } finally {

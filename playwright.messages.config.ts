@@ -13,7 +13,10 @@ export default defineConfig({
   webServer: {
     ...server,
     url,
-    command: "npm run preview:messages",
+    command:
+      process.env.CSL_PORTABLE === "true"
+        ? "node dist-rehearsal/Cozy-Messages.mjs"
+        : "npm run preview:messages",
     env: {
       CSL_TEST_URL: server.env!.VITE_SUPABASE_URL,
       CSL_TEST_PUBLISHABLE_KEY: server.env!.VITE_SUPABASE_PUBLISHABLE_KEY,
