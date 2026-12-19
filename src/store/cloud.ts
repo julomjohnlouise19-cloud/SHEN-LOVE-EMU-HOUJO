@@ -197,13 +197,17 @@ export async function initCloud(
     // Recovery needs Auth only; a classroom outage must not block changing a password.
     if (data.session && (await restorePasswordRecovery())) return;
     if (!data.session || sessionStorage.getItem("csl:cloud-logged-out")) {
-      void ready().catch((error) =>
-        status(
-          error instanceof Error
-            ? error.message
-            : "Account services are unavailable.",
-        ),
-      );
+      const checkAccounts = () => {
+        void ready().catch((error) =>
+          status(
+            error instanceof Error
+              ? error.message
+              : "Account services are unavailable.",
+          ),
+        );
+      };
+      if (navigator.onLine) checkAccounts();
+      else window.addEventListener("online", checkAccounts, { once: true });
       return;
     }
     const [, result] = await Promise.all([ready(), profile(undefined, false)]);

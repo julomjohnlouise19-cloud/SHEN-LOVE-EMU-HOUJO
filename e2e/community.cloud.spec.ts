@@ -273,6 +273,13 @@ test("invitations support decline, blocking, unblocking and clear stale-action f
     .getByRole("button", { name: "Unblock scientist", exact: true })
     .click();
   await expect.poll(() => social.links[0].status).toBe("declined");
+  // Wait for the unblock refresh before the fixture introduces a new invitation.
+  await expect(
+    page.getByRole("heading", {
+      name: "Your blocked list is clear",
+      exact: true,
+    }),
+  ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "My friends (0)", exact: true }),
   ).toBeVisible();

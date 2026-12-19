@@ -227,6 +227,41 @@ test("cloud logout clears private views across browser tabs and reload", async (
     await page.evaluate(() => localStorage.getItem("csl:cloud-auth")),
   ).toBeNull();
 });
+test("offline guests defer the account check until reconnect and still see a real outage", async ({
+  page,
+  backend,
+}) => {
+  backend.available = false;
+  let checks = 0;
+  page.on("request", (request) => {
+    if (request.url().endsWith("/rpc/csl_backend_status")) checks++;
+  });
+  // Simulate the browser's connectivity signal while keeping the fixture reachable.
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "onLine", {
+      configurable: true,
+      value: false,
+    });
+  });
+  await page.goto("./");
+  await page.getByRole("button", { name: "Try a 3-question quiz" }).click();
+  await page.getByRole("button", { name: "Nucleus", exact: true }).click();
+  await expect(page.locator(".sample-feedback")).toContainText("Cell membrane");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("[data-cloud-notice]")).toContainText(
+    "Guest practice stays on this device",
+  );
+  expect(checks).toBe(0);
+  await page.evaluate(() => {
+    Reflect.deleteProperty(navigator, "onLine");
+    window.dispatchEvent(new Event("online"));
+  });
+  await expect(page.locator("[data-cloud-notice]")).toContainText(
+    "Account services are temporarily unavailable",
+  );
+  expect(checks).toBe(1);
+});
+
 test("missing database setup keeps guest practice available and blocks fake cloud sign-in", async ({
   page,
   backend,
