@@ -733,11 +733,15 @@ export function helpArticle(
 ): Article {
   const article: Article = { ...topics.find((t) => t.key === key)!.article };
   if (key === "messages" && !hasInbox) {
-    article.body =
-      "Private Messages is currently limited to enrolled test accounts. Science friends lets signed-in classmates send and accept friend requests.";
-    article.target =
-      user && user.id !== "guest" && online ? "/friends" : "account";
-    article.title = "Science friends";
+    const connected = user && user.id !== "guest" && online;
+    article.title = "Chat & games";
+    article.body = !online
+      ? "You can try Chat & games in two tabs of this browser. The chat ends when you leave. Private Messages isn’t available here."
+      : (connected
+          ? "Use Chat & games to talk during a study session. Science friends is for finding classmates and accepting invitations."
+          : "Sign in with a classroom account, then open Chat & games to study with a classmate on another device.") +
+        " The chat ends when you leave. Private Messages is limited to test accounts.";
+    article.target = !online ? "room" : connected ? "/friends" : "account";
   }
   if (hasInbox && (key === "duel" || key === "chat"))
     article.body = article.body.replaceAll("Chat & games", "Partner games");

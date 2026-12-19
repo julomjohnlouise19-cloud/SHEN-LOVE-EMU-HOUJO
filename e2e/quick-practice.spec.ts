@@ -17,7 +17,16 @@ test("a visitor can retry only the missed cards with no account, run or rewards"
   await start.press("Enter");
   const quiz = page.getByRole("dialog");
   await expect(quiz.getByRole("heading", { level: 3 })).toBeFocused();
+  await page.evaluate(() => document.fonts.ready);
+  const options = quiz.locator(".sample-options button");
+  const positions = () =>
+    options.evaluateAll((buttons) =>
+      buttons.map((button) => button.getBoundingClientRect().top),
+    );
+  const initialPositions = await positions();
   await click("Nucleus");
+  await expect(quiz.locator(".sample-options button:visible")).toHaveCount(4);
+  expect(await positions()).toEqual(initialPositions);
   await expect(quiz.getByRole("status")).toContainText("Answer: Cell membrane");
   await expect(
     quiz.getByRole("button", { name: "Next question" }),
@@ -39,12 +48,16 @@ test("a visitor can retry only the missed cards with no account, run or rewards"
   await click("Central vacuole");
   await click("See my score");
   await expect(quiz).toContainText("2 of 3 correct");
+  await expect(quiz.locator(".sample-review li")).toHaveText([
+    "What controls which substances enter and leave a cell?",
+  ]);
   await expect(quiz).toContainText("Philippine K–12 Science");
   await click("Retry missed questions");
   await expect(quiz).toContainText("Question 1 of 1");
   await click("Cell membrane");
   await click("See my score");
   await expect(quiz).toContainText("1 of 1 correct");
+  await expect(quiz.locator(".sample-review")).toHaveCount(0);
   await click("Back to subjects");
   await expect(start).toBeFocused();
   expect(await state()).toBe(before);

@@ -207,7 +207,7 @@ async function render() {
     else if (
       path === "/messages" &&
       (import.meta.env.VITE_MESSAGES_PREVIEW === "true" ||
-        import.meta.env.VITE_BACKEND_MODE === "supabase") &&
+        import.meta.env.VITE_TEST_INBOX === "true") &&
       showMessages()
     )
       page = (await import("./ui/messages")).messagesPage();

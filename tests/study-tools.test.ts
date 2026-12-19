@@ -57,6 +57,20 @@ describe("JERRY", () => {
     expect(guide("duel", true).body).toMatch(/Partner games/);
     expect(guide("messages", false).target).toBe("/friends");
     expect(guide("messages", false).body).toMatch(/limited/);
+    expect(guide("messages", false).body).toMatch(/Chat & games/);
+    const guest = { ...user, id: "guest" };
+    expect(
+      helpArticle("messages", guest, state, "2026-01-01", true),
+    ).toMatchObject({
+      target: "account",
+      body: expect.stringContaining("Sign in"),
+    });
+    expect(
+      helpArticle("messages", guest, state, "2026-01-01", false),
+    ).toMatchObject({
+      target: "room",
+      body: expect.stringContaining("two tabs"),
+    });
   });
   it("answers introductions in his own voice and leaves other questions intact", () => {
     for (const [question, expected] of Object.entries({

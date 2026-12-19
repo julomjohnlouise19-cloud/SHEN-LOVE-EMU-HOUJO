@@ -94,6 +94,7 @@ export function assistant() {
         photo: "Edit profile photo",
         search: "Search the lab",
         room: testInboxAvailable() ? "Open partner games" : "Open chat & games",
+        "/friends": "Science friends",
         "/messages": "Open Messages",
         calendar: "Open learning calendar",
         "/growth": "My growth",
@@ -222,6 +223,9 @@ export function assistant() {
         reply.replaceChildren(
           h("small", null, answer.title),
           h("p", null, answer.body),
+          ...(requested === "messages" && answer.target === "/friends"
+            ? [pointTo("Chat & games", "room")]
+            : []),
           pointTo(answer.title, answer.target),
         );
         const next = followUps[requested] ?? [

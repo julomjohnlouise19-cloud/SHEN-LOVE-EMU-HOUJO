@@ -80,3 +80,21 @@ test("signed-in rooms use encrypted Realtime broadcasts without writing classroo
   await expect(page.getByRole("alert")).toContainText("partner left");
   await other.close();
 });
+
+test("JERRY routes classmates to the available chat and distinguishes private Messages", async ({
+  page,
+}) => {
+  await page.goto("./");
+  await signIn(page);
+  await page.getByRole("button", { name: "Ask JERRY", exact: true }).click();
+  const ask = page.getByLabel("Ask JERRY a question", { exact: true });
+  await ask.fill("How do I chat?");
+  await ask.press("Enter");
+  const log = page.getByRole("log");
+  await expect(log).toContainText("The chat ends when you leave.");
+  await expect(log).toContainText(
+    "Private Messages is limited to test accounts",
+  );
+  await log.getByRole("button", { name: "Open chat & games" }).press("Enter");
+  await expect(page.locator(".room-intro")).toContainText("privately");
+});

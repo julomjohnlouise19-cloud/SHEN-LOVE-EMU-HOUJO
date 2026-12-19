@@ -698,3 +698,10 @@ Application commit 857acff0e42d0dbe3982219eb1cd1af852bc47e0 is published. [Run 4
 - [x] Update JERRY’s directions and verify the Cells postcard, keyboard, retry, unread count, older messages, a stale friend card, immediate reload after closing a postcard, and Back after a reload during an activity. Verify both launcher and regular Supabase builds against isolated PostgreSQL with simulated Auth. Keep the existing SQLite rehearsal working.
 - [ ] No production rollout. School approval of reporting, retention and access is outstanding. Hosted login, actual phone keyboards and same-commit CI remain outside this local verification.
 - [x] Local checks passed for lint, strict types, 141 unit checks, 972 reviewed questions, offline reading and the production build. Browser runs passed for 14 local cases, 21 simulated classroom cases, one Pages/offline case and the same two Messages checks in each of three builds. The SQLite rehearsal also passed.
+
+### Approved website release
+
+- [x] Keep the answer positions stable in the short Cells preview. Check feedback, score, retry and focus on 320, 390, 768 and 1440 px screens with Meadow, Aurora and Sunset, light and dark modes, normal and enlarged text. Recheck fast keyboard input with motion on and reduced motion.
+- [x] Make JERRY distinguish the available partner session from the private test inbox. Check the classroom bundle omits the test-only assets and the isolated project still permits the authorized two-browser postcard exercise.
+- [x] Check the local build, types, lint, unit tests, science content, reading library, PostgreSQL grading and permissions, focused browser flows and Pages offline path. The existing Pages workflow checks the connected build and public file hashes.
+- [ ] Keep the school inbox disabled pending a named reviewer, report procedure and approved retention and deletion rules. Test credentials and private launcher settings remain outside the public build.

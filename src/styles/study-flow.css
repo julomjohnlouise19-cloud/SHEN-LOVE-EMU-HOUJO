@@ -42,16 +42,63 @@
   line-height: 1.25;
   margin-bottom: 8px;
 }
+.sample-dialog .sample-count {
+  font-size: 0.875rem;
+  line-height: 1.35;
+  margin: 0;
+}
+.sample-dialog .sample-body h3:focus-visible {
+  outline: 2px solid var(--lab-brand);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
 .sample-body .sample-feedback:not(:empty) {
   padding: 8px 16px;
   line-height: 1.45;
 }
-.sample-body > .button {
+.sample-dialog .sample-body > p,
+.sample-dialog .sample-body :is(.sample-feedback p, .sample-review) {
+  font-size: 1rem;
+  line-height: 1.45;
+}
+.sample-review {
+  border-inline-start: 4px solid var(--lab-brand);
+  padding: 8px 16px;
+  background: var(--lab-soft);
+  border-radius: 0 8px 8px 0;
+  margin-block: 8px;
+}
+.sample-review ul {
+  margin: 4px 0 0;
+  padding-inline-start: 16px;
+}
+.sample-review li:only-child {
+  list-style: none;
+  margin-inline-start: -16px;
+}
+.sample-review li + li {
+  margin-block-start: 8px;
+}
+.sample-dialog .sample-source {
+  border-top: 1px solid var(--lab-line);
+  margin-top: 8px;
+  padding-top: 16px;
+  line-height: 1.45;
+}
+:root .sample-dialog .sample-body > .button {
   min-height: 48px;
+  font-size: 1rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 .sample-body .sample-options .button {
   overflow-wrap: anywhere;
   white-space: normal;
+  font-size: 1rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20px;
+  border-width: 2px;
 }
 .my-lab-next-step > div,
 .my-lab-next-step .discovery-actions .button {
@@ -211,6 +258,11 @@
   .sample-reader {
     overflow-y: auto;
     min-height: 0;
+    flex: 1;
+  }
+  .sample-dialog .sample-body .sample-reader h3 {
+    padding: 4px;
+    outline-offset: -2px;
   }
   .sample-body > .button.primary {
     flex: none;
@@ -303,9 +355,8 @@
   }
 }
 
-/* Only the selected and correct choices are needed in the short feedback view. */
 @media (max-width: 760px) and (max-height: 680px) {
-  .sample-dialog .sample-options .button[aria-disabled]:not(.right, .miss) {
+  .sample-feedback:not(:empty) + small {
     display: none;
   }
   .sample-dialog .modal-heading {
@@ -313,6 +364,7 @@
   }
   .sample-dialog .sample-body h3 {
     font-size: 1.25rem;
+    margin-bottom: 0;
   }
   .play-page .play-topline .pill {
     margin-left: auto;

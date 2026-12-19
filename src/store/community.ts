@@ -24,6 +24,7 @@ import {
 export const communityReady = () =>
   cloudEnabled && !!cloudUserId() && communityVersion() >= 2;
 export const testInboxAvailable = () =>
+  import.meta.env.VITE_TEST_INBOX === "true" &&
   communityReady() &&
   isInboxTester(projectOrigin, cloudUserId(), currentUser());
 export const showMessages = () =>

@@ -189,6 +189,11 @@
       ) {
       animation: none;
     }
+    /* A quick answer takes priority over the question entrance. */
+    & .sample-reader .sample-options,
+    & .sample-dialog .sample-reader:has(.sample-feedback:not(:empty)) h3 {
+      animation: none;
+    }
     & .auth-dialog .auth-fields {
       animation: guide-form var(--panel) var(--enter);
     }

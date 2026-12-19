@@ -26,6 +26,8 @@ function preview(
   const { dialog, close } = modal(deck.name, [body], false, trigger, postcard);
   dialog.classList.add("sample-dialog");
   dialog.dataset.branch = deck.branch;
+  const brand = dialog.querySelector<HTMLElement>(".modal-brand-name")!;
+  const counter = h("p", { class: "sample-count", id: "sample-count" });
   if (postcard) {
     const back = dialog.querySelector<HTMLButtonElement>(".dialog-close")!;
     back.className = "text-button postcard-back";
@@ -34,6 +36,7 @@ function preview(
   }
 
   function summary(cards: Question[], missed: Question[]) {
+    counter.replaceWith(brand);
     const score = cards.length - missed.length;
     const title = h(
       "h3",
@@ -43,13 +46,6 @@ function preview(
     body.replaceChildren(
       title,
       progress((score / cards.length) * 100, "Quiz score"),
-      h(
-        "p",
-        null,
-        missed.length
-          ? "Take another look at the questions you missed, or pick a different subject."
-          : "You got them all. Try another subject when you’re ready.",
-      ),
     );
     if (missed.length) {
       body.append(
@@ -57,6 +53,16 @@ function preview(
           "Retry missed questions",
           () => show(missed, 0, []),
           "button primary full",
+        ),
+      );
+    } else {
+      body.append(
+        h(
+          "p",
+          null,
+          cards.length === 3
+            ? "You got all three right."
+            : "You got it on the retry.",
         ),
       );
     }
@@ -67,8 +73,21 @@ function preview(
         missed.length ? "button outline full" : "button primary full",
       ),
       h("small", null, "Practice only. Your score isn’t saved."),
-      h("small", null, deck.sourceNote),
     );
+    if (missed.length)
+      body.append(
+        h(
+          "div",
+          { class: "sample-review" },
+          h("strong", null, "What to review"),
+          h(
+            "ul",
+            null,
+            missed.map((card) => h("li", null, card.prompt)),
+          ),
+        ),
+      );
+    body.append(h("small", { class: "sample-source" }, deck.sourceNote));
     body.scrollTop = 0;
     dialog.scrollTop = 0;
     title.focus({ preventScroll: true });
@@ -76,7 +95,13 @@ function preview(
 
   function show(cards: Question[], index: number, missed: Question[]) {
     const card = cards[index];
-    const title = h("h3", { tabIndex: -1 }, card.prompt);
+    counter.textContent = `Practice · Question ${index + 1} of ${cards.length}`;
+    if (!counter.isConnected) brand.replaceWith(counter);
+    const title = h(
+      "h3",
+      { tabIndex: -1, "aria-describedby": counter.id },
+      card.prompt,
+    );
     const feedback = h("div", { role: "status", class: "sample-feedback" });
     const last = index === cards.length - 1;
     const next = button(
@@ -118,22 +143,15 @@ function preview(
         }),
       );
     }
-    body.replaceChildren(
-      h(
-        "div",
-        { class: "sample-reader" },
-        h(
-          "p",
-          { class: "sample-count" },
-          "Practice · Question " + (index + 1) + " of " + cards.length,
-        ),
-        title,
-        choices,
-        feedback,
-        h("small", null, "Practice only. Your answers aren’t saved."),
-      ),
-      next,
+    const reader = h(
+      "div",
+      { class: "sample-reader" },
+      title,
+      choices,
+      feedback,
+      h("small", null, "Practice only. Your answers aren’t saved."),
     );
+    body.replaceChildren(reader, next);
     body.scrollTop = 0;
     dialog.scrollTop = 0;
     title.focus({ preventScroll: true });
