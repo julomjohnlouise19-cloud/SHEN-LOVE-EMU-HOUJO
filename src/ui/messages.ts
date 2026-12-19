@@ -5,7 +5,7 @@ import { openCellsPostcard } from "./quick-practice";
 import { currentUser } from "../store";
 import { client } from "../store/cloud-client";
 
-const staging = import.meta.env.VITE_MESSAGES_STAGING === "true";
+const cloudInbox = import.meta.env.VITE_BACKEND_MODE === "supabase";
 type Action =
   "inbox" | "history" | "since" | "send" | "mute" | "seen" | "report" | "block";
 class DeliveryIssue extends Error {
@@ -60,6 +60,8 @@ const tool = (label: string, shape: string, fn: () => unknown) =>
 
 export function messagesPage() {
   const owner = currentUser()!.id;
+  const selectedPeer = () =>
+    history.state?.owner === owner ? history.state.peer : undefined;
   const root = h("section", {
     class: "message-desk",
     "aria-label": "Together · Messages",
@@ -67,7 +69,7 @@ export function messagesPage() {
   const info = h(
     "small",
     { class: "qa-label" },
-    staging ? "Test accounts only" : "Fictional preview",
+    cloudInbox ? "Test accounts only" : "Fictional preview",
   );
   const banner = h("p", {
     role: "status",
@@ -173,7 +175,7 @@ export function messagesPage() {
     const title = h(
       "h2",
       { id: "message-access-title", tabIndex: -1 },
-      staging ? "Messages unavailable" : "This preview is private",
+      cloudInbox ? "Messages unavailable" : "This preview is private",
     );
     const detail = {
       missing:
@@ -194,18 +196,18 @@ export function messagesPage() {
         h(
           "p",
           null,
-          staging
+          cloudInbox
             ? detail[reason]
             : "Open a fictional profile link from the preview launcher.",
         ),
-        staging && reason === "account"
+        cloudInbox && reason === "account"
           ? h(
               "a",
               { href: "#/friends", class: "letter-main" },
               "Open Science friends",
             )
           : null,
-        staging && reason === "missing"
+        cloudInbox && reason === "missing"
           ? button("Check again", () => location.reload(), "letter-main")
           : null,
         h("a", { href: "#/" }, icon("returnArrow", 18), "Back to My lab"),
@@ -220,7 +222,7 @@ export function messagesPage() {
   ): Promise<T> {
     if (!valid() || !navigator.onLine) throw Error("Offline");
     const signal = AbortSignal.any([life.signal, AbortSignal.timeout(8000)]);
-    if (staging) {
+    if (cloudInbox) {
       // Never fall back to the local simulator or trust an actor from a URL.
       const response = await client!
         .rpc("csl_messages", {
@@ -285,6 +287,7 @@ export function messagesPage() {
     attempts.delete(id);
     friends = friends.filter((f) => f.key !== id);
     if (peer === id) {
+      history.replaceState(null, "");
       activity?.close();
       document
         .querySelectorAll<HTMLDialogElement>(".letter-dialog")
@@ -304,7 +307,7 @@ export function messagesPage() {
   function renderList() {
     newMessage.disabled = !friends.length;
     search.disabled = !friends.length;
-    const noFriends = staging && !friends.length;
+    const noFriends = cloudInbox && !friends.length;
     root.classList.toggle("no-friends", noFriends);
     searchBar.hidden = newMessage.hidden = noFriends;
     if (noFriends) {
@@ -415,7 +418,10 @@ export function messagesPage() {
   });
   function back() {
     const previous = peer;
-    if (previous) drafts.set(previous, input.value);
+    if (previous) {
+      drafts.set(previous, input.value);
+      notify();
+    }
     peer = "";
     turn++;
     rows = [];
@@ -550,6 +556,8 @@ export function messagesPage() {
         void refresh();
       }
     } catch (error) {
+      // Polling may have already confirmed a send whose response was lost.
+      if (attempts.get(id) !== draft) return;
       draft.sending = false;
       draft.revise = error instanceof DeliveryIssue && error.edit;
       if (active(id)) {
@@ -594,16 +602,17 @@ export function messagesPage() {
       h("span", null, "Try it", icon("arrow", 16)),
       () => {
         if (activity?.open) return;
-        history.pushState({ activity: true, peer }, "");
-        const dialog = (activity = openCellsPostcard(action));
-        dialog.addEventListener(
-          "close",
-          () => {
-            activity = undefined;
-            if (valid() && history.state?.activity) history.back();
-          },
-          { once: true },
-        );
+        history.pushState({ activity: true, owner, peer }, "");
+        // The close button, Escape and browser Back must all consume the
+        // same entry before the conversation regains focus.
+        let returning = false;
+        activity = openCellsPostcard(action, async () => {
+          if (!history.state?.activity || !valid() || selectedPeer() !== peer)
+            return true;
+          if (!returning) history.back();
+          returning = true;
+          return false; // popstate closes the dialog
+        });
       },
       "letter-main",
     );
@@ -714,6 +723,7 @@ export function messagesPage() {
       incoming.some((r) => r.sender === actor && r.request === draft.request)
     ) {
       attempts.delete(id);
+      notify();
       syncComposer();
     }
     rows = [...rows, ...incoming].sort((a, b) => a.id - b.id);
@@ -735,14 +745,14 @@ export function messagesPage() {
       if (!valid() || revision !== inboxRevision) return;
       if (
         (actor && actor !== inboxData.actor) ||
-        (staging && owner !== inboxData.actor)
+        (cloudInbox && owner !== inboxData.actor)
       ) {
         denied();
         return;
       }
       const initialInbox = !actor;
       actor = inboxData.actor;
-      if (!staging) info.textContent = "Preview · " + inboxData.name;
+      if (!cloudInbox) info.textContent = "Preview · " + inboxData.name;
       const changed = lastInbox !== JSON.stringify(inboxData);
       if (changed) {
         lastInbox = JSON.stringify(inboxData);
@@ -758,8 +768,24 @@ export function messagesPage() {
       // Restore after the first successful inbox response, even if the page
       // initially opened offline or in a background tab.
       if (initialInbox && !peer) {
-        const selected = friends.find((f) => f.key === history.state?.peer);
-        if (selected) void openFriend(selected, false);
+        // A shortcut from Science friends is only a request. Recheck it against
+        // this account's fresh, server-filtered inbox before loading history.
+        const requested =
+          history.state?.owner === owner && history.state?.composeFor;
+        if (requested) history.replaceState(null, "");
+        const key = requested || selectedPeer();
+        const selected = friends.find((f) => f.key === key);
+        if (selected) {
+          // A reload can occur while the postcard is still open.
+          // Its temporary history entry always sits immediately above the
+          // thread. Consume it once so the next Back returns to the inbox.
+          if (!requested && history.state?.activity) history.back();
+          if (!selected.last) chooser = true;
+          void openFriend(selected, !!requested);
+        } else if (key) {
+          history.replaceState(null, "");
+          notify("This conversation is no longer available.");
+        }
       }
       if (peer && !friends.some((f) => f.key === peer)) {
         revoke(peer);
@@ -785,8 +811,16 @@ export function messagesPage() {
           if (initial || !data.more) break;
         } while (active(id));
       }
-      if (navigator.onLine && banner.textContent?.startsWith("Offline"))
-        notify();
+      if (navigator.onLine && banner.textContent?.startsWith("Offline")) {
+        const attempt = attempts.get(peer);
+        notify(
+          attempt && !attempt.sending
+            ? attempt.revise
+              ? "Edit your message to try again."
+              : "Back online. Retry your message when ready."
+            : "",
+        );
+      }
       if (id) markRead();
     } catch {
       if (valid()) {
@@ -802,7 +836,12 @@ export function messagesPage() {
             ),
           );
         }
-        notify("Offline or unavailable. Reconnecting…");
+        if (!peer || !attempts.has(peer))
+          notify(
+            navigator.onLine
+              ? "Offline or unavailable. Reconnecting…"
+              : "Offline. Reconnect to check for messages.",
+          );
       }
     } finally {
       loading = false;
@@ -842,7 +881,7 @@ export function messagesPage() {
           return;
         }
         if (action === "report") {
-          feedback.textContent = staging
+          feedback.textContent = cloudInbox
             ? "Report saved in the test database. No one was notified."
             : "Report stored locally for testing. No one was notified.";
           return;
@@ -867,7 +906,7 @@ export function messagesPage() {
         h(
           "p",
           null,
-          staging
+          cloudInbox
             ? "Test messages only. Muting hides the message preview in your inbox."
             : "Fictional friends only. No notifications leave this preview.",
         ),
@@ -886,7 +925,7 @@ export function messagesPage() {
         h(
           "p",
           null,
-          staging
+          cloudInbox
             ? "Blocking removes this Science friend and closes the conversation for both of you."
             : "Blocking ends access to this thread for both friends in this preview.",
         ),
@@ -902,7 +941,7 @@ export function messagesPage() {
     if (push)
       (peer ? history.replaceState : history.pushState).call(
         history,
-        { peer: f.key },
+        { owner, peer: f.key },
         "",
       );
     peer = f.key;
@@ -921,7 +960,7 @@ export function messagesPage() {
         "div",
         { class: "letter-head" },
         tool("Back to inbox", "returnArrow", () =>
-          history.state?.peer ? history.back() : back(),
+          selectedPeer() ? history.back() : back(),
         ),
         portrait(f),
         h(
@@ -931,7 +970,9 @@ export function messagesPage() {
           h(
             "small",
             null,
-            staging ? "Private · Test accounts" : "Fictional friend · Preview",
+            cloudInbox
+              ? "Private · Test accounts"
+              : "Fictional friend · Preview",
           ),
         ),
         tool("Conversation settings", "options", safety),
@@ -984,7 +1025,7 @@ export function messagesPage() {
         activity.close();
         return;
       }
-      const chosen = friends.find((f) => f.key === history.state?.peer);
+      const chosen = friends.find((f) => f.key === selectedPeer());
       if (chosen) void openFriend(chosen, false);
       else back();
     },
@@ -993,7 +1034,7 @@ export function messagesPage() {
   window.addEventListener("online", refresh, options);
   window.addEventListener(
     "offline",
-    () => notify("Offline. Messages will wait for a connection."),
+    () => notify("Offline. Reconnect to send or retry a message."),
     options,
   );
   document.addEventListener("visibilitychange", refresh, options);
@@ -1009,7 +1050,7 @@ export function messagesPage() {
       h("p", { role: "status", class: "letter-empty" }, "Loading friends…"),
     );
     void refresh();
-    timer = window.setInterval(refresh, staging ? 3000 : 1600);
+    timer = window.setInterval(refresh, cloudInbox ? 3000 : 1600);
   });
   return root;
 }

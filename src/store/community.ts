@@ -5,7 +5,8 @@ import {
   communityVersion,
   creditRankingsVersion,
 } from "./cloud";
-import { client } from "./cloud-client";
+import { client, projectOrigin } from "./cloud-client";
+import { isInboxTester } from "../core/cloud-config";
 import { platformRequest } from "./platform";
 import { loadProfileDesigns } from "./profile-design";
 import {
@@ -22,6 +23,13 @@ import {
 } from "../core/community";
 export const communityReady = () =>
   cloudEnabled && !!cloudUserId() && communityVersion() >= 2;
+export const testInboxAvailable = () =>
+  communityReady() &&
+  isInboxTester(projectOrigin, cloudUserId(), currentUser());
+export const showMessages = () =>
+  cloudEnabled
+    ? testInboxAvailable()
+    : import.meta.env.VITE_MESSAGES_PREVIEW === "true";
 export const creditRankingsReady = () =>
   communityReady() && creditRankingsVersion() >= 1;
 export async function creditRanking(

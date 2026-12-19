@@ -9,6 +9,7 @@ import {
 import { pickupLocation, pickupReminder } from "../core/classroom";
 import { reservationDetails } from "./reservations";
 import { cloudEnabled } from "../store/cloud";
+import { showMessages } from "../store/community";
 import { cloudNotice } from "./cloud-status";
 import { currentUser, dispatch, getState, subscribe } from "../store";
 import {
@@ -45,15 +46,11 @@ const nav = [
   ["/sources", "library", "Study Room"],
   ["/suggestions", "bulb", "Suggestion box"],
   ["/notebook", "notebook", "My notebook"],
-  ...(import.meta.env.VITE_MESSAGES_PREVIEW === "true" && !cloudEnabled
-    ? [["/messages", "letters", "Messages · Preview"]]
-    : import.meta.env.VITE_MESSAGES_STAGING === "true" && cloudEnabled
-      ? [["/messages", "letters", "Messages"]]
-      : []),
+  ["/friends", "classmates", "Science friends"],
+  ["/messages", "letters", cloudEnabled ? "Messages" : "Messages · Preview"],
   ["/shop", "shop", "Supply shop"],
   ["/spin", "spin", "Daily spin"],
   ["/leaderboard", "trophy", "Leaderboard"],
-  ["/friends", "classmates", "Science friends"],
 ];
 const teacherNav = [
   ["/teacher", "home", "Studio overview"],
@@ -91,17 +88,12 @@ export function shell(
     { "aria-label": "Main navigation" },
     ...(teacherMode
       ? teacherNav.filter(([path]) => hasStudio() || path !== "/teacher/health")
-      : nav.filter(
-          ([path]) =>
-            path !== "/messages" ||
-            !cloudEnabled ||
-            (user?.role === "student" && user.id !== "guest"),
-        )
+      : nav.filter(([path]) => path !== "/messages" || showMessages())
     ).map(([path, ico, label]) =>
       h(
         "div",
         null,
-        path === "/messages"
+        path === "/friends"
           ? h("p", { class: "nav-caption" }, "Together")
           : !teacherMode && path === "/shop"
             ? h("p", { class: "nav-caption" }, "A LITTLE EXTRA")

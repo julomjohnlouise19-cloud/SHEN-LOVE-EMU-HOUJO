@@ -68,25 +68,23 @@
   display: flex;
   align-items: center;
   gap: 24px;
-  padding: 28px;
-  margin: 26px 0;
+  padding: 16px 24px;
+  margin: 16px 0;
   border: 1px solid var(--lab-line);
-  border-radius: 28px;
-  background:
-    radial-gradient(circle at 0 0, var(--lab-lilac), transparent 60%),
-    var(--lab-soft);
+  border-radius: 24px;
+  background: var(--lab-soft);
 }
 .friend-welcome-art {
   display: inline-flex;
   position: relative;
-  width: 98px;
-  height: 108px;
+  width: 72px;
+  height: 72px;
   flex: 0 0 auto;
   align-items: center;
 }
 .friend-welcome-art > svg:first-child {
-  width: 94px;
-  height: 94px;
+  width: 64px;
+  height: 64px;
 }
 .friend-welcome-art > svg:last-child {
   position: absolute;
@@ -100,21 +98,24 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.friends-page-v2 .page-heading h1,
 .friend-welcome-card h2 {
-  font-family: "Fredoka", sans-serif;
-  font-size: 30px;
-  font-weight: 500;
+  font-family: var(--guide-title);
+  font-weight: 565;
+}
+.friend-welcome-card h2 {
+  font-size: 1.5rem;
   margin: 8px 0;
 }
 .friend-welcome-card p {
-  font-size: 13px;
-  line-height: 1.8;
-  margin: 7px 0;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  margin: 4px 0;
 }
 .friend-welcome-actions {
   display: flex;
-  flex-direction: column;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 .community-account-name {
   padding: 18px;
@@ -687,6 +688,12 @@
   align-items: center;
   gap: 10px;
 }
+.friend-message {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
 .friend-actions .button {
   min-height: 44px;
   white-space: normal;
@@ -695,7 +702,44 @@
   margin-top: 16px;
 }
 .friend-search {
-  margin: 24px 0;
+  margin: 16px 0;
+}
+.friends-page-v2 .friend-search:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 16px;
+}
+.friends-page-v2 .friend-search .field {
+  flex: 1 1 22rem;
+  margin: 0;
+  min-width: 0;
+  max-width: none;
+}
+:root[data-theme]
+  .friends-page-v2
+  .community-toggle
+  .button[aria-pressed="true"] {
+  outline: 2px solid var(--lab-selected-line);
+  outline-offset: -2px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+:root[data-theme] .friends-page-v2 .button {
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+.friends-page-v2 .friend-card {
+  padding: 16px;
+}
+.friends-page-v2 .friend-card-achievement {
+  margin: 8px 0 16px;
+}
+.friends-page-v2 .friend-actions,
+.friends-page-v2 .friend-search-actions,
+.friends-page-v2 .friend-list-toolbar {
+  gap: 8px;
 }
 .friend-search h2 {
   font-family: "Fredoka", sans-serif;

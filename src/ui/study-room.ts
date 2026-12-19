@@ -2,6 +2,7 @@ import { h, button, modal } from "./dom";
 import { activitySound } from "./activity-audio";
 import { icon } from "./svg";
 import { currentUser } from "../store";
+import { testInboxAvailable } from "../store/community";
 import { enterRoom, invitation, onlineRooms } from "../store/room";
 import {
   games,
@@ -14,7 +15,10 @@ import {
 export function studyRoom() {
   const owner = currentUser()!.id;
   const body = h("div", { class: "room-body" });
-  const { dialog } = modal("Classmate chat & games", [body]);
+  const { dialog } = modal(
+    testInboxAvailable() ? "Partner games" : "Classmate chat & games",
+    [body],
+  );
   dialog.classList.add("study-dialog", "room-dialog");
   const online = onlineRooms();
   let leave = () => {};

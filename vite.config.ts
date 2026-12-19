@@ -18,7 +18,8 @@ export default defineConfig(({ mode }) => {
   });
   return {
     base,
-    // Only the selected rehearsal transport is bundled. Ordinary builds omit both.
+    // The isolated launcher's Auth storage stays separate. A connected build
+    // always uses the server for messages and can never use the local simulator.
     define: {
       "import.meta.env.VITE_MESSAGES_STAGING": JSON.stringify(
         config.enabled && process.env.VITE_MESSAGES_STAGING === "true"

@@ -23,6 +23,7 @@ const titles: Record<string, string> = {
   "/quests": "Quests",
   "/leaderboard": "Leaderboard",
   "/friends": "Science friends",
+  "/messages": "Messages",
   "/records": "Saved records",
   "/experiment": "Science lab",
   "/teacher": "Teacher studio",

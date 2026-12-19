@@ -1,8 +1,10 @@
+import { go } from "./actions";
 import { studyTools } from "./tools";
 import { currentUser } from "../store";
 import { cloudEnabled, cloudUserId } from "../store/cloud";
 import {
   communityReady,
+  testInboxAvailable,
   communityHome,
   saveCommunityProfile,
   classmateDirectory,
@@ -269,16 +271,36 @@ function friendControls(
       h("span", { class: "community-pill" }, "Invitation sent"),
       action("Cancel invitation", "cancel"),
     );
-  if (card.relationship === "friends")
+  if (card.relationship === "friends") {
+    const owner = currentUser()?.id;
     controls.append(
-      h(
-        "span",
-        { class: "community-pill" },
-        icon("heart", 14),
-        "Science friends",
-      ),
+      testInboxAvailable()
+        ? button(
+            h(
+              "span",
+              { class: "friend-message" },
+              icon("letters", 18),
+              "Message",
+            ),
+            () => {
+              if (owner !== currentUser()?.id || !testInboxAvailable()) return;
+              controls.closest("dialog")?.close();
+              go("/messages");
+              // Keep names, IDs and message text out of shareable URLs.
+              history.replaceState({ owner, composeFor: card.user_id }, "");
+            },
+            "button primary",
+            { "aria-label": "Message " + card.display_name },
+          )
+        : h(
+            "span",
+            { class: "community-pill" },
+            icon("heart", 14),
+            "Science friends",
+          ),
       ...(compact ? [] : [action("Remove friend", "remove", true)]),
     );
+  }
   if (card.relationship === "blocked")
     controls.append(action("Unblock scientist", "unblock", true));
   else if (!compact) controls.append(action("Block scientist", "block", true));
@@ -416,9 +438,11 @@ export async function friendsPage() {
     "div",
     { class: "community-page friends-page-v2 page-enter" },
     pageHeading(
-      "YOUR LITTLE SCIENCE CIRCLE",
-      "Meet classmates. Make discoveries.",
-      "Your existing account is all you need. Find a familiar face and say hello.",
+      "TOGETHER",
+      "Science friends",
+      testInboxAvailable()
+        ? "Accept an invitation or add a classmate. Choose Message beside a friend to talk privately."
+        : "Find classmates, manage invitations and choose what you share.",
       studyTools(),
     ),
   );
@@ -553,14 +577,13 @@ export async function friendsPage() {
           "div",
           null,
           h("h2", null, `Hi, ${currentUser()!.name}!`),
-          h("p", null, "Your existing account is ready to connect."),
-          !home.settings.listed
-            ? h(
-                "p",
-                null,
-                "Your name is hidden. You can show it again from Sharing choices.",
-              )
-            : null,
+          h(
+            "p",
+            null,
+            home.settings.listed
+              ? "Your name is visible to classmates."
+              : "Your name is hidden. You can show it again from Sharing choices.",
+          ),
         ),
         h(
           "div",
@@ -593,7 +616,7 @@ export async function friendsPage() {
                   ? `Sent (${home.outgoing})`
                   : "Blocked";
       }
-      filterButtons.hidden = kind !== "discover";
+      searchForm.hidden = filterButtons.hidden = kind !== "discover";
       for (const node of filterButtons.querySelectorAll<HTMLElement>(
         "[data-active-filter]",
       ))
@@ -656,40 +679,41 @@ export async function friendsPage() {
           ? `${rows.total} ${rows.total === 1 ? "classmate" : "classmates"} · ${rows.active_count ?? 0} active recently · updates automatically`
           : `${rows.total} ${rows.total === 1 ? "scientist" : "scientists"} in this list`;
       page.querySelector(".friend-page-controls")?.remove();
-      page.append(
-        h(
-          "nav",
-          {
-            class: "community-pagination friend-page-controls",
-            "aria-label": "Friend pages",
-          },
-          button(
-            "Previous scientists",
-            () => {
-              offset = Math.max(0, offset - 20);
-              void refresh();
-            },
-            "button outline",
-            { disabled: offset === 0 },
-          ),
+      if (rows.total > 20 || offset > 0)
+        page.append(
           h(
-            "span",
-            null,
-            rows.total
-              ? `${offset + 1}–${Math.min(offset + 20, rows.total)} of ${rows.total}`
-              : "0 scientists",
-          ),
-          button(
-            "Next scientists",
-            () => {
-              offset += 20;
-              void refresh();
+            "nav",
+            {
+              class: "community-pagination friend-page-controls",
+              "aria-label": "Friend pages",
             },
-            "button outline",
-            { disabled: offset + 20 >= rows.total },
+            button(
+              "Previous scientists",
+              () => {
+                offset = Math.max(0, offset - 20);
+                void refresh();
+              },
+              "button outline",
+              { disabled: offset === 0 },
+            ),
+            h(
+              "span",
+              null,
+              rows.total
+                ? `${offset + 1}–${Math.min(offset + 20, rows.total)} of ${rows.total}`
+                : "0 scientists",
+            ),
+            button(
+              "Next scientists",
+              () => {
+                offset += 20;
+                void refresh();
+              },
+              "button outline",
+              { disabled: offset + 20 >= rows.total },
+            ),
           ),
-        ),
-      );
+        );
       const cached = pages.get("friends");
       if (cached) cached.loadedAt = Date.now();
       void loadSharedPhotos(rows.rows);
@@ -703,7 +727,7 @@ export async function friendsPage() {
     field(
       "Classmate's name or sign-in",
       search,
-      "A name, existing login name or exact sign-in email works. Emails stay private.",
+      "Search by name, username or exact email. Email addresses stay private.",
     ),
     h(
       "div",
@@ -768,13 +792,13 @@ export async function friendsPage() {
   );
   page.append(
     identity,
-    searchForm,
     h(
       "div",
       { class: "friend-list-toolbar" },
       tabs,
       button("Refresh circle", refresh, "button outline"),
     ),
+    searchForm,
     filterButtons,
     status,
     list,

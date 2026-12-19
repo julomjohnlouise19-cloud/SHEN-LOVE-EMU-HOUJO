@@ -181,9 +181,15 @@ const entries = {
     "Change the mass and net force in the interactive lab, then compare acceleration. Keep one value fixed so you can see the effect of the other.",
     "/experiment",
   ],
+  messages: [
+    "Messages",
+    "messages chat message messaging inbox private send postcard discovery friend direct dm",
+    "In Science friends, open My friends and choose Message beside an accepted friend. Or open Together → Messages → New message. Use Add postcard to send a Cells activity. Only the activity is shared.",
+    "/messages",
+  ],
   chat: [
-    "Classmate chat",
-    "chat message send messages communicate classmate classmates join room room code invite talk partner connect chatroom messaging",
+    "Partner sessions",
+    "join room room code invite talk partner connect chatroom",
     "Choose Chat & games and Create room. Share the private code directly with one partner. They open Chat & games, paste the code and select Join room. Wait for Partner connected. Leaving ends the chat. Never share personal details.",
     "room",
   ],
@@ -196,7 +202,7 @@ const entries = {
   friends: [
     "Science friends",
     "friend friends classmate classmates username request add block people accept incoming find someone social privacy",
-    "In Science friends, search with a classmate’s existing login username. Open their card to send a request. Check incoming invitations to accept or decline. Review your sharing preferences before making a photo visible.",
+    "Open Science friends and search for a classmate by name. Choose Add friend, or open Invitations to accept a request. Use Sharing choices to control what classmates see.",
     "/friends",
   ],
   leaderboard: [
@@ -488,12 +494,16 @@ const destinations: [RegExp, HelpTopic][] = [
   ],
   [/\b(export|back ?up|recover)\b.*\b(notes?|notebooks?|pages?)\b/, "backup"],
   [
-    /\b(classmate chat|chat (?:with|room)|room code|(?:create|join|start) (?:a |my |the )?room)\b/,
+    /\b(chat room|room code|(?:create|join|start) (?:a |my |the )?room)\b/,
     "chat",
   ],
   [
-    /\b(chat (?:and )?games|definition duel|science scramble|multiplayer)\b/,
+    /\b(chat (?:and )?games|partner games|definition duel|science scramble|multiplayer)\b/,
     "duel",
+  ],
+  [
+    /\b(messages|messaging|chat|postcards?|dm|message (?:a |my )?(?:friend|classmate)|send (?:a |my )?message)\b/,
+    "messages",
   ],
   [/\b(science friends|friend requests?)\b/, "friends"],
   [/\b(supply shop|shop|buy|spend|stock|pickup)\b/, "shop"],
@@ -719,8 +729,18 @@ export function helpArticle(
   state: Pick<AppState, "runs" | "rules">,
   today: string,
   online: boolean,
+  hasInbox = false,
 ): Article {
   const article: Article = { ...topics.find((t) => t.key === key)!.article };
+  if (key === "messages" && !hasInbox) {
+    article.body =
+      "Private Messages is currently limited to enrolled test accounts. Science friends lets signed-in classmates send and accept friend requests.";
+    article.target =
+      user && user.id !== "guest" && online ? "/friends" : "account";
+    article.title = "Science friends";
+  }
+  if (hasInbox && (key === "duel" || key === "chat"))
+    article.body = article.body.replaceAll("Chat & games", "Partner games");
   if (
     article.target.startsWith("/teacher") &&
     (user?.role !== "admin" || !online)

@@ -690,3 +690,11 @@ Application commit 857acff0e42d0dbe3982219eb1cd1af852bc47e0 is published. [Run 4
 - [x] Check the portable preview with simulated Auth, the Supabase client, a local HTTP bridge and isolated PostgreSQL. Compare all 123 served assets with the build, including the configured project and cache version. Confirm the printed SQL is identical and reject classroom and private credentials.
 - [x] Run lint, strict types, 139 unit checks, generated SQL, question and reading library validation, source address checks, the Pages path test, 18 simulated cloud checks, 2 focused Messages tests and the separate SQLite rehearsal.
 - [ ] The user confirmed platform 3, community 2 and 972 questions. The hosted test inbox, actual account login and physical phone keyboard still require verification. Real student access and publication remain disabled.
+
+### Main application and private inbox
+
+- [x] Group Science friends under Together and simplify friend search, counts, filters and actions on small screens. Keep the classroom and existing game behavior separate from the tester inbox.
+- [x] Open the ordinary connected app with both rehearsal flags off. Restrict private links to the three fictional accounts on a separate project and recheck the latest permitted contacts when opening from a friend card. Keep the enrollment, participant, sharing and block rules on the server.
+- [x] Update JERRY’s directions and verify the Cells postcard, keyboard, retry, unread count, older messages, a stale friend card, immediate reload after closing a postcard, and Back after a reload during an activity. Verify both launcher and regular Supabase builds against isolated PostgreSQL with simulated Auth. Keep the existing SQLite rehearsal working.
+- [ ] No production rollout. School approval of reporting, retention and access is outstanding. Hosted login, actual phone keyboards and same-commit CI remain outside this local verification.
+- [x] Local checks passed for lint, strict types, 141 unit checks, 972 reviewed questions, offline reading and the production build. Browser runs passed for 14 local cases, 21 simulated classroom cases, one Pages/offline case and the same two Messages checks in each of three builds. The SQLite rehearsal also passed.

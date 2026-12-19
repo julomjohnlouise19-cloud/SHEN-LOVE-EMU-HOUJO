@@ -1,6 +1,6 @@
 // Local preview settings. The public configuration is supplied only at launch.
 import { createInterface } from "node:readline/promises";
-import { readCloudConfig } from "../src/core/cloud-config";
+import { classroomOrigin, readCloudConfig } from "../src/core/cloud-config";
 
 export const base = "/SHEN-LOVE-EMU-HOUJO/";
 export const templateHost = "cozy-unconfigured-test.supabase.co";
@@ -27,7 +27,7 @@ export async function promptForProject() {
     );
     if (!/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(url))
       throw Error("Copy the test project’s HTTPS URL from Supabase Connect.");
-    if (new URL(url).hostname === "qevqgbuyboeudxlhfiik.supabase.co")
+    if (new URL(url).origin === classroomOrigin)
       throw Error(
         "This is the classroom project. Use a separate test project.",
       );

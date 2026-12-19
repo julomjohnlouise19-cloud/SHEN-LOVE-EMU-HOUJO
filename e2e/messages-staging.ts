@@ -316,6 +316,9 @@ test("private Cells thread uses the signed-in Supabase RPC and survives reconnec
         ] as const) {
           await p.goto("./");
           await signIn(p, login);
+          await expect(
+            p.getByRole("link", { name: "Messages", exact: true }),
+          ).toBeVisible();
         }
         const endpoint = host + "/rest/v1/rpc/csl_messages";
         let outage = true;
@@ -381,9 +384,69 @@ test("private Cells thread uses the signed-in Supabase RPC and survives reconnec
           .getByRole("link", { name: "Science friends", exact: true })
           .click();
         await btn(second, "Invitations (1)").click();
+        await expect(btn(second, "Message Mika Reyes")).toHaveCount(0);
         await btn(second, "Accept invitation").click();
         await expect(btn(second, "My friends (1)")).toBeVisible();
         checkMembership();
+        await btn(second, "My friends (1)").click();
+        const shortcut = btn(second, "Message Mika Reyes");
+        await expect(shortcut).toBeVisible();
+        await second.evaluate(() =>
+          window.scrollTo({ top: 0, behavior: "instant" }),
+        );
+        await shot(second, "friends");
+        for (const [width, theme] of [
+          [320, "meadow"],
+          [390, "sunset"],
+          [768, "aurora"],
+        ] as const) {
+          await second.setViewportSize({ width, height: 740 });
+          await second.evaluate((t) => {
+            const el = document.documentElement;
+            el.dataset.colorMode = "dark";
+            el.dataset.theme = t;
+            el.style.fontSize = "125%";
+          }, theme);
+          await expect(shortcut).toBeVisible();
+          await shortcut.scrollIntoViewIfNeeded();
+          expect(
+            await second.evaluate(
+              () => document.documentElement.scrollWidth <= innerWidth,
+            ),
+          ).toBe(true);
+          if (width === 390) await shot(second, "friends-phone");
+        }
+        await second.setViewportSize({ width: 1440, height: 900 });
+        await second.evaluate(() => {
+          document.documentElement.style.fontSize = "";
+          document.documentElement.dataset.colorMode = "light";
+          document.documentElement.dataset.theme = "meadow";
+        });
+        // A cached friend card must not authorize reading after visibility changes.
+        sql(
+          `update public.csl_social_profiles set listed=false where user_id='${mika}'`,
+        );
+        await shortcut.click();
+        await expect(
+          second.getByText("This conversation is no longer available."),
+        ).toBeVisible();
+        await expect(input(second)).toHaveCount(0);
+        sql(
+          `update public.csl_social_profiles set listed=true where user_id='${mika}'`,
+        );
+        await second.goBack();
+        await expect(shortcut).toBeVisible();
+        await shortcut.press("Enter");
+        await expect(second).toHaveURL(/#\/messages$/);
+        await expect(
+          second.getByRole("heading", { name: "Mika Reyes" }),
+        ).toBeFocused();
+        await expect(input(second)).toBeVisible();
+        await expect(second.getByText("Send the first message.")).toBeVisible();
+        await btn(second, "Back to inbox").click();
+        await expect(friend(second, mika)).toBeFocused();
+        await second.goBack();
+        await expect(shortcut).toBeVisible();
         for (const p of [page, second]) {
           await p.getByRole("link", { name: "Messages", exact: true }).click();
           await expect(btn(p, "Message a friend")).toBeVisible();
@@ -396,6 +459,15 @@ test("private Cells thread uses the signed-in Supabase RPC and survives reconnec
         await page.getByRole("searchbox").fill("Lea");
         await friend(page, lea).press("Enter");
         await expect(input(page)).toBeVisible();
+        const oneLine = await input(page).evaluate((el) => el.clientHeight);
+        await input(page).fill(
+          "How does the cell membrane control which molecules move between the cytoplasm and the surrounding solution?",
+        );
+        await expect(input(page)).toBeInViewport({ ratio: 1 });
+        expect(
+          await input(page).evaluate((el) => el.clientHeight),
+        ).toBeGreaterThan(oneLine);
+        await input(page).fill("");
         expect(
           await input(page).evaluate((el) =>
             parseFloat(getComputedStyle(el, "::placeholder").fontSize),
@@ -467,6 +539,15 @@ test("private Cells thread uses the signed-in Supabase RPC and survives reconnec
         await page.reload();
         await expect(page.locator(".letter")).toHaveCount(4);
         await expect(btn(page, "Try it")).toHaveCount(1);
+        // Reloading an activity must not leave an invisible Back step.
+        await btn(page, "Try it").click();
+        await expect(page.locator(".sample-reader h3")).toBeVisible();
+        await page.reload();
+        await expect(page.locator(".letter")).toHaveCount(4);
+        await btn(page, "Back to inbox").click();
+        await expect(friend(page, lea)).toBeFocused();
+        await friend(page, lea).press("Enter");
+        await expect(page.locator(".letter")).toHaveCount(4);
         await expect(second.locator(".letter")).toHaveCount(4, {
           timeout: 9000,
         });

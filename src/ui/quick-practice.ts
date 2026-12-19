@@ -19,11 +19,11 @@ function preview(
   id: Sample,
   trigger: HTMLElement,
   backLabel = "Back to subjects",
-  postcard = false,
+  postcard?: () => Promise<boolean>,
 ) {
   const deck = deckById(id)!;
   const body = h("div", { class: "sample-body" });
-  const { dialog, close } = modal(deck.name, [body], false, trigger);
+  const { dialog, close } = modal(deck.name, [body], false, trigger, postcard);
   dialog.classList.add("sample-dialog");
   dialog.dataset.branch = deck.branch;
   if (postcard) {
@@ -174,8 +174,10 @@ function preview(
   void load();
   return dialog;
 }
-export const openCellsPostcard = (trigger: HTMLElement) =>
-  preview("life.cells", trigger, "Return to messages", true);
+export const openCellsPostcard = (
+  trigger: HTMLElement,
+  returnToThread: () => Promise<boolean>,
+) => preview("life.cells", trigger, "Return to messages", returnToThread);
 
 export function cellsPreviewButton() {
   const start = button(

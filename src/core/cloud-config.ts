@@ -3,6 +3,25 @@ export interface CloudConfig {
   url: string;
   publishableKey: string;
 }
+
+// This only controls discoverability. Each call still requires the server's
+// enrollment, friendship and block checks, including on restored threads.
+export const classroomOrigin = "https://qevqgbuyboeudxlhfiik.supabase.co";
+export function isInboxTester(
+  origin: string,
+  identity: string | undefined,
+  user?: { id: string; role: string; username: string },
+) {
+  return !!(
+    origin &&
+    origin !== classroomOrigin &&
+    user &&
+    user.id !== "guest" &&
+    user.id === identity &&
+    user.role === "student" &&
+    /^(?:student1|student2|noel)@example\.test$/.test(user.username)
+  );
+}
 export function readCloudConfig(
   values: Record<string, string | undefined>,
 ): CloudConfig {

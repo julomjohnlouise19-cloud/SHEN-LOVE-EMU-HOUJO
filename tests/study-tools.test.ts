@@ -1,4 +1,5 @@
 import { it, expect, describe } from "vitest";
+import { classroomOrigin, isInboxTester } from "../src/core/cloud-config";
 import { helpTopic, helpArticle } from "../src/core/lab-guide";
 import { jerryConversation } from "../src/core/jerry";
 import { findAnswer } from "../src/core/tutor";
@@ -10,7 +11,53 @@ import { applyResult, execute } from "../src/core/commands";
 import { seededRng } from "../src/core/random";
 import type { Command } from "../src/core/types";
 
+it("limits private inbox entry to the signed-in test account on a separate service", () => {
+  const testProject = "https://cozy-backend-test.supabase.co";
+  const user = {
+    id: "mika",
+    role: "student",
+    username: "student1@example.test",
+  };
+  for (const username of [
+    "student1@example.test",
+    "student2@example.test",
+    "noel@example.test",
+  ])
+    expect(isInboxTester(testProject, user.id, { ...user, username })).toBe(
+      true,
+    );
+  expect(isInboxTester(classroomOrigin, user.id, user)).toBe(false);
+  expect(isInboxTester(testProject, "different", user)).toBe(false);
+  expect(isInboxTester(testProject, undefined)).toBe(false);
+  expect(isInboxTester(testProject, "guest", { ...user, id: "guest" })).toBe(
+    false,
+  );
+  expect(isInboxTester(testProject, user.id, { ...user, role: "admin" })).toBe(
+    false,
+  );
+  for (const username of [
+    "student1@gmail.com",
+    "stranger@example.test",
+    "noel@example.test.org",
+  ])
+    expect(isInboxTester(testProject, user.id, { ...user, username })).toBe(
+      false,
+    );
+});
+
 describe("JERRY", () => {
+  it("explains the inbox only where it is available and keeps games separate", () => {
+    const state = initialState("", "", 0);
+    const user = { ...state.users[0], id: "student" };
+    const guide = (key: "messages" | "duel", available: boolean) =>
+      helpArticle(key, user, state, "2026-01-01", true, available);
+    expect(guide("messages", true).target).toBe("/messages");
+    expect(guide("messages", true).body).toMatch(/Add postcard/);
+    expect(guide("messages", true).body).not.toMatch(/room|code/i);
+    expect(guide("duel", true).body).toMatch(/Partner games/);
+    expect(guide("messages", false).target).toBe("/friends");
+    expect(guide("messages", false).body).toMatch(/limited/);
+  });
   it("answers introductions in his own voice and leaves other questions intact", () => {
     for (const [question, expected] of Object.entries({
       "Hey, Jerry! What's your name?": /My name is JERRY/,
@@ -76,6 +123,10 @@ describe("JERRY", () => {
       "What are my learning streaks?": "goal",
       "How do daily quests work?": "quests",
       "How do I create a room?": "chat",
+      "How do I chat?": "messages",
+      "How do I message a friend?": "messages",
+      "Can I share a Cells postcard?": "messages",
+      "How do I open Partner games?": "duel",
       "How do I send feedback?": "feedback",
       "Where do I see class reports?": "reports",
       "Who can edit the question bank?": "content",

@@ -1,5 +1,5 @@
 import { classCredits } from "./store/platform";
-import { touchCommunityActivity } from "./store/community";
+import { showMessages, touchCommunityActivity } from "./store/community";
 import { cloudEnabled, passwordRecoveryActive } from "./store/cloud";
 import { passwordRecoveryModal, authModal } from "./ui/auth";
 import { updateCloudNotices } from "./ui/cloud-status";
@@ -206,11 +206,9 @@ async function render() {
     if (path === "/") page = dashboard();
     else if (
       path === "/messages" &&
-      ((import.meta.env.VITE_MESSAGES_PREVIEW === "true" && !cloudEnabled) ||
-        (import.meta.env.VITE_MESSAGES_STAGING === "true" &&
-          cloudEnabled &&
-          user.role === "student" &&
-          user.id !== "guest"))
+      (import.meta.env.VITE_MESSAGES_PREVIEW === "true" ||
+        import.meta.env.VITE_BACKEND_MODE === "supabase") &&
+      showMessages()
     )
       page = (await import("./ui/messages")).messagesPage();
     else if (path === "/growth")

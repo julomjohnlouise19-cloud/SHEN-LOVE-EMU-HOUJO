@@ -1,6 +1,6 @@
 # The Cozy Science Lab · Private Messages test
 
-This is a separate test build. **Leave the existing classroom project and GitHub Pages unchanged.** The older SQL rehearsal ended with ROLLBACK. You do not need to edit that file or run it again.
+Use a separate Supabase test project. **Leave the existing classroom project and GitHub Pages unchanged.** The older SQL rehearsal ended with ROLLBACK. You do not need to edit that file or run it again.
 
 ## 1. Set up a test project
 
@@ -20,6 +20,10 @@ This is a separate test build. **Leave the existing classroom project and GitHub
 The combined installer wraps `supabase/messages-staging.sql` and `supabase/messages-testers.sql` in one transaction after verifying the accounts. A failed enrollment rolls back the installation. Repeating a successful installation preserves the test conversation. No friendships are created automatically. Temporary developer files under `scripts/` are never SQL Editor input. Keep row level security enabled. No public table grants, public Realtime channels, Storage bucket changes, SMTP changes or service-role key are needed for Messages. The test client checks for updates every three seconds while its tab is visible.
 
 ## 2. Open the private preview
+
+The regular site also supports this test on the separate project. In a private build configured for that project's Supabase URL and publishable key, sign in normally. No Messages flag or extra installer is required after enrollment. The classroom backend stays unchanged. The UI checks the current verified account and project. The database decides whether each request is permitted.
+
+For a quick check, open **Together → Science friends → My friends**. Choose **Message** beside an accepted friend. The site checks the latest inbox before opening a conversation. Use **Back to inbox** to return to Messages. Partner games are separate. JERRY can explain both paths.
 
 With the single-file preview, run `node Cozy-Messages.mjs`. It uses only Node.js 24 and listens on the local computer. It does not run the SQL or create users.
 
@@ -56,6 +60,8 @@ delete from csl_private.dm_testers;
 The next authorized check will deny access. Close any open test tabs. Re-enrollment restores eligibility for still-accepted friends. Removing access does not erase messages. There is no automatic expiry or live moderation queue in this test. Before a student rollout, agree on retention, deletion, escalation, responsible reviewers and student privacy notices. A production review and separate authorization are required.
 
 ## Developer verification
+
+Run `CSL_SITE=true npm run e2e:messages` to exercise the ordinary connected build at the Pages base path with both launcher flags disabled. The same suite covers a stale shortcut after a sharing change, keyboard focus, reload during a postcard, and privacy checks. The tests use the isolated PostgreSQL setup below.
 
 Run `npm run pack:messages` to write `dist-rehearsal/Cozy-Messages.mjs` using placeholder configuration. Run `CSL_PORTABLE=true npm run e2e:messages` on a POSIX shell to test that file against the isolated database. The launcher prompts separately for the project URL and publishable key. Its `--sql` option only prints SQL.
 

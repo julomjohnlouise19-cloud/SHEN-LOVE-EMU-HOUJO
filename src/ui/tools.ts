@@ -1,4 +1,5 @@
 import { currentUser } from "../store";
+import { testInboxAvailable } from "../store/community";
 import { getColorMode, saveColorMode } from "../store/color-mode";
 import { soundEnabled, saveSound } from "../store/experience";
 import { activitySound } from "./activity-audio";
@@ -8,7 +9,12 @@ import { icon, jerry } from "./svg";
 export function studyTools(close?: () => void) {
   const owner = currentUser()!.id;
   const room = button(
-    h("span", null, icon("classmates", 20), "Chat & games"),
+    h(
+      "span",
+      null,
+      icon("classmates", 20),
+      testInboxAvailable() ? "Partner games" : "Chat & games",
+    ),
     async () => {
       const { studyRoom } = await import("./study-room");
       if (currentUser()?.id !== owner) return;

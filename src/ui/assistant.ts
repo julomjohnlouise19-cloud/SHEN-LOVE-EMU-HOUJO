@@ -2,6 +2,7 @@ import { currentUser, getState, guestSession } from "../store";
 import { helpTopic, helpArticle, type HelpTopic } from "../core/lab-guide";
 import { jerryConversation } from "../core/jerry";
 import { cloudEnabled } from "../store/cloud";
+import { testInboxAvailable } from "../store/community";
 import { learningToday } from "./learning-day";
 import { go } from "./actions";
 import { authModal, profileModal, logoutModal } from "./auth";
@@ -30,6 +31,7 @@ const followUps: Partial<Record<HelpTopic, string[]>> = {
   notebook: ["How do I export my notes?", "How do I insert an image?"],
   image: ["How do I format text?", "How do I export my notes?"],
   format: ["How do I insert an image?", "How do I export my notes?"],
+  messages: ["How do I add friends?", "How do I play with a friend?"],
   chat: ["How do I play with a friend?", "How do I add friends?"],
   duel: ["How do I join a room?", "How do I add friends?"],
   photo: ["How do I edit my banner?", "Who sees my profile photo?"],
@@ -91,7 +93,8 @@ export function assistant() {
         profile: "Open profile",
         photo: "Edit profile photo",
         search: "Search the lab",
-        room: "Open chat & games",
+        room: testInboxAvailable() ? "Open partner games" : "Open chat & games",
+        "/messages": "Open Messages",
         calendar: "Open learning calendar",
         "/growth": "My growth",
         "/suggestions": "Suggestion box",
@@ -211,6 +214,7 @@ export function assistant() {
           getState(),
           learningToday(),
           cloudEnabled,
+          testInboxAvailable(),
         );
         topic = requested;
         previous = "";
