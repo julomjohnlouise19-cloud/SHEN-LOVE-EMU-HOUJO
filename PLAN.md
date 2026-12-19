@@ -706,11 +706,13 @@ Application commit 857acff0e42d0dbe3982219eb1cd1af852bc47e0 is published. [Run 4
 - [x] Check the local build, types, lint, unit tests, science content, reading library, PostgreSQL grading and permissions, focused browser flows and Pages offline path. The existing Pages workflow checks the connected build and public file hashes.
 - [ ] Keep the school inbox disabled pending a named reviewer, report procedure and approved retention and deletion rules. Test credentials and private launcher settings remain outside the public build.
 
-### Unpublished study flow and offline maintenance
+### Study flow and offline maintenance
 
 - [x] Preserve committed quiz explanations across a refresh. Check incomplete matching, per-round hints, saved responses, Next, retry, reward replay, cross-tab garden state and recovery after refocusing a notebook search.
 - [x] Improve phone sign-in and quiz spacing, keyboard focus, the enlarged welcome notice and private rehearsal controls. Verify that guest labels and checked-answer status describe what is actually stored.
 - [x] Defer screens outside the initial route. Separate release installation from runtime navigation, verify offline handbooks and exercise an interrupted update with a fictional recovery URL.
 - [x] Check private threads with fictional accounts, service failures, denied access and a disposable database. Preserve the production exclusion from D-169.
-- [ ] Confirm the hosted Supabase configuration, external reference availability and email delivery separately. Keep the branch unpublished and leave classroom messaging disabled.
+- [x] Confirm hosted Supabase readiness and an isolated Realtime broadcast. The public build still excludes classroom messaging.
+- [ ] Confirm real verification email delivery separately and recheck the DepEd and PHIVOLCS references when the external sites are available.
 - [x] Local verification passed for lint, strict types, 141 unit tests, science, reading, SQL generation and disposable PostgreSQL. Browser coverage included 124 local and 119 simulated cloud cases. After the last welcome spacing fix, 31 local and 29 simulated cloud cases plus both Pages checks passed. These counts overlap. The upgrade and rollback rehearsals each preserved the saved guest note and offline Cells practice.
+- [x] Reproduce logout followed by reload with a pending browser write. Revoke tab access immediately and check both the interrupted and completed paths. All 11 welcome and field guide scenarios passed twice after the fix.

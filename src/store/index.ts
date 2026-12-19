@@ -285,6 +285,8 @@ export async function guestSession() {
 export async function logout() {
   const token = sessionToken();
   try {
+    // A reload can interrupt revocation while another tab holds the write lock.
+    sessionStorage.removeItem("csl:session");
     if (cloudEnabled && cloudUserId()) await cloudLogout();
     if (token)
       await adapter.transaction([KEY], (tx) => {
@@ -298,7 +300,6 @@ export async function logout() {
   } finally {
     clearLab();
     clearPrivatePhotos();
-    sessionStorage.removeItem("csl:session");
     listeners.forEach((fn) => fn());
   }
 }

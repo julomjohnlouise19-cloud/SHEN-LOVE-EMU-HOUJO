@@ -227,6 +227,28 @@ test("cross-tab revocation closes private profile dialogs while the other tab st
   await other.close();
 });
 
+test("reloading during a queued logout cannot reopen the student's lab", async ({
+  page,
+}) => {
+  await join(page);
+  await page.getByRole("button", { name: "Log out", exact: true }).click();
+  // Hold the shared write lock until reload to simulate another tab saving.
+  await page.evaluate(
+    () =>
+      new Promise<void>((locked) => {
+        void navigator.locks.request("csl:tx", () => {
+          locked();
+          return new Promise<void>(() => {});
+        });
+      }),
+  );
+  await page.getByRole("button", { name: "Log out now" }).click();
+  await page.reload();
+  await expect(page.getByRole("heading", { name: welcomeTitle })).toBeVisible();
+  await expect(page.locator(".my-lab")).toHaveCount(0);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
 test("logout clears the tab credential even if browser storage rejects the revocation write", async ({
   page,
 }) => {

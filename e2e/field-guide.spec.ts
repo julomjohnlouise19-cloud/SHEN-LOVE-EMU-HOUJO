@@ -25,6 +25,8 @@ for (const narrow of [true, false])
     await expect(page.locator(".my-lab")).toBeVisible();
     await btn("Log out").click();
     await btn("Log out now").click();
+    await expect(btn("Explore as guest")).toBeVisible();
+    await expect(page.locator(".my-lab")).toHaveCount(0);
     const cdp = await context.newCDPSession(page);
     await cdp.send("Network.enable");
     await cdp.send("Network.emulateNetworkConditions", {
