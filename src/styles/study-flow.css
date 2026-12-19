@@ -1,6 +1,7 @@
 /* Use the same primary action and focus treatment across all color stories. */
 .welcome-copy .welcome-actions {
   display: grid;
+  align-items: stretch;
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
   gap: 8px;
   max-width: 420px;
@@ -202,7 +203,30 @@
   min-height: 44px;
   font-size: 0.875rem;
 }
-.play-page .play-topline .pill,
+.play-page .play-context {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin-bottom: 4px;
+}
+.play-page .play-context .eyebrow {
+  margin: 0;
+  color: var(--lab-muted);
+}
+.play-page .play-header {
+  flex-wrap: wrap;
+  align-items: baseline;
+}
+.play-page .play-header h1 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.play-page .play-context .pill {
+  padding: 4px 8px;
+}
+.play-page .play-context .pill,
 .play-page .play-counter,
 .results-page > .fine-print {
   font-size: 0.8125rem;
@@ -221,6 +245,11 @@
   .welcome-copy .welcome-actions,
   .welcome-copy .welcome-storage {
     margin-inline: auto;
+  }
+  /* Keep the first line and wrapped lines clear of the floating helper. */
+  .welcome-copy .welcome-storage {
+    padding-inline-start: 24px;
+    text-align: start;
   }
   .welcome-hub .welcome-main .welcome-hero {
     padding-block: 8px;
@@ -311,6 +340,13 @@
     :is(.activity-entry-mini-map, .eyebrow) {
     display: none;
   }
+  /* Back already links to the branch. Keep the two distinct destinations
+     here and show the branch and lesson once in the header below. */
+  .main[data-page-route^="/play/"]:has(.play-page)
+    .breadcrumbs
+    :is(li:nth-child(n + 3), li:nth-child(2) > span) {
+    display: none;
+  }
   .play-page .play-topline {
     margin-bottom: 8px;
     gap: 8px;
@@ -365,8 +401,5 @@
   .sample-dialog .sample-body h3 {
     font-size: 1.25rem;
     margin-bottom: 0;
-  }
-  .play-page .play-topline .pill {
-    margin-left: auto;
   }
 }

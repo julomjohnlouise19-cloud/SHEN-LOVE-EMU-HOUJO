@@ -184,3 +184,79 @@ test("a student resumes the same Cells round and reviews only the due miss", asy
   await expect(score).toContainText("7 of 8 correct");
   await expect(button("Retry missed questions")).toHaveCount(0);
 });
+
+test("matching answers stay incomplete on refocus and checked feedback survives reload exactly once", async ({
+  page,
+}) => {
+  await exploreAsGuest(page);
+  const match = (cells as Question[]).find((q) => q.type === "match")!;
+  const next = (cells as Question[]).find(
+    (q) => q.level === match.level && q.type === "mcq",
+  )!;
+  await page.evaluate(
+    ({ match, next }) => {
+      const state = JSON.parse(localStorage.getItem("csl:state")!) as AppState;
+      for (const id of ["match-first", "retry-choice"])
+        state.runs.push({
+          id,
+          userId: "guest",
+          deckId: match.deckId,
+          level: match.level,
+          mode: "practice",
+          ids: id === "match-first" ? [match.id, next.id] : [next.id],
+          answers: [],
+          completed: false,
+          created: Date.now(),
+        });
+      state.rev++;
+      localStorage.setItem("csl:state", JSON.stringify(state));
+    },
+    { match, next },
+  );
+  await page.goto("/#/play/match-first");
+  await page.reload();
+  const selects = page.locator(".answer-area select");
+  const check = page.getByRole("button", { name: "Check my answer" });
+  await selects.first().selectOption({ index: 1 });
+  await expect(check).toBeDisabled();
+  const first = await selects.first().elementHandle();
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect.poll(() => first.evaluate((el) => el.isConnected)).toBe(false);
+  await expect(check).toBeDisabled();
+  for (const [key, value] of Object.entries(
+    match.answer as Record<string, string>,
+  ))
+    await page.getByLabel("Match " + key, { exact: true }).selectOption(value);
+  await check.press("Enter");
+  const feedback = page.locator(".answer-feedback > h3");
+  await expect(feedback).toContainText("That’s right!");
+  await page.reload();
+  await expect(feedback).toBeFocused();
+  await expect(selects.first()).toBeDisabled();
+  for (const [key, value] of Object.entries(
+    match.answer as Record<string, string>,
+  ))
+    await expect(page.getByLabel("Match " + key, { exact: true })).toHaveValue(
+      value,
+    );
+  await page.getByRole("button", { name: "Next question" }).press("Enter");
+  await expect(page.locator(".question-card h2")).toHaveText(next.prompt);
+  await page.reload();
+  await expect(page.locator(".question-card h2")).toHaveText(next.prompt);
+  await page.getByRole("button", { name: "A little hint?" }).click();
+  const choices = page.locator(".answer-option");
+  await expect(choices).toHaveCount(next.options!.length - 1);
+  await page.goto("/#/play/retry-choice");
+  await expect(choices).toHaveCount(next.options!.length);
+  await expect(
+    page.getByRole("button", { name: "A little hint?" }),
+  ).toBeEnabled();
+  expect(
+    await page.evaluate(
+      () =>
+        (JSON.parse(localStorage.getItem("csl:state")!) as AppState).runs.find(
+          (r) => r.id === "match-first",
+        )!.answers.length,
+    ),
+  ).toBe(1);
+});

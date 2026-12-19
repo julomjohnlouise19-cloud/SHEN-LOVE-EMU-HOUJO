@@ -8,14 +8,28 @@ import { pageHeading } from "./shell";
 import { readDraft } from "../store/writing";
 import "../styles/notebooks.css";
 
+let pageRequest = 0;
 export async function openPage(
   note?: ScienceNote,
   book?: string,
   recover = false,
 ) {
   const owner = currentUser()?.id;
-  const { writePage } = await import("./writer");
-  if (owner && currentUser()?.id === owner) writePage(note, book, recover);
+  const route = location.hash;
+  const request = ++pageRequest;
+  const writer = await import("./writer").catch(() => null);
+  if (
+    !owner ||
+    currentUser()?.id !== owner ||
+    location.hash !== route ||
+    request !== pageRequest
+  )
+    return;
+  if (!writer) {
+    toast("The editor couldn’t load. Reconnect and reload your notebook.");
+    return;
+  }
+  writer.writePage(note, book, recover);
 }
 function manageBook(book?: Notebook) {
   const name = input("name", "e.g. Earth science", book?.name);
@@ -72,7 +86,7 @@ function removePage(note: ScienceNote) {
     ),
   ]);
 }
-export async function notebookPage() {
+export async function notebookPage(query = "") {
   const user = currentUser()!,
     books = notebooks(user);
   const chosen = new URLSearchParams(location.hash.split("?")[1]).get("book");
@@ -80,6 +94,8 @@ export async function notebookPage() {
   const pages = [...user.notes].reverse();
   const search = h("input", {
     type: "search",
+    value: query,
+    id: "notebook-search",
     placeholder: "Search your pages",
     "aria-label": "Search your pages",
     maxlength: 100,

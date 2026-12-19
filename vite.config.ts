@@ -105,6 +105,8 @@ export default defineConfig(({ mode }) => {
               ),
             );
           }
+          const html = bundle["index.html"];
+          if (html?.type === "asset") digest.update(html.source);
           const version = digest.digest("hex").slice(0, 12);
           await writeFile(
             resolve(options.dir ?? "dist", "sw.js"),

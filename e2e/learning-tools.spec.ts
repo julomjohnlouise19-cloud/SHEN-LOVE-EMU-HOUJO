@@ -288,3 +288,22 @@ test("JERRY stays at the lower left from welcome to a lesson and opens real sett
     page.getByRole("dialog", { name: "Your profile photo" }),
   ).toBeVisible();
 });
+
+test("returning to the notebook tab preserves the filter, results and caret", async ({
+  page,
+}) => {
+  await exploreAsGuest(page, "/#/notebook");
+  const search = page.getByRole("searchbox", { name: "Search your pages" });
+  await search.fill("capillary");
+  await search.press("ArrowLeft");
+  const old = await search.elementHandle();
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect.poll(() => old.evaluate((el) => el.isConnected)).toBe(false);
+  await expect(search).toHaveValue("capillary");
+  await expect(search).toBeFocused();
+  await expect(
+    page.getByRole("button", { name: "Clear search" }),
+  ).toBeVisible();
+  await search.press("Backspace");
+  await expect(search).toHaveValue("capillay");
+});

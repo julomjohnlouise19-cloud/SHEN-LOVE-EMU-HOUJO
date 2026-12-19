@@ -91,6 +91,11 @@ try {
   await msg(mika).focus();
   await mika.setViewportSize({ width: 390, height: 505 });
   await expect(msg(mika)).toBeInViewport({ ratio: 1 });
+  for (const label of ["Send", "Try it"]) {
+    const control = btn(mika, label);
+    await expect(control).toHaveCSS("background-color", "rgb(169, 228, 200)");
+    await expect(control).toHaveCSS("color", "rgb(16, 45, 35)");
+  }
   await snap(mika, "keyboard-viewport");
   await mika.setViewportSize({ width: 390, height: 844 });
   await snap(mika, "postcard-dark");
@@ -126,6 +131,10 @@ try {
   await btn(mika, "Send").click();
   const retry = btn(mika, "Retry");
   await expect(retry).toBeVisible();
+  await expect(mika.locator(".letter-status")).toContainText("Offline");
+  await expect(mika.locator("[data-connection-notice]")).toBeHidden();
+  await expect(mika.locator("#toasts")).not.toContainText("You’re offline");
+  await expect(retry).toBeInViewport({ ratio: 1 });
   await snap(mika, "retry");
   await mika.context().setOffline(false);
   await retry.evaluate((el) => {

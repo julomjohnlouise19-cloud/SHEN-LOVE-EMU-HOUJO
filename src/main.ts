@@ -58,23 +58,6 @@ import { h, toast, button, download, modal } from "./ui/dom";
 import { shell, empty, resetNavigation } from "./ui/shell";
 import { jerryLauncher } from "./ui/tools";
 import { mountDiscovery } from "./ui/discovery";
-import { dashboard } from "./ui/dashboard";
-import {
-  branchPage,
-  islandPage,
-  restoreIslandStop,
-  startDeck,
-  openTopicFinder,
-} from "./ui/learn";
-import { playPage } from "./ui/play";
-import { shopPage } from "./ui/shop";
-import {
-  reviewPage,
-  spinPage,
-  questsPage,
-  leaderboardPage,
-  labPage,
-} from "./ui/extras";
 import { welcomeHub } from "./ui/welcome";
 import { APP_NAME, brandLink } from "./ui/branding";
 import { updateConnectionNotices } from "./ui/connectivity";
@@ -202,8 +185,9 @@ async function render() {
   )
     return;
   let page: HTMLElement;
+  let restoreIsland: ((page: HTMLElement) => void) | undefined;
   try {
-    if (path === "/") page = dashboard();
+    if (path === "/") page = (await import("./ui/dashboard")).dashboard();
     else if (
       path === "/messages" &&
       (import.meta.env.VITE_MESSAGES_PREVIEW === "true" ||
@@ -213,42 +197,55 @@ async function render() {
       page = (await import("./ui/messages")).messagesPage();
     else if (path === "/growth")
       page = (await import("./ui/growth")).growthPage();
-    else if (path === "/island") page = islandPage();
-    else if (
+    else if (path === "/island") {
+      const island = await import("./ui/learn");
+      page = island.islandPage();
+      restoreIsland = island.restoreIslandStop;
+    } else if (
       path === "/island/activities" ||
       path.startsWith("/island/activities/")
     )
       page = await (
         await import("./ui/activities")
       ).activitiesPage(path.split("/")[3] ?? "");
-    else if (path.startsWith("/branch/")) page = branchPage(path.split("/")[2]);
+    else if (path.startsWith("/branch/"))
+      page = (await import("./ui/learn")).branchPage(path.split("/")[2]);
     else if (path.startsWith("/play/"))
-      page = await playPage(path.split("/")[2]);
+      page = await (await import("./ui/play")).playPage(path.split("/")[2]);
     else if (path === "/sources")
       page = await (await import("./ui/sources")).sourcesPage();
     else if (path === "/suggestions" || path === "/teacher/suggestions")
       page = await (
         await import("./ui/suggestions")
       ).suggestionsPage(path.startsWith("/teacher"));
-    else if (path === "/review") page = await reviewPage();
-    else if (path === "/notebook")
-      page = await (await import("./ui/notebook")).notebookPage();
-    else if (path === "/shop")
+    else if (path === "/review")
+      page = await (await import("./ui/extras")).reviewPage();
+    else if (path === "/notebook") {
+      const { notebookPage } = await import("./ui/notebook");
+      const filter =
+        activeRoute === location.hash && !identityChanged
+          ? app.querySelector<HTMLInputElement>("#notebook-search")
+          : null;
+      page = await notebookPage(filter?.value);
+    } else if (path === "/shop")
       page =
         cloudEnabled && user.id !== "guest"
           ? await (await import("./ui/class-shop")).classShopPage()
-          : shopPage();
-    else if (path === "/spin") page = await spinPage();
+          : (await import("./ui/shop")).shopPage();
+    else if (path === "/spin")
+      page = await (await import("./ui/extras")).spinPage();
     else if (path === "/daily-rewards")
       page = await (await import("./ui/daily-calendar")).dailyCalendarPage();
-    else if (path === "/quests") page = questsPage();
+    else if (path === "/quests")
+      page = (await import("./ui/extras")).questsPage();
     else if (path === "/leaderboard")
       page = cloudEnabled
         ? await (await import("./ui/community")).studentLeaderboardPage()
-        : leaderboardPage();
+        : (await import("./ui/extras")).leaderboardPage();
     else if (path === "/friends")
       page = await (await import("./ui/community")).friendsPage();
-    else if (path === "/experiment") page = labPage();
+    else if (path === "/experiment")
+      page = (await import("./ui/extras")).labPage();
     else if (path === "/records" && cloudEnabled)
       page = await (await import("./ui/records")).recordsPage();
     else if (path === "/teacher" || path.startsWith("/teacher/"))
@@ -279,7 +276,9 @@ async function render() {
           "Accept this little challenge",
           async () => {
             try {
-              await startDeck(
+              await (
+                await import("./ui/learn")
+              ).startDeck(
                 deck,
                 level as "easy" | "medium" | "hard",
                 "practice",
@@ -335,6 +334,21 @@ async function render() {
       ? app.querySelector<HTMLElement>(".guide-host:has(.welcome-guide)")
       : null;
   app.replaceChildren(shell(page, path, guide));
+  if (
+    !routeChanged &&
+    !identityChanged &&
+    focused instanceof HTMLInputElement &&
+    focused.id === "notebook-search" &&
+    !document.querySelector("dialog[open]")
+  ) {
+    const search = page.querySelector<HTMLInputElement>("#notebook-search");
+    search?.focus({ preventScroll: true });
+    search?.setSelectionRange(
+      focused.selectionStart,
+      focused.selectionEnd,
+      focused.selectionDirection ?? "none",
+    );
+  }
   mountDiscovery(page);
   if (routeChanged && page.classList.contains("activities-page")) {
     const stop = history.state?.stop;
@@ -354,7 +368,7 @@ async function render() {
   }
   if (returningToIsland && path === "/island") {
     returningToIsland = false;
-    if (!identityChanged) restoreIslandStop(page);
+    if (!identityChanged) restoreIsland?.(page);
   }
   // Refreshes from the store or tab focus must not pull a reader back up.
   const stepChanged = previousStep !== page.dataset.quizStep;
@@ -423,7 +437,17 @@ window.addEventListener("keydown", (event) => {
   )
     return;
   event.preventDefault();
-  openTopicFinder();
+  const owner = currentUser()!.id;
+  void import("./ui/learn").then(
+    ({ openTopicFinder }) => {
+      if (
+        currentUser()?.id === owner &&
+        !document.querySelector("dialog[open]")
+      )
+        openTopicFinder();
+    },
+    () => toast("Couldn’t open search. Reconnect and try again."),
+  );
 });
 window.addEventListener("hashchange", (event) => {
   const from = new URL(event.oldURL).hash;
@@ -505,11 +529,13 @@ window.addEventListener("csl:platform", () => {
 });
 window.addEventListener("offline", () => {
   updateConnectionNotices();
-  toast("You’re offline. Keep exploring your saved science decks.");
+  if (!app.querySelector(".message-desk"))
+    toast("You’re offline. Keep exploring your saved science decks.");
 });
 window.addEventListener("online", () => {
   updateConnectionNotices();
-  toast("Back online. A whole island of science is ready.");
+  if (!app.querySelector(".message-desk"))
+    toast("Back online. A whole island of science is ready.");
 });
 try {
   await initStore();

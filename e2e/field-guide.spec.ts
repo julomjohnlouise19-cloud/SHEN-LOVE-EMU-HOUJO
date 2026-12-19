@@ -36,8 +36,9 @@ for (const narrow of [true, false])
     await page.reload();
     await btn("Sign in").press("Enter");
     await expect(page.locator(".auth-fields h3")).toBeFocused();
-    await credentials("wrong_example");
     const submit = btn("Welcome back");
+    if (narrow) await expect(submit).toBeInViewport({ ratio: 1 });
+    await credentials("wrong_example");
     await submit.scrollIntoViewIfNeeded();
     const y = await submit.evaluate((el: HTMLElement) => el.offsetTop);
     await submit.press("Enter");
@@ -79,6 +80,15 @@ for (const narrow of [true, false])
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(narrow ? 320 : 1366);
+    await btn("Log out").press("Enter");
+    await btn("Log out now").press("Enter");
+    await expect(btn("Explore as guest")).toBeVisible();
+    await page.goBack();
+    await expect(page).toHaveURL(/#\/welcome/);
+    await expect(btn("Explore as guest")).toBeVisible();
+    await expect(
+      page.locator(".question-card, .my-lab, .app-layout"),
+    ).toHaveCount(0);
   });
 
 test("Back during a landmark transition restores the chosen trail, scroll and focus without waiting for art", async ({

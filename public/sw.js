@@ -2,8 +2,18 @@ const CACHE = 'cozy-science-v1';
 const PRECACHE = [];
 const BASE_URL = new URL('./', self.location.href).pathname;
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(PRECACHE.length ? PRECACHE : [BASE_URL, `${BASE_URL}school-seal.webp`])));
-  self.skipWaiting();
+  // A new shell and its lazy chunks must become available as one release.
+  // Never replace a working snapshot with a partial network update.
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    try {
+      await cache.addAll(PRECACHE.length ? PRECACHE : [BASE_URL]);
+    } catch (error) {
+      await caches.delete(CACHE);
+      throw error;
+    }
+    await self.skipWaiting();
+  })());
 });
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('cozy-science-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
@@ -36,21 +46,27 @@ async function cachedResponse(request) {
   if (cached) return cachedDocument(request, cached);
   if (request.mode === 'navigate') return caches.match(BASE_URL, options);
 }
+const files = new Set(PRECACHE);
 self.addEventListener('fetch', event => {
-  if (event.request.method !== 'GET' || new URL(event.request.url).origin !== self.location.origin) return;
-  event.respondWith(fetch(event.request).then(async response => {
-    // An unavailable deployment asset can still have a valid cached copy.
-    if (response.status === 404 || response.status === 408 || response.status === 429 || response.status >= 500) {
-      const cached = await cachedResponse(event.request);
-      if (cached) return cached;
+  const request = event.request;
+  const url = new URL(request.url);
+  if (request.method !== 'GET' || url.origin !== self.location.origin) return;
+  const asset = files.has(url.pathname + url.search);
+  if (!asset && !(request.mode === 'navigate' && url.pathname.startsWith(BASE_URL))) return;
+  event.respondWith((async () => {
+    // Only the installer writes to Cache Storage. In particular, never persist
+    // recovery links, API responses or HTML referencing another build.
+    if (asset && request.cache === 'default' && url.pathname.startsWith(BASE_URL + 'assets/')) {
+      const bundled = await cachedResponse(request);
+      if (bundled) return bundled;
     }
-    // Partial PDF responses must not replace the complete cached handbook.
-    if (response.ok && response.status === 200) {
-      const copy = response.clone();
-      void caches.open(CACHE).then(cache => cache.put(event.request, copy));
+    try {
+      const response = await fetch(request);
+      if (response.status === 404 || response.status === 408 || response.status === 429 || response.status >= 500)
+        return (await cachedResponse(request)) || response;
+      return response;
+    } catch {
+      return (await cachedResponse(request)) || Response.error();
     }
-    return response;
-  }).catch(async () => {
-    return (await cachedResponse(event.request)) || Response.error();
-  }));
+  })());
 });

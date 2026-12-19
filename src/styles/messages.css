@@ -479,6 +479,10 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
+  /* Switch ink and paper together. Interpolating both crosses gray on gray. */
+  :root:not([data-motion="reduce"]) .message-desk button {
+    transition-property: box-shadow;
+  }
   :root:not([data-motion="reduce"]) .message-desk.in-thread .thread {
     animation: guide-fade var(--panel) linear;
   }

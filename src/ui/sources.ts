@@ -1,3 +1,10 @@
+import {
+  studyGuideModal,
+  studyGuideButton,
+  documentsShelf,
+} from "./study-library";
+import { illustrationsShelf, illustrationCount } from "./science-figures";
+import { guideByDeck } from "../data/study-guides";
 import { branches, decks, deckById } from "../data/catalog";
 import {
   referencesFor,
@@ -172,9 +179,7 @@ export function sourceDetails(deckId: string, question?: Question) {
     localReading(deckId),
     button(
       `Read the complete ${deck?.name ?? "science"} study guide`,
-      async () => {
-        (await import("./study-library")).studyGuideModal(deckId);
-      },
+      () => studyGuideModal(deckId),
       "button outline",
     ),
     h("h3", { class: "publisher-heading" }, "Supporting publications"),
@@ -248,17 +253,7 @@ async function createStudyRoom(
   owner: string | undefined,
   initial: ReadingShelf,
 ) {
-  const [
-    { studyGuideButton, documentsShelf },
-    { periodicTableShelf },
-    { illustrationsShelf, illustrationCount },
-    { guideByDeck },
-  ] = await Promise.all([
-    import("./study-library"),
-    import("./periodic-table"),
-    import("./science-figures"),
-    import("../data/study-guides"),
-  ]);
+  const { periodicTableShelf } = await import("./periodic-table");
   const list = h("div", { class: "reading-grid" });
   const search = input("source-search", "Find a science topic…", "", "search");
   search.required = false;

@@ -20,8 +20,7 @@ import {
 } from "./experience-controls";
 import { activitySound } from "./activity-audio";
 import { announceAchievements } from "./achievement-updates";
-let feedbackRun = "",
-  feedbackIndex = -1;
+import { setFeedback, viewingFeedback } from "../store/quiz-view";
 import { sourceButton } from "./sources";
 import {
   incorrectChoiceRationale,
@@ -43,8 +42,7 @@ export async function playPage(runId: string) {
     );
   const bank = await loadDeck(run.deckId),
     deck = deckById(run.deckId)!;
-  const revealing =
-    feedbackRun === runId && feedbackIndex === run.answers.length - 1;
+  const revealing = viewingFeedback(run.userId, runId, run.answers.length);
   if (run.completed && !revealing) return resultPage(runId);
   const index = revealing ? run.answers.length - 1 : run.answers.length,
     q = bank.find((q) => q.id === run.ids[index]);
@@ -60,7 +58,8 @@ export async function playPage(runId: string) {
       ),
     );
   const result = revealing ? run.answers[index] : undefined;
-  let value: Answer = selectedAnswers.get(`${runId}:${q.id}`) ?? "";
+  const cardKey = `${run.userId}:${runId}:${index}`;
+  let value: Answer = result?.value ?? selectedAnswers.get(cardKey) ?? "";
   const answerArea = h("div", { class: "answer-area" });
   const submit = button("Check my answer", () => undefined, "button primary", {
     type: "submit",
@@ -68,7 +67,7 @@ export async function playPage(runId: string) {
   });
   const update = (answer: Answer) => {
     value = answer;
-    selectedAnswers.set(`${runId}:${q.id}`, answer);
+    selectedAnswers.set(cardKey, answer);
     submit.disabled =
       revealing || !answer || (Array.isArray(answer) && answer.length === 0);
   };
@@ -80,7 +79,7 @@ export async function playPage(runId: string) {
             q.options!.map((o) => o.id),
             seededRng(hashSeed(q.id)),
           );
-    update(order);
+    if (!revealing) update(order);
     const moveStep = (index: number, direction: -1 | 1) => {
       const target = index + direction;
       [order[index], order[target]] = [order[target], order[index]];
@@ -143,6 +142,7 @@ export async function playPage(runId: string) {
       );
     const answers: Record<string, string> =
       typeof value === "object" && !Array.isArray(value) ? { ...value } : {};
+    submit.disabled = revealing || pairs.some(([k]) => !answers[k]);
     for (const [key] of pairs) {
       const select = h(
         "select",
@@ -168,8 +168,7 @@ export async function playPage(runId: string) {
       );
     }
   } else if (q.options) {
-    if (revealing && result) value = result.value;
-    const excluded = hints.has(q.id)
+    const excluded = hints.has(cardKey)
       ? q.options.find((option) => option.id !== q.answer)
       : undefined;
     for (const [i, option] of q.options.entries()) {
@@ -223,8 +222,6 @@ export async function playPage(runId: string) {
         if (revealing || submit.disabled) return;
         clearCelebration();
         submit.disabled = true;
-        feedbackRun = runId;
-        feedbackIndex = index;
         try {
           const owner = currentUser()?.id;
           const events = await dispatch({
@@ -234,6 +231,8 @@ export async function playPage(runId: string) {
             value,
           });
           if (owner && currentUser()?.id === owner) {
+            setFeedback(owner, runId, index + 1);
+            selectedAnswers.delete(cardKey);
             if (soundEnabled(owner))
               void activitySound(
                 events.some((event) => event.type === "LevelUp")
@@ -261,8 +260,6 @@ export async function playPage(runId: string) {
           }
           refresh();
         } catch (e) {
-          feedbackRun = "";
-          feedbackIndex = -1;
           toast(e instanceof Error ? e.message : "Please try again.");
           submit.disabled = false;
         }
@@ -278,10 +275,10 @@ export async function playPage(runId: string) {
               "span",
               null,
               icon("sparkles", 15),
-              hints.has(q.id) ? "You’ve got this" : "A little hint?",
+              hints.has(cardKey) ? "You’ve got this" : "A little hint?",
             ),
             () => {
-              hints.add(q.id);
+              hints.add(cardKey);
               if (q.type === "order" && Array.isArray(q.answer))
                 toast(
                   `Start with: ${q.options?.find((o) => o.id === (q.answer as string[])[0])?.text}.`,
@@ -303,13 +300,13 @@ export async function playPage(runId: string) {
                 );
               else {
                 if (value === q.options.find((o) => o.id !== q.answer)?.id)
-                  selectedAnswers.delete(`${runId}:${q.id}`);
+                  selectedAnswers.delete(cardKey);
                 toast("One unlikely choice is tucked away. Take another look.");
               }
               refresh();
             },
             "text-button",
-            { disabled: hints.has(q.id) },
+            { disabled: hints.has(cardKey) },
           ),
           submit,
         )
@@ -333,7 +330,9 @@ export async function playPage(runId: string) {
             h(
               "p",
               { class: "muted" },
-              "Your answers are saved. You can resume this deck from your lab.",
+              run.completed
+                ? "This round is complete. Choose See my discoveries to review your results."
+                : "Checked answers are saved in this browser. Resume this round from My lab. Check your current answer first if you want it counted.",
             ),
             button(
               "Keep discovering",
@@ -352,6 +351,11 @@ export async function playPage(runId: string) {
         },
         "text-button",
       ),
+    ),
+    h(
+      "div",
+      { class: "play-context" },
+      h("p", { class: "eyebrow" }, branchById(deck.branch)?.name),
       h(
         "span",
         { class: "pill" },
@@ -367,12 +371,7 @@ export async function playPage(runId: string) {
     h(
       "div",
       { class: "play-header" },
-      h(
-        "div",
-        null,
-        h("p", { class: "eyebrow" }, branchById(deck.branch)?.name),
-        h("h1", null, deck.name),
-      ),
+      h("h1", null, deck.name),
       h(
         "span",
         { class: "play-counter" },
@@ -530,8 +529,8 @@ export async function playPage(runId: string) {
                       "#toasts .toast:has(.achievement-toast-copy)",
                     )
                     .forEach((node) => node.remove());
-                  feedbackRun = "";
-                  feedbackIndex = -1;
+                  hints.delete(cardKey);
+                  setFeedback(run.userId, runId, 0);
                   refresh();
                 },
                 "button primary",

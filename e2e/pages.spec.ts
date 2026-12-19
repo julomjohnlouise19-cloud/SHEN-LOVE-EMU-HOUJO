@@ -259,3 +259,54 @@ test("GitHub Pages loads styles, fonts, decks and offline assets under the repos
   await expect(page.locator(".sample-options button")).toHaveCount(4);
   await context.setOffline(false);
 });
+
+test("an interrupted update cannot replace the last working offline shell or cache private URLs", async ({
+  page,
+  context,
+}) => {
+  const base = String(test.info().project.use.baseURL);
+  await page.goto(base);
+  await page.locator(".welcome-try").waitFor();
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+    if (!navigator.serviceWorker.controller)
+      await new Promise<void>((resolve) =>
+        navigator.serviceWorker.addEventListener(
+          "controllerchange",
+          () => resolve(),
+          { once: true },
+        ),
+      );
+  });
+  const incoming =
+    '<!doctype html><link rel="icon" href="data:,"><title>Updating</title><p>Next release</p>';
+  await context.route(base + "**", (route) => {
+    const target = new URL(route.request().url());
+    if (target.pathname !== new URL(base).pathname) return route.continue();
+    return route.fulfill({
+      contentType: "text/html",
+      status: 200,
+      body: incoming,
+    });
+  });
+  // A successful network response is not proof the rest of that release installed.
+  await page.goto(base + "?flow=recovery&code=fictional-test-code");
+  await expect(page).toHaveTitle("Updating");
+  await page.goto(base);
+  await expect(page).toHaveTitle("Updating");
+  const cached = await page.evaluate(async () => {
+    const result = [];
+    for (const key of await caches.keys()) {
+      for (const request of await (await caches.open(key)).keys())
+        result.push(request.url);
+    }
+    return result;
+  });
+  expect(cached.some((url) => url.includes("fictional-test-code"))).toBe(false);
+  await context.unroute(base + "**");
+  await context.setOffline(true);
+  await page.reload();
+  await page.getByRole("button", { name: "Try a 3-question quiz" }).click();
+  await page.getByRole("button", { name: "Nucleus", exact: true }).click();
+  await expect(page.locator(".sample-feedback")).toContainText("Cell membrane");
+});

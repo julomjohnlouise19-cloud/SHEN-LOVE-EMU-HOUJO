@@ -1,4 +1,4 @@
-import { test, expect, exploreAsGuest } from "./fixtures";
+import { test, expect, exploreAsGuest, savedLearning } from "./fixtures";
 import cells from "../src/data/questions/life/cells.json" with { type: "json" };
 import type { Question } from "../src/core/types";
 
@@ -133,7 +133,27 @@ test("learning sounds, mute and motion choices persist and respect actual level-
       saved.rules.xpPerLevel * 2 - saved.rules.correctXP;
     localStorage.setItem("csl:state", JSON.stringify(saved));
   });
+  const afterLevelUp = await savedLearning(page);
   await page.reload();
+  // The static milestone remains part of feedback. Audio, confetti and the
+  // saved reward must not repeat until another answer earns them.
+  await expect(page.locator(".answer-feedback > h3")).toBeFocused();
+  await expect(page.locator(".growth-celebration")).toContainText("Level 2");
+  expect(await savedLearning(page)).toEqual(afterLevelUp);
+  expect(
+    await page.evaluate(() => {
+      const { confettiSeen, soundNotes } = window as unknown as {
+        confettiSeen: boolean;
+        soundNotes: number;
+      };
+      return { confettiSeen, soundNotes };
+    }),
+  ).toEqual({ confettiSeen: false, soundNotes: 0 });
+  await expect(page.locator(".play-counter strong")).toHaveText("1");
+  await page
+    .getByRole("button", { name: "Next question", exact: true })
+    .press("Enter");
+  await expect(page.locator(".play-counter strong")).toHaveText("2");
   await answer();
   await expect(page.locator(".growth-celebration")).toContainText("Level 3");
   await expect
@@ -206,9 +226,7 @@ test.describe("budget Android emulation", () => {
     await expect(
       page.getByRole("button", { name: "Log out", exact: true }),
     ).toBeVisible({ timeout: 30000 });
-    await page
-      .getByRole("link", { name: "My growth", exact: true })
-      .tap();
+    await page.getByRole("link", { name: "My growth", exact: true }).tap();
     await expect(page.locator(".growth-hero h2")).toHaveText(
       "Curious Seedling",
       { timeout: 30000 },

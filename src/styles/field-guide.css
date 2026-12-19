@@ -24,6 +24,21 @@
   font-weight: 565;
   letter-spacing: -0.035em;
 }
+.welcome-header .brand-title,
+.welcome-copy #welcome-title {
+  text-wrap: balance;
+}
+:root
+  .main
+  :is(
+    h1,
+    .question-card > h2,
+    .answer-feedback > h3
+  )[tabindex="-1"]:focus-visible {
+  outline: 2px solid var(--lab-brand);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
 :root .welcome-copy #welcome-title {
   font-size: clamp(34px, 5.1vw, 64px);
 }
@@ -150,6 +165,24 @@
     display: none;
   }
 }
+/* Width stays constant when the keyboard opens. Keep recovery, errors and
+   the submit target together even on a 320px phone. */
+@media (max-width: 370px) {
+  :root .auth-dialog:has(.signin-form) {
+    & .auth-story.journal-scene {
+      display: none;
+    }
+    & .auth-fields h3,
+    & .auth-fields .segmented,
+    & .signin-form > .field {
+      margin-block: 0 8px;
+    }
+    & .auth-forgot {
+      min-height: 44px;
+      margin-block: 0;
+    }
+  }
+}
 @keyframes guide-fade {
   from {
     opacity: 0.42;
@@ -200,7 +233,7 @@
     & .auth-dialog .auth-fields.has-edited {
       animation: none;
     }
-    & .main [data-arrival="page"] {
+    & .main [data-arrival="page"]:not(.message-desk) {
       animation: guide-fade var(--panel) linear;
     }
     & .main [data-arrival="lab"] .my-lab-welcome {

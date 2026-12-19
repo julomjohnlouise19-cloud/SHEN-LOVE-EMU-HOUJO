@@ -1,3 +1,4 @@
+import { studyGuideModal } from "./study-library";
 import { lessonIndex } from "../core/tutor";
 import { studyTools, quickPreferences } from "./tools";
 import { reducedMotion } from "../store/experience";
@@ -180,7 +181,6 @@ function topicFinder(beforeOpen?: () => void) {
       results.append(
         ...guides.map((guide) =>
           extra("Study guide", guide.name, async () => {
-            const { studyGuideModal } = await import("./study-library");
             if (currentUser()?.id !== user.id) return;
             beforeOpen();
             studyGuideModal(guide.deckId);

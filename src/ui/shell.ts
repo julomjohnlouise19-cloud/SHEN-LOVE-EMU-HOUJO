@@ -424,7 +424,7 @@ export function shell(
     "div",
     { class: "workspace" },
     header,
-    connectionNotice(),
+    page.classList.contains("message-desk") ? null : connectionNotice(),
     cloudNotice(),
     main,
     h(

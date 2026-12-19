@@ -252,3 +252,40 @@ test("logout clears the tab credential even if browser storage rejects the revoc
   await page.reload();
   await expect(page.getByRole("heading", { name: welcomeTitle })).toBeVisible();
 });
+
+test("enlarged welcome text clears JERRY and the guest actions align", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "Ask JERRY" })).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  for (const scale of [100, 125, 150]) {
+    await page.evaluate(
+      (value) => (document.documentElement.style.fontSize = value + "%"),
+      scale,
+    );
+    const guest = (await page
+      .getByRole("button", { name: "Explore as guest" })
+      .boundingBox())!;
+    const signIn = (await page
+      .getByRole("button", { name: "Sign in", exact: true })
+      .boundingBox())!;
+    expect(signIn.y).toBe(guest.y);
+    expect(signIn.height).toBe(guest.height);
+    const covered = await page.locator(".welcome-storage").evaluate((el) => {
+      const helper = document
+        .querySelector(".jerry-launcher")!
+        .getBoundingClientRect();
+      const text = document.createRange();
+      text.selectNodeContents(el.lastChild!);
+      return [...text.getClientRects()].some(
+        (line) =>
+          line.top < helper.bottom &&
+          line.bottom > helper.top &&
+          line.left < helper.right,
+      );
+    });
+    expect(covered).toBe(false);
+  }
+});
