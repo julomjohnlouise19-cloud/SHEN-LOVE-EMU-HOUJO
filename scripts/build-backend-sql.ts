@@ -73,7 +73,39 @@ const dailyCalendar = await readFile("supabase/daily-calendar.sql", "utf8");
 const dailyWheel = await readFile("supabase/daily-wheel.sql", "utf8");
 const teacher = await readFile("supabase/teacher.sql", "utf8");
 const upgrade = `-- The Cozy Science Lab: existing-project upgrade. Keeps accounts, quiz records, teacher edits and stock.\nbegin;\n${platform}\n${await readFile("supabase/arcade.sql", "utf8")}\n${teacher}\n${creditedQuiz}\n${seed}\n${studio}\n${suggestions}\n${accounts}\n${community}\n${profileStyles}\n${creditRankings}\n${dailyCalendar}\n${dailyWheel}\ncommit;\n`;
+// Share the tested conversation operations. The classroom installer has separate
+// access rules, a private evidence store and an owner-only retention schedule.
+const rehearsal = await readFile("supabase/messages-staging.sql", "utf8");
+const sections = rehearsal.split(/^-- @([a-z-]+)@\r?$/m);
+function sharedSection(name: string) {
+  const i = sections.indexOf(name);
+  if (i < 1 || !sections[i + 1]?.trim())
+    throw Error("Missing Messages SQL section: " + name);
+  return sections[i + 1]
+    .trim()
+    .replaceAll("public.csl_messages(", "public.csl_classroom_messages(");
+}
+const status = dailyWheel.match(
+  /create or replace function public\.csl_backend_status\([\s\S]+?grant execute on function public\.csl_backend_status\(\) to anon,authenticated;/,
+)?.[0];
+if (!status?.includes("'classroom_messages'"))
+  throw Error("Missing classroom status");
+const classroomMessages = (
+  await readFile("supabase/messages-classroom.sql.in", "utf8")
+).replace(/^-- @([a-z-]+)@\r?$/gm, (_, section: string) =>
+  section === "backend-status" ? status : sharedSection(section),
+);
+if (
+  (classroomMessages.match(/^commit;/gm) ?? []).length !== 1 ||
+  !classroomMessages.includes("function public.csl_classroom_messages(") ||
+  !classroomMessages.includes(
+    "create table if not exists csl_private.dm_pairs",
+  ) ||
+  classroomMessages.includes("@example.test")
+)
+  throw Error("Invalid classroom Messages migration.");
 const outputs = {
+  "supabase/messages-classroom-v1.sql": classroomMessages,
   "supabase/daily-wheel-upgrade.sql": `-- Existing platform-3 classroom: one daily wheel reward in shared class credits.\n-- Keeps accounts, balances, records, reservations and all device practice history.\nbegin;\n${dailyWheel}\ncommit;\n`,
   "supabase/daily-rewards-upgrade.sql": `-- Existing community-v2 classroom: seven-week class-credit calendar, credit rankings and authorized banner reads.\n-- Preserves accounts, balances, records, stock, friendships and privacy choices.\nbegin;\n${profileStyles}\n${creditRankings}\n${dailyCalendar}\ncommit;\n`,
   "supabase/credit-rankings-upgrade.sql": `-- Existing community-v2 classroom: current class-credit rankings and shared profile designs.\n-- Preserves accounts, wallets, stock, reservations, quiz records, friendships and opt-outs.\nbegin;\n${profileStyles}\n${creditRankings}\ncommit;\n`,

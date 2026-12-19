@@ -2,7 +2,7 @@ import { currentUser, getState, guestSession } from "../store";
 import { helpTopic, helpArticle, type HelpTopic } from "../core/lab-guide";
 import { jerryConversation } from "../core/jerry";
 import { cloudEnabled } from "../store/cloud";
-import { testInboxAvailable } from "../store/community";
+import { inboxAvailable } from "../store/community";
 import { learningToday } from "./learning-day";
 import { go } from "./actions";
 import { authModal, profileModal, logoutModal } from "./auth";
@@ -93,7 +93,7 @@ export function assistant() {
         profile: "Open profile",
         photo: "Edit profile photo",
         search: "Search the lab",
-        room: testInboxAvailable() ? "Open partner games" : "Open chat & games",
+        room: inboxAvailable() ? "Open partner games" : "Open chat & games",
         "/friends": "Science friends",
         "/messages": "Open Messages",
         calendar: "Open learning calendar",
@@ -215,7 +215,8 @@ export function assistant() {
           getState(),
           learningToday(),
           cloudEnabled,
-          testInboxAvailable(),
+          inboxAvailable(),
+          import.meta.env.VITE_CLASSROOM_INBOX === "classroom",
         );
         topic = requested;
         previous = "";

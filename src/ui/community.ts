@@ -4,7 +4,7 @@ import { currentUser } from "../store";
 import { cloudEnabled, cloudUserId } from "../store/cloud";
 import {
   communityReady,
-  testInboxAvailable,
+  inboxAvailable,
   communityHome,
   saveCommunityProfile,
   classmateDirectory,
@@ -274,7 +274,7 @@ function friendControls(
   if (card.relationship === "friends") {
     const owner = currentUser()?.id;
     controls.append(
-      testInboxAvailable()
+      inboxAvailable()
         ? button(
             h(
               "span",
@@ -283,7 +283,7 @@ function friendControls(
               "Message",
             ),
             () => {
-              if (owner !== currentUser()?.id || !testInboxAvailable()) return;
+              if (owner !== currentUser()?.id || !inboxAvailable()) return;
               controls.closest("dialog")?.close();
               go("/messages");
               // Keep names, IDs and message text out of shareable URLs.
@@ -440,7 +440,7 @@ export async function friendsPage() {
     pageHeading(
       "TOGETHER",
       "Science friends",
-      testInboxAvailable()
+      inboxAvailable()
         ? "Accept an invitation or add a classmate. Choose Message beside a friend to talk privately."
         : "Find classmates, manage invitations and choose what you share.",
       studyTools(),

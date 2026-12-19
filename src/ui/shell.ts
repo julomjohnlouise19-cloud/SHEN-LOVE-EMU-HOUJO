@@ -405,7 +405,10 @@ export function shell(
     ),
   );
   const guideHost = retainedGuide ?? h("div", { class: "guide-host" });
-  if (!retainedGuide && route !== "/friends" && route !== "/leaderboard")
+  if (
+    !retainedGuide &&
+    !["/friends", "/messages", "/leaderboard"].includes(route)
+  )
     setTimeout(() => void attachGuide(guideHost), 0);
   // Keep the optional first-visit walkthrough out of the student's task.
   const studyRoute =

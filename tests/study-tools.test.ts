@@ -1,5 +1,9 @@
 import { it, expect, describe } from "vitest";
-import { classroomOrigin, isInboxTester } from "../src/core/cloud-config";
+import {
+  classroomOrigin,
+  inboxBuild,
+  isInboxTester,
+} from "../src/core/cloud-config";
 import { helpTopic, helpArticle } from "../src/core/lab-guide";
 import { jerryConversation } from "../src/core/jerry";
 import { findAnswer } from "../src/core/tutor";
@@ -10,6 +14,17 @@ import { initialState } from "../src/store/seed";
 import { applyResult, execute } from "../src/core/commands";
 import { seededRng } from "../src/core/random";
 import type { Command } from "../src/core/types";
+
+it("uses the classroom endpoint on the school origin regardless of rehearsal flags", () => {
+  const school = { enabled: true, url: classroomOrigin, publishableKey: "" };
+  const fixture = { ...school, url: "https://cozy-backend-test.supabase.co" };
+  for (const mode of [undefined, "test", "preview", "classroom"]) {
+    expect(inboxBuild(school, mode)).toBe("classroom");
+    expect(inboxBuild({ ...school, enabled: false }, mode)).toBe("none");
+  }
+  expect(inboxBuild(fixture)).toBe("test");
+  expect(inboxBuild(fixture, "classroom")).toBe("classroom");
+});
 
 it("limits private inbox entry to the signed-in test account on a separate service", () => {
   const testProject = "https://cozy-backend-test.supabase.co";
@@ -59,6 +74,12 @@ describe("JERRY", () => {
     expect(guide("messages", false).body).toMatch(/limited/);
     expect(guide("messages", false).body).toMatch(/Chat & games/);
     const guest = { ...user, id: "guest" };
+    expect(
+      helpArticle("messages", guest, state, "2026-01-01", true, false, true),
+    ).toMatchObject({
+      target: "account",
+      body: expect.stringContaining("verified student account"),
+    });
     expect(
       helpArticle("messages", guest, state, "2026-01-01", true),
     ).toMatchObject({

@@ -42,9 +42,16 @@ const sql = (query: string) =>
     query,
   );
 const file = (name: string) => readFileSync(name, "utf8");
+const classroom = process.env.CSL_CLASSROOM === "true";
+const messagesRPC = classroom ? "csl_classroom_messages" : "csl_messages";
+const classroomInstall = () => sql(file("supabase/messages-classroom-v1.sql"));
 const upgrade = () => sql(file("supabase/messages-staging.sql"));
 // Explicit test allowlist. Only arguments (encoded as JSON) come from the browser.
 const endpoints = new Map([
+  [
+    "csl_classroom_messages",
+    "p_owner uuid,p_action text,p_peer uuid,p_data jsonb",
+  ],
   ["csl_messages", "p_owner uuid,p_action text,p_peer uuid,p_data jsonb"],
   ["csl_social_home", ""],
   ["csl_touch_social_activity", ""],
@@ -77,14 +84,21 @@ const call = (uid: string, payload: unknown, name = "csl_messages") => {
   );
   return result ? JSON.parse(result) : null;
 };
-const rpc = (
-  uid: string,
-  action: string,
-  peer: string | null = null,
-  data: unknown = {},
-  owner = uid,
-) =>
-  call(uid, { p_owner: owner, p_peer: peer, p_action: action, p_data: data });
+const rpcFor =
+  (endpoint: string) =>
+  (
+    uid: string,
+    action: string,
+    peer: string | null = null,
+    data: unknown = {},
+    owner = uid,
+  ) =>
+    call(
+      uid,
+      { p_owner: owner, p_peer: peer, p_action: action, p_data: data },
+      endpoint,
+    );
+const rpc = rpcFor(messagesRPC);
 const btn = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true });
 const input = (page: Page) =>
@@ -132,6 +146,56 @@ async function installBase() {
   sql(file("scripts/test-supabase.sql"));
   sql(file("supabase/setup.sql"));
 }
+async function initializeClassroom() {
+  await installBase();
+  sql(`alter table auth.users add column email_confirmed_at timestamptz;
+    insert into auth.users(id,email,email_confirmed_at) values
+    ('${mika}','mika@example.org',now()),
+    ('${lea}','lea@example.org',now()),
+    ('${teacher}','teacher@example.org',now()),
+    ('${noel}','noel@example.org',null);
+    insert into public.csl_teachers(user_id) values('${teacher}');
+    update public.csl_profiles set display_name='Mika Reyes' where user_id='${mika}';
+    update public.csl_profiles set display_name='Lea Santos' where user_id='${lea}';`);
+  // The stock postgres image has no pg_cron. Record the actual scheduled
+  // command locally, then execute it against real rows in the retention test.
+  sql(`create schema cron;
+    create table cron.job(jobname text primary key, schedule text, command text, active boolean default true);
+    create function cron.schedule(text,text,text) returns bigint language sql as $$
+      insert into cron.job(jobname,schedule,command) values($1,$2,$3)
+      on conflict(jobname) do update set command=excluded.command, schedule=excluded.schedule returning 1::bigint
+    $$;`);
+  expect(classroomInstall()).toContain("1|t");
+  expect(upgrade).toThrow(/separate projects/);
+  expect(rpc(mika, "inbox").friends).toEqual([]);
+  denyPair(mika, lea);
+  for (const role of ["anon", "authenticated"]) {
+    for (const table of [
+      "dm_pairs",
+      "dm_messages",
+      "dm_member_state",
+      "dm_reports",
+    ]) {
+      expect(
+        sql(
+          `select relrowsecurity and not has_table_privilege('${role}',oid,'SELECT,INSERT,UPDATE,DELETE') from pg_class where oid='csl_private.${table}'::regclass`,
+        ),
+      ).toBe("t");
+    }
+  }
+  expect(
+    sql(
+      "select has_function_privilege('anon','public.csl_classroom_messages(uuid,text,uuid,jsonb)','execute')",
+    ),
+  ).toBe("f");
+  expect(rpc(teacher, "inbox").denied).toBe(true);
+  expect(rpc(noel, "inbox").denied).toBe(true);
+  sql(`update auth.users set email_confirmed_at=now() where id='${noel}'`);
+  expect(rpc(noel, "inbox").friends).toEqual([]);
+  denyPair(mika, lea);
+  denyPair(noel, lea, mika);
+}
+
 async function initialize() {
   await installBase();
   upgrade();
@@ -184,6 +248,15 @@ async function initialize() {
 }
 function checkMembership() {
   expect(rpc(lea, "inbox").friends).toHaveLength(1);
+  if (classroom) {
+    sql(`update auth.users set email_confirmed_at=null where id='${lea}'`);
+    expect(rpc(mika, "inbox").friends).toEqual([]);
+    expect(rpc(lea, "inbox").denied).toBe(true);
+    denyPair(mika, lea);
+    denyPair(lea, mika);
+    sql(`update auth.users set email_confirmed_at=now() where id='${lea}'`);
+    expect(rpc(lea, "inbox").friends).toHaveLength(1);
+  }
   expect(
     rpc(mika, "send", lea, { request: randomUUID(), text: null, score: 100 })
       .invalid,
@@ -224,9 +297,9 @@ async function connect(context: BrowserContext, uid: string) {
     ).sub;
     expect(subject).toBe(uid);
     const body = req.postDataJSON();
-    if (name === "csl_messages") expect(body.p_owner).toBe(uid);
+    if (name === messagesRPC) expect(body.p_owner).toBe(uid);
     let response = call(subject, body, name);
-    if (name === "csl_messages" && body.p_action === "send") {
+    if (name === messagesRPC && body.p_action === "send") {
       requests.push(body.p_data.request);
       if (lose) {
         lose = false;
@@ -250,6 +323,7 @@ test("combined test install checks confirmation and rolls back on failure", asyn
   startDatabase();
   try {
     await installBase();
+    const rpc = rpcFor("csl_messages");
     const install = () => sql(messagesSetup());
     sql(`alter table auth.users add column email_confirmed_at timestamptz;
     insert into auth.users(id,email,email_confirmed_at) values
@@ -265,6 +339,7 @@ test("combined test install checks confirmation and rolls back on failure", asyn
     );
     sql(`delete from public.csl_teachers where user_id='${noel}'`);
     expect(install()).toBe("3|t");
+    expect(classroomInstall).toThrow(/separate projects/);
     expect(rpc(mika, "history", lea).denied).toBe(true);
     sql(`set role authenticated;set request.jwt.claim.sub='${mika}';
       select public.csl_social_action('send','${lea}',null,0,gen_random_uuid());
@@ -284,6 +359,56 @@ test("combined test install checks confirmation and rolls back on failure", asyn
   }
 });
 
+if (classroom)
+  test("ordinary messages expire at 30 days, report evidence at 90 days and no student can run maintenance", async () => {
+    startDatabase();
+    try {
+      await initializeClassroom();
+      sql(`set role authenticated;set request.jwt.claim.sub='${mika}';
+      select public.csl_social_action('send','${lea}',null,0,gen_random_uuid());
+      set request.jwt.claim.sub='${lea}';
+      select public.csl_social_action('accept','${mika}',null,1,gen_random_uuid());`);
+      const message = rpc(mika, "send", lea, {
+        request: randomUUID(),
+        text: "Cell membranes regulate transport.",
+      }).row;
+      expect(rpc(lea, "report", mika, { cursor: message.id }).ok).toBe(true);
+      expect(rpc(mika, "report", lea, { cursor: message.id }).invalid).toBe(
+        true,
+      );
+      const other = rpc(mika, "send", lea, {
+        request: randomUUID(),
+        text: null,
+      }).row;
+      sql(
+        "update csl_private.dm_messages set sent_at=now()-interval '31 days';update csl_private.dm_reports set sent_at=now()-interval '31 days'",
+      );
+      expect(rpc(lea, "history", mika).rows).toEqual([]);
+      expect(rpc(lea, "since", mika, { cursor: 0 }).rows).toEqual([]);
+      expect(rpc(lea, "report", mika, { cursor: other.id }).invalid).toBe(true);
+      expect(rpc(lea, "inbox").friends[0]).toMatchObject({
+        last: null,
+        unread: 0,
+      });
+      const job = sql(
+        "select command from cron.job where active and jobname='cozy-messages-retention-v1'",
+      );
+      expect(job).toBe("select csl_private.purge_classroom_messages()");
+      expect(() => sql("set role authenticated;" + job)).toThrow(
+        /permission denied/,
+      );
+      sql(job);
+      expect(sql("select count(*) from csl_private.dm_messages")).toBe("0");
+      expect(sql("select body from csl_private.dm_reports")).toBe(message.text);
+      sql(
+        "update csl_private.dm_reports set sent_at=now()-interval '91 days';" +
+          job,
+      );
+      expect(sql("select count(*) from csl_private.dm_reports")).toBe("0");
+    } finally {
+      docker(["rm", "--force", db]);
+    }
+  });
 test("private Cells thread uses the signed-in Supabase RPC and survives reconnect", async ({
   browser,
   context,
@@ -299,11 +424,12 @@ test("private Cells thread uses the signed-in Supabase RPC and survives reconnec
   });
   try {
     await test.step(
-      "Testers only, no grants, accepted friends only",
-      initialize,
+      "Verified accounts, no table grants, accepted friends only",
+      classroom ? initializeClassroom : initialize,
     );
     await installBackend({ context: other }, async (secondBackend) => {
       backend.communityReady = secondBackend.communityReady = true;
+      backend.messagesReady = secondBackend.messagesReady = classroom;
       const student = await connect(context, mika);
       await connect(other, lea);
       const second = await other.newPage();
@@ -320,7 +446,7 @@ test("private Cells thread uses the signed-in Supabase RPC and survives reconnec
             p.getByRole("link", { name: "Messages", exact: true }),
           ).toBeVisible();
         }
-        const endpoint = host + "/rest/v1/rpc/csl_messages";
+        const endpoint = host + "/rest/v1/rpc/" + messagesRPC;
         let outage = true;
         let installed = false;
         await page.route(endpoint, async (route) => {
@@ -341,7 +467,13 @@ test("private Cells thread uses the signed-in Supabase RPC and survives reconnec
           return route.fallback();
         });
         await page.getByRole("link", { name: "Messages", exact: true }).click();
-        await expect(page.getByText(/can’t find Messages/)).toBeVisible();
+        await expect(
+          page.getByText(
+            classroom
+              ? /Messaging is unavailable at your school/
+              : /can’t find Messages/,
+          ),
+        ).toBeVisible();
         await shot(page, "missing");
         installed = true;
         await btn(page, "Check again").press("Enter");
@@ -535,7 +667,8 @@ test("private Cells thread uses the signed-in Supabase RPC and survives reconnec
         await context.setOffline(false);
         await btn(page, "Retry").click();
         await expect(page.locator(".letter")).toHaveCount(4);
-        upgrade();
+        if (classroom) classroomInstall();
+        else upgrade();
         await page.reload();
         await expect(page.locator(".letter")).toHaveCount(4);
         await expect(btn(page, "Try it")).toHaveCount(1);
@@ -596,9 +729,17 @@ test("private Cells thread uses the signed-in Supabase RPC and survives reconnec
         await expect(btn(page, "Unmute")).toBeVisible();
         await btn(page, "Report message").click();
         await expect(
-          page.getByText(/Report saved in the test database/),
+          page.getByText(
+            classroom ? /Report recorded/ : /Report saved in the test database/,
+          ),
         ).toBeVisible();
         await btn(page, "Report message").click();
+        if (classroom) {
+          classroomInstall();
+          expect(rpc(mika, "history", lea).rows).toHaveLength(25);
+          denyPair(noel, mika);
+          denyPair(noel, lea, mika);
+        }
         expect(sql("select count(*) from csl_private.dm_reports")).toBe("1");
         await btn(page, "Block friend").click();
         await expect(page.locator(".letter-feed")).toHaveCount(0);
@@ -609,7 +750,11 @@ test("private Cells thread uses the signed-in Supabase RPC and survives reconnec
         denyPair(lea, mika);
         expect(sql("select count(*) from csl_private.dm_pairs")).toBe("1");
         expect(sql("select count(*) from csl_private.dm_messages")).toBe("35");
-        sql("delete from csl_private.dm_testers");
+        sql(
+          classroom
+            ? "update auth.users set email_confirmed_at=null"
+            : "delete from csl_private.dm_testers",
+        );
         await expect(second.getByText("Messages unavailable")).toBeVisible({
           timeout: 9000,
         });

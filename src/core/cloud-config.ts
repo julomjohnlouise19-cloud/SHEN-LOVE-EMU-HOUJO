@@ -5,8 +5,18 @@ export interface CloudConfig {
 }
 
 // This only controls discoverability. Each call still requires the server's
-// enrollment, friendship and block checks, including on restored threads.
+// account, friendship and block checks, including on restored threads.
 export const classroomOrigin = "https://qevqgbuyboeudxlhfiik.supabase.co";
+// The official school build never uses a rehearsal endpoint or local simulator.
+export function inboxBuild(config: CloudConfig, requested?: string) {
+  if (!config.enabled) return "none";
+  if (
+    new URL(config.url).origin === classroomOrigin ||
+    requested === "classroom"
+  )
+    return "classroom";
+  return "test";
+}
 export function isInboxTester(
   origin: string,
   identity: string | undefined,

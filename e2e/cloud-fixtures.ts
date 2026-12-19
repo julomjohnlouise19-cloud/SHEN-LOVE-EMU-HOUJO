@@ -1,4 +1,9 @@
-import { test as base, expect, type BrowserContext, type Page } from "@playwright/test";
+import {
+  test as base,
+  expect,
+  type BrowserContext,
+  type Page,
+} from "@playwright/test";
 import { fixtureVideoMedia } from "./video-fixtures";
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
@@ -53,6 +58,7 @@ export interface Backend {
   suggestionsReady: boolean;
   accountsReady: boolean;
   communityReady: boolean;
+  messagesReady?: boolean;
   creditRankingsReady: boolean;
   profileStylesReady: boolean;
   dailyCalendarReady: boolean;
@@ -519,6 +525,7 @@ const fixtures: { backend: [InstallBackend, { auto: true }] } = {
                 platform: state.platform,
                 accounts: state.accountsReady ? 1 : 0,
                 community: state.communityReady ? 2 : 0,
+                classroom_messages: state.messagesReady ? 1 : 0,
                 credit_rankings: state.creditRankingsReady ? 1 : 0,
                 profile_styles: state.profileStylesReady ? 1 : 0,
                 daily_calendar: state.dailyCalendarReady ? 1 : 0,

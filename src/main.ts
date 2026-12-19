@@ -191,7 +191,8 @@ async function render() {
     else if (
       path === "/messages" &&
       (import.meta.env.VITE_MESSAGES_PREVIEW === "true" ||
-        import.meta.env.VITE_TEST_INBOX === "true") &&
+        import.meta.env.VITE_CLASSROOM_INBOX === "classroom" ||
+        import.meta.env.VITE_CLASSROOM_INBOX === "test") &&
       showMessages()
     )
       page = (await import("./ui/messages")).messagesPage();

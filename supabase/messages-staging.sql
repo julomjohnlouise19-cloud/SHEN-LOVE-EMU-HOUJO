@@ -5,6 +5,9 @@ begin;
 do $$
 declare s jsonb := public.csl_backend_status();
 begin
+  if to_regprocedure('public.csl_classroom_messages(uuid,text,uuid,jsonb)') is not null then
+    raise exception 'The classroom inbox and test inbox must use separate projects.';
+  end if;
   if exists (select 1 from auth.users where coalesce(email,'') not like '%@example.test')
     then raise exception 'Use a separate test project with fictional @example.test logins only.';
   end if;
@@ -15,6 +18,7 @@ begin
   end if;
 end $$;
 
+-- @message-storage@
 -- A single sorted pair is the thread. No rooms, invite codes or shared links.
 -- Keep the pair independent of friendship deletion. Access must be checked each time.
 create table if not exists csl_private.dm_pairs (
@@ -43,13 +47,15 @@ create table if not exists csl_private.dm_member_state (
   primary key (user_low,user_high,member),
   foreign key (user_low,user_high) references csl_private.dm_pairs on delete cascade
 );
--- Test-only report references. Decide retention and staff review before designing live reports.
+-- @test-reports@
+-- Report references alone do not provide moderation or a retention policy.
 create table if not exists csl_private.dm_reports (
   message_id bigint references csl_private.dm_messages(id) on delete restrict,
   reporter uuid references public.csl_profiles(user_id) on delete restrict,
   created_at timestamptz not null default now(),
   primary key (message_id,reporter)
 );
+-- @message-permissions@
 alter table csl_private.dm_pairs enable row level security;
 alter table csl_private.dm_messages enable row level security;
 alter table csl_private.dm_member_state enable row level security;
@@ -58,7 +64,7 @@ revoke all on csl_private.dm_pairs, csl_private.dm_messages,
   csl_private.dm_member_state, csl_private.dm_reports from public, anon, authenticated;
 revoke all on sequence csl_private.dm_messages_id_seq from public, anon, authenticated;
 
-
+-- @test-enrollment@
 create table if not exists csl_private.dm_testers (
   user_id uuid primary key references public.csl_profiles(user_id) on delete cascade
 );
@@ -74,6 +80,7 @@ language sql stable security invoker set search_path='' as $$
     and exists (select 1 from auth.users u where u.id=target and u.email like '%@example.test')
     and csl_private.community_visible(target,viewer)
 $$;
+-- @message-operations@
 create or replace function csl_private.dm_letter(m csl_private.dm_messages) returns jsonb
 language sql stable security invoker set search_path='' as $$
   select jsonb_build_object('id',m.id,'sender',m.sender,'request',m.request_id,
@@ -128,15 +135,15 @@ begin
       and st.user_high=f.user_high and st.member=uid
     left join lateral (
       select id,sent_at,body from csl_private.dm_messages m
-      where m.user_low=f.user_low and m.user_high=f.user_high order by id desc limit 1
+      where m.sent_at>now()-interval '30 days' and m.user_low=f.user_low and m.user_high=f.user_high order by id desc limit 1
     ) latest on true
     cross join lateral (
       select count(*) total from csl_private.dm_messages m
-      where m.user_low=f.user_low and m.user_high=f.user_high and m.sender=f.peer
+      where m.sent_at>now()-interval '30 days' and m.user_low=f.user_low and m.user_high=f.user_high and m.sender=f.peer
         and m.id>coalesce(st.last_seen_id,0)
     ) unread
     where csl_private.dm_available(f.peer,uid);
-    return jsonb_build_object('actor',uid,'friends',people);
+    return jsonb_build_object('actor',uid,'friends',people,'retainedSince',floor(extract(epoch from (now()-interval '30 days'))*1000));
   end if;
 
   if p_peer is null or p_peer=uid then return denied; end if;
@@ -162,11 +169,11 @@ begin
     -- Always return chronological rows. Only advance a sync cursor through a full page.
     with batch as (
       (select m.* from csl_private.dm_messages m where p_action='history'
-        and m.user_low=lo and m.user_high=hi and (marker=0 or m.id<marker)
+        and m.sent_at>now()-interval '30 days' and m.user_low=lo and m.user_high=hi and (marker=0 or m.id<marker)
         order by m.id desc limit 26)
       union all
       (select m.* from csl_private.dm_messages m where p_action='since'
-        and m.user_low=lo and m.user_high=hi and m.id>marker
+        and m.sent_at>now()-interval '30 days' and m.user_low=lo and m.user_high=hi and m.id>marker
         order by m.id limit 26)
     ), page as (
       select b.* from batch b order by case when p_action='since' then b.id else -b.id end limit 25
@@ -187,7 +194,7 @@ begin
     end if;
     select * into msg from csl_private.dm_messages m where m.sender=uid and m.request_id=rid;
     if found then
-      if msg.user_low<>lo or msg.user_high<>hi or msg.body is distinct from content then
+      if msg.sent_at<=now()-interval '30 days' or msg.user_low<>lo or msg.user_high<>hi or msg.body is distinct from content then
         return invalid;
       end if;
       return jsonb_build_object('row',csl_private.dm_letter(msg));
@@ -207,7 +214,7 @@ begin
     return jsonb_build_object('row',csl_private.dm_letter(msg));
   elsif p_action='seen' then
     if not exists(select 1 from csl_private.dm_messages m
-      where m.user_low=lo and m.user_high=hi and m.id=marker) then return invalid; end if;
+      where m.sent_at>now()-interval '30 days' and m.user_low=lo and m.user_high=hi and m.id=marker) then return invalid; end if;
     insert into csl_private.dm_member_state as st(user_low,user_high,member,last_seen_id)
       values(lo,hi,uid,marker) on conflict(user_low,user_high,member)
       do update set last_seen_id=greatest(st.last_seen_id,excluded.last_seen_id);
@@ -220,9 +227,11 @@ begin
       do update set muted=excluded.muted;
   elsif p_action='report' then
     if not exists(select 1 from csl_private.dm_messages m
-      where m.user_low=lo and m.user_high=hi and m.sender=p_peer and m.id=marker)
+      where m.sent_at>now()-interval '30 days' and m.user_low=lo and m.user_high=hi and m.sender=p_peer and m.id=marker)
       then return invalid; end if;
+-- @test-save-report@
     insert into csl_private.dm_reports(message_id,reporter) values(marker,uid) on conflict do nothing;
+-- @finish-operations@
   elsif p_action='block' then
     if p_data<>'{}'::jsonb then return invalid; end if;
     perform public.csl_social_action('block',p_peer,null,edge.version,gen_random_uuid());
@@ -232,5 +241,6 @@ begin
 end $$;
 revoke all on function public.csl_messages(uuid,text,uuid,jsonb) from public,anon,authenticated;
 grant execute on function public.csl_messages(uuid,text,uuid,jsonb) to authenticated;
+-- @test-commit@
 notify pgrst,'reload schema';
 commit;

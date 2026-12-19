@@ -730,10 +730,17 @@ export function helpArticle(
   today: string,
   online: boolean,
   hasInbox = false,
+  classroom = false,
 ): Article {
   const article: Article = { ...topics.find((t) => t.key === key)!.article };
   if (key === "messages" && !hasInbox) {
     const connected = user && user.id !== "guest" && online;
+    if (classroom) {
+      article.body =
+        "Sign in with a verified student account and accept a Science friend. Both of you need to be listed in Science friends. Then open Together → Messages and choose your friend.";
+      article.target = connected ? "profile" : "account";
+      return article;
+    }
     article.title = "Chat & games";
     article.body = !online
       ? "You can try Chat & games in two tabs of this browser. The chat ends when you leave. Private Messages isn’t available here."

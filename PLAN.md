@@ -717,3 +717,11 @@ Application commit 857acff0e42d0dbe3982219eb1cd1af852bc47e0 is published. [Run 4
 - [x] Local verification passed for lint, strict types, 141 unit tests, science, reading, SQL generation and disposable PostgreSQL. Browser coverage included 124 local and 119 simulated cloud cases. After the last welcome spacing fix, 31 local and 29 simulated cloud cases plus both Pages checks passed. These counts overlap. The upgrade and rollback rehearsals each preserved the saved guest note and offline Cells practice.
 - [x] Reproduce logout followed by reload with a pending browser write. Revoke tab access immediately and check both the interrupted and completed paths. All 11 welcome and field guide scenarios passed twice after the fix.
 - [x] Check the guest account notice offline and on reconnect. Replay a failed handbook download with the previous and new production builds, then verify saved notes and Cells offline. Wait for the refreshed blocked list before adding a fictional invitation in the cloud test.
+
+### Together · Private Messages
+
+- [x] Integrate verified student Messages, accepted Science friends, JERRY and the pre-install directory without changing partner games or exposing test endpoints.
+- [x] Verify account, participant, friendship, report, block and 30/90-day cleanup rules with fictional accounts on disposable PostgreSQL.
+- [x] Check phone and desktop layouts, keyboard, accessibility, sign-out and activation after a capability refresh.
+- [x] Verify the production bundle and local release checks. Lint, typecheck, 142 unit tests, science, economy, reading, SQL generation and backend tests passed. Playwright passed 13 learning, 13 cloud fixture, 2 Pages, 5 classroom Messages and 4 rehearsal scenarios. The school bundle uses the classroom RPC and all 115 precache paths resolve.
+- [ ] Confirm the school migration, scheduled cleanup and a hosted two-friend exchange with approved accounts.

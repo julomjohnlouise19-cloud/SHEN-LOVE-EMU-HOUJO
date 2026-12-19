@@ -66,3 +66,7 @@ Run `CSL_SITE=true npm run e2e:messages` to exercise the ordinary connected buil
 Run `npm run pack:messages` to write `dist-rehearsal/Cozy-Messages.mjs` using placeholder configuration. Run `CSL_PORTABLE=true npm run e2e:messages` on a POSIX shell to test that file against the isolated database. The launcher prompts separately for the project URL and publishable key. Its `--sql` option only prints SQL.
 
 `npm run e2e:messages` requires Docker on /var/run/docker.sock, the postgres:17-alpine image and Chromium. Set CHROMIUM_PATH if needed. It launches the staging build, signs in two browser contexts with simulated Auth, and passes their Supabase client calls to the real SQL functions in an isolated PostgreSQL container. The HTTP bridge substitutes for hosted PostgREST. It does not prove hosted credentials, email delivery or physical phone behavior. No production credentials are used. The ordinary build excludes this test surface. The repository README also covers a separate local SQLite demonstration.
+
+## Classroom integration
+
+For the official site use the [classroom guide](MESSAGES.md). Keep these rehearsal instructions and their three test users on the separate project. The two installers reject mixed installations.

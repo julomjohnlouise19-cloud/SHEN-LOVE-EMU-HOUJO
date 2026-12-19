@@ -23,13 +23,25 @@ import {
 } from "../core/community";
 export const communityReady = () =>
   cloudEnabled && !!cloudUserId() && communityVersion() >= 2;
-export const testInboxAvailable = () =>
-  import.meta.env.VITE_TEST_INBOX === "true" &&
-  communityReady() &&
-  isInboxTester(projectOrigin, cloudUserId(), currentUser());
+export function inboxAvailable() {
+  const user = currentUser();
+  if (
+    !communityReady() ||
+    !user ||
+    user.id === "guest" ||
+    user.id !== cloudUserId() ||
+    user.role !== "student"
+  )
+    return false;
+  return (
+    import.meta.env.VITE_CLASSROOM_INBOX === "classroom" ||
+    (import.meta.env.VITE_CLASSROOM_INBOX === "test" &&
+      isInboxTester(projectOrigin, cloudUserId(), user))
+  );
+}
 export const showMessages = () =>
   cloudEnabled
-    ? testInboxAvailable()
+    ? inboxAvailable()
     : import.meta.env.VITE_MESSAGES_PREVIEW === "true";
 export const creditRankingsReady = () =>
   communityReady() && creditRankingsVersion() >= 1;

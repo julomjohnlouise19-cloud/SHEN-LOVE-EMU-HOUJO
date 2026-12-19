@@ -1,6 +1,6 @@
 import { defineConfig } from "vitest/config";
 import { loadEnv } from "vite";
-import { classroomOrigin, readCloudConfig } from "./src/core/cloud-config";
+import { inboxBuild, readCloudConfig } from "./src/core/cloud-config";
 import { readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { createHash } from "node:crypto";
@@ -16,19 +16,15 @@ export default defineConfig(({ mode }) => {
     ...loadEnv(mode, process.cwd(), "VITE_"),
     ...process.env,
   });
+  const inbox = inboxBuild(config, process.env.VITE_CLASSROOM_MESSAGES);
   return {
     base,
     // The isolated launcher's Auth storage stays separate. A connected build
     // always uses the server for messages and can never use the local simulator.
     define: {
-      // Omit the tester-only route, stylesheet and slide art from the classroom cache.
-      "import.meta.env.VITE_TEST_INBOX": JSON.stringify(
-        config.enabled && new URL(config.url).origin !== classroomOrigin
-          ? "true"
-          : "false",
-      ),
+      "import.meta.env.VITE_CLASSROOM_INBOX": JSON.stringify(inbox),
       "import.meta.env.VITE_MESSAGES_STAGING": JSON.stringify(
-        config.enabled && process.env.VITE_MESSAGES_STAGING === "true"
+        inbox === "test" && process.env.VITE_MESSAGES_STAGING === "true"
           ? "true"
           : "false",
       ),

@@ -3,13 +3,20 @@ import cloud from "./playwright.cloud.config";
 
 const base = "/SHEN-LOVE-EMU-HOUJO/";
 const url = "http://127.0.0.1:4189" + base;
-const site = process.env.CSL_SITE === "true";
+const classroom = process.env.CSL_CLASSROOM === "true";
+const site = classroom || process.env.CSL_SITE === "true";
 const server = cloud.webServer!;
 if (Array.isArray(server)) throw new Error("Expected one isolated test server");
 export default defineConfig({
   ...cloud,
-  testMatch: "**/messages-staging.ts",
-  outputDir: site ? "test-results/messages-site" : "test-results/messages",
+  testMatch: classroom
+    ? ["**/messages-classroom.ts", "**/messages-staging.ts"]
+    : "**/messages-staging.ts",
+  outputDir: classroom
+    ? "test-results/messages-classroom"
+    : site
+      ? "test-results/messages-site"
+      : "test-results/messages",
   use: { ...cloud.use, baseURL: url },
   webServer: {
     ...server,
@@ -22,6 +29,7 @@ export default defineConfig({
     env: site
       ? {
           ...server.env,
+          VITE_CLASSROOM_MESSAGES: classroom ? "classroom" : "",
           VITE_MESSAGES_STAGING: "false",
           VITE_MESSAGES_PREVIEW: "false",
         }

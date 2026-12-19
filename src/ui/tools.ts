@@ -1,5 +1,5 @@
 import { currentUser } from "../store";
-import { testInboxAvailable } from "../store/community";
+import { inboxAvailable } from "../store/community";
 import { getColorMode, saveColorMode } from "../store/color-mode";
 import { soundEnabled, saveSound } from "../store/experience";
 import { activitySound } from "./activity-audio";
@@ -13,7 +13,7 @@ export function studyTools(close?: () => void) {
       "span",
       null,
       icon("classmates", 20),
-      testInboxAvailable() ? "Partner games" : "Chat & games",
+      inboxAvailable() ? "Partner games" : "Chat & games",
     ),
     async () => {
       const { studyRoom } = await import("./study-room");

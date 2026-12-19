@@ -30,6 +30,8 @@ let identity: string | undefined;
 let accountFeatures = 0;
 export const accountsVersion = () => (platform >= 3 ? accountFeatures : 0);
 let communityFeatures = 0;
+let messagesInstalled = false;
+export const classroomMessagesReady = () => messagesInstalled;
 export const communityVersion = () => (platform >= 3 ? communityFeatures : 0);
 let profileStyleFeatures = 0;
 let creditRankingFeatures = 0;
@@ -105,6 +107,7 @@ async function checkBackend() {
   platform = Number(data.platform) || 0;
   accountFeatures = Number(data.accounts) || 0;
   communityFeatures = Number(data.community) || 0;
+  messagesInstalled = data.classroom_messages === 1;
   profileStyleFeatures = Number(data.profile_styles) || 0;
   creditRankingFeatures = Number(data.credit_rankings) || 0;
   dailyCalendarFeatures = Number(data.daily_calendar) || 0;

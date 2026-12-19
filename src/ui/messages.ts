@@ -4,8 +4,16 @@ import { icon } from "./svg";
 import { openCellsPostcard } from "./quick-practice";
 import { currentUser } from "../store";
 import { client } from "../store/cloud-client";
+import { classroomMessagesReady } from "../store/cloud";
+import { friendsList } from "../store/community";
 
 const cloudInbox = import.meta.env.VITE_BACKEND_MODE === "supabase";
+const classroomInbox = import.meta.env.VITE_CLASSROOM_INBOX === "classroom";
+const reportReceipt = classroomInbox
+  ? "Report recorded. If you need help now, speak to a trusted adult."
+  : cloudInbox
+    ? "Report saved in the test database. No one was notified."
+    : "Report stored locally for testing. No one was notified.";
 type Action =
   "inbox" | "history" | "since" | "send" | "mute" | "seen" | "report" | "block";
 class DeliveryIssue extends Error {
@@ -32,7 +40,12 @@ type Friend = {
   muted: boolean;
   last?: Pick<Letter, "id" | "sent" | "text"> | null;
 };
-type Inbox = { actor: string; name?: string; friends: Friend[] };
+type Inbox = {
+  retainedSince?: number;
+  actor: string;
+  name?: string;
+  friends: Friend[];
+};
 type Draft = Pick<Letter, "text" | "request"> & {
   sending: boolean;
   revise?: boolean;
@@ -60,17 +73,34 @@ const tool = (label: string, shape: string, fn: () => unknown) =>
 
 export function messagesPage() {
   const owner = currentUser()!.id;
+  const pendingSetup = classroomInbox && !classroomMessagesReady();
+  const privacy =
+    "Only accepted Science friends can chat. Messages stay in the conversation for 30 days. If you report a message, the project owner can review it for up to 90 days from when it was sent and may contact school staff.";
+  function privacyNotice() {
+    const { dialog, close } = modal("Message privacy", [
+      h("p", null, privacy),
+      h(
+        "p",
+        null,
+        "Use Conversation settings to mute, block or report. If you need help now, talk to a trusted adult.",
+      ),
+      button("Got it", () => close(), "button primary"),
+    ]);
+    dialog.classList.add("letter-dialog");
+  }
   const selectedPeer = () =>
     history.state?.owner === owner ? history.state.peer : undefined;
   const root = h("section", {
     class: "message-desk",
     "aria-label": "Together · Messages",
   });
-  const info = h(
-    "small",
-    { class: "qa-label" },
-    cloudInbox ? "Test accounts only" : "Fictional preview",
-  );
+  const info = classroomInbox
+    ? button("Privacy", privacyNotice, "letter-tool")
+    : h(
+        "small",
+        { class: "qa-label" },
+        cloudInbox ? "Test accounts only" : "Fictional preview",
+      );
   const banner = h("p", {
     role: "status",
     class: "letter-status",
@@ -115,7 +145,9 @@ export function messagesPage() {
       "small",
       { class: "letter-privacy" },
       icon("lock", 16),
-      "Only accepted friends can message you.",
+      classroomInbox
+        ? "Friends only · 30 days of messages"
+        : "Only accepted friends can message you.",
     ),
   );
   const thread = h("section", {
@@ -178,11 +210,13 @@ export function messagesPage() {
       cloudInbox ? "Messages unavailable" : "This preview is private",
     );
     const detail = {
-      missing:
-        "This project can’t find Messages. Check the test project URL and run the Messages setup in Supabase.",
+      missing: classroomInbox
+        ? "Messaging is unavailable at your school. You can still open Science friends."
+        : "This project can’t find Messages. Check the test project URL and run the Messages setup in Supabase.",
       session: "Your session has expired. Return to My lab and sign in again.",
-      account:
-        "Use an enrolled test account with classroom sharing on. Check your sharing settings in Science friends.",
+      account: classroomInbox
+        ? "This account doesn’t have access to private messages. You can check your sharing settings in Science friends."
+        : "Use an enrolled test account with classroom sharing on. Check your sharing settings in Science friends.",
     };
     root.replaceChildren(
       h(
@@ -222,10 +256,11 @@ export function messagesPage() {
   ): Promise<T> {
     if (!valid() || !navigator.onLine) throw Error("Offline");
     const signal = AbortSignal.any([life.signal, AbortSignal.timeout(8000)]);
+    if (pendingSetup) throw Error("Delivery is not connected.");
     if (cloudInbox) {
       // Never fall back to the local simulator or trust an actor from a URL.
       const response = await client!
-        .rpc("csl_messages", {
+        .rpc(classroomInbox ? "csl_classroom_messages" : "csl_messages", {
           p_owner: owner,
           p_action: action,
           p_peer: id || null,
@@ -305,11 +340,12 @@ export function messagesPage() {
     search.focus();
   }
   function renderList() {
-    newMessage.disabled = !friends.length;
+    newMessage.disabled = pendingSetup || !friends.length;
     search.disabled = !friends.length;
     const noFriends = cloudInbox && !friends.length;
     root.classList.toggle("no-friends", noFriends);
-    searchBar.hidden = newMessage.hidden = noFriends;
+    searchBar.hidden = noFriends;
+    newMessage.hidden = noFriends || pendingSetup;
     if (noFriends) {
       search.value = "";
       chooser = false;
@@ -321,7 +357,8 @@ export function messagesPage() {
     const query = search.value.trim().toLowerCase();
     const matches = friends.filter(
       (f) =>
-        f.name.toLowerCase().includes(query) && (chooser || query || f.last),
+        f.name.toLowerCase().includes(query) &&
+        (pendingSetup || chooser || query || f.last),
     );
     list.replaceChildren(
       ...matches.map((f) => {
@@ -361,7 +398,24 @@ export function messagesPage() {
               f.muted ? "Muted" : null,
             ),
           ),
-          () => openFriend(f),
+          () => {
+            if (pendingSetup) {
+              const { dialog, close } = modal(f.name, [
+                h(
+                  "p",
+                  null,
+                  "Your friendship is confirmed. The school still needs to connect message delivery. Nothing has been sent.",
+                ),
+                button(
+                  "Check again",
+                  () => location.reload(),
+                  "button primary",
+                ),
+                button("Back to inbox", () => close(), "button outline"),
+              ]);
+              dialog.classList.add("letter-dialog");
+            } else void openFriend(f);
+          },
           "letter-row",
           { "aria-current": f.key === peer, "data-friend": f.key },
         );
@@ -432,7 +486,13 @@ export function messagesPage() {
         { class: "letter-empty" },
         icon("postcard", 42),
         h("h2", null, "Choose a friend"),
-        h("p", null, "Send a question or share a Cells activity."),
+        h(
+          "p",
+          null,
+          pendingSetup
+            ? "You can find your Science friends here while delivery is being connected."
+            : "Send a question or share a Cells activity.",
+        ),
       ),
     );
     renderList();
@@ -736,10 +796,43 @@ export function messagesPage() {
       bottom();
     } else newest.hidden = false;
   }
+  // Before installation, the existing authenticated directory is the only
+  // source of contacts. Never create a local conversation or infer delivery.
+  async function loadContacts() {
+    const contacts: Friend[] = [];
+    let offset = 0;
+    do {
+      const page = await friendsList("friends", offset);
+      if (!valid()) return;
+      for (const row of page.rows) {
+        if (row.relationship === "friends")
+          contacts.push({
+            key: row.user_id,
+            name: row.display_name,
+            avatar: Number.parseInt(row.user_id.slice(-2), 16) % 8,
+            unread: 0,
+            muted: false,
+          });
+      }
+      offset += page.rows.length;
+      if (!page.rows.length || offset >= page.total) break;
+    } while (valid());
+    if (!valid()) return;
+    friends = contacts;
+    renderList();
+    notify("Message delivery isn’t connected yet. ");
+    banner.append(
+      button("Check again", () => location.reload(), "letter-more"),
+    );
+  }
   async function refresh() {
     if (loading || !valid() || document.hidden) return;
     loading = true;
     try {
+      if (pendingSetup) {
+        await loadContacts();
+        return;
+      }
       const revision = inboxRevision;
       const inboxData = await api<Inbox>("inbox");
       if (!valid() || revision !== inboxRevision) return;
@@ -750,12 +843,21 @@ export function messagesPage() {
         denied();
         return;
       }
+      const cutoff = inboxData.retainedSince;
+      if (classroomInbox && peer && rows.length && typeof cutoff === "number") {
+        const kept = rows.filter((row) => row.sent > cutoff);
+        if (kept.length !== rows.length) {
+          rows = kept;
+          if (!rows.length) more = false;
+          draw();
+        }
+      }
       const initialInbox = !actor;
       actor = inboxData.actor;
       if (!cloudInbox) info.textContent = "Preview · " + inboxData.name;
-      const changed = lastInbox !== JSON.stringify(inboxData);
+      const changed = lastInbox !== JSON.stringify(inboxData.friends);
       if (changed) {
-        lastInbox = JSON.stringify(inboxData);
+        lastInbox = JSON.stringify(inboxData.friends);
         friends = inboxData.friends;
         for (const key of new Set([...drafts.keys(), ...attempts.keys()])) {
           if (!friends.some((f) => f.key === key)) {
@@ -881,9 +983,7 @@ export function messagesPage() {
           return;
         }
         if (action === "report") {
-          feedback.textContent = cloudInbox
-            ? "Report saved in the test database. No one was notified."
-            : "Report stored locally for testing. No one was notified.";
+          feedback.textContent = reportReceipt;
           return;
         }
         // A poll can replace the row while its settings dialog is open.
@@ -906,9 +1006,11 @@ export function messagesPage() {
         h(
           "p",
           null,
-          cloudInbox
-            ? "Test messages only. Muting hides the message preview in your inbox."
-            : "Fictional friends only. No notifications leave this preview.",
+          classroomInbox
+            ? privacy + " Muting hides the preview in your inbox."
+            : cloudInbox
+              ? "Test messages only. Muting hides the message preview in your inbox."
+              : "Fictional friends only. No notifications leave this preview.",
         ),
         button(
           f.muted ? "Unmute" : "Mute",
@@ -935,6 +1037,7 @@ export function messagesPage() {
     dialog.classList.add("letter-dialog");
   }
   async function openFriend(f: Friend, push = true) {
+    if (pendingSetup) return;
     if (peer === f.key) return;
     if (peer) drafts.set(peer, input.value);
     inboxY = list.scrollTop;
@@ -970,9 +1073,11 @@ export function messagesPage() {
           h(
             "small",
             null,
-            cloudInbox
-              ? "Private · Test accounts"
-              : "Fictional friend · Preview",
+            classroomInbox
+              ? "Private · Science friends"
+              : cloudInbox
+                ? "Private · Test accounts"
+                : "Fictional friend · Preview",
           ),
         ),
         tool("Conversation settings", "options", safety),
@@ -1046,11 +1151,13 @@ export function messagesPage() {
     observer.observe(document.querySelector("#app")!, { childList: true });
     fit();
     back();
+    inbox.querySelector("h1")?.focus({ preventScroll: true });
     list.replaceChildren(
       h("p", { role: "status", class: "letter-empty" }, "Loading friends…"),
     );
     void refresh();
-    timer = window.setInterval(refresh, cloudInbox ? 3000 : 1600);
+    if (!pendingSetup)
+      timer = window.setInterval(refresh, cloudInbox ? 3000 : 1600);
   });
   return root;
 }
