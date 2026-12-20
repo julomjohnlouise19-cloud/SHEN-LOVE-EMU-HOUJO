@@ -293,3 +293,43 @@ test("returning to the notebook tab preserves the filter, results and caret", as
   await search.press("Backspace");
   await expect(search).toHaveValue("capillay");
 });
+
+test("storage failure keeps the edited page and never shows a saved check until retry commits", async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await exploreAsGuest(page, "/#/notebook");
+  await press(page, "A fresh little page");
+  const title = page.getByLabel("Give your thought a title");
+  await title.fill("Photosynthesis in aquatic plants");
+  const status = page.locator(".writer-status");
+  await expect(status).toContainText("Saved in this browser");
+  const body = page.getByLabel("Your science note");
+  await page.evaluate(() => {
+    const normal = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (this === localStorage && key === "csl:state")
+        throw new DOMException("Storage limit reached", "QuotaExceededError");
+      return normal.call(this, key, value);
+    };
+    addEventListener("free-space", () => (Storage.prototype.setItem = normal), {
+      once: true,
+    });
+  });
+  await body.fill("Hydrilla releases oxygen in sunlight.");
+  await expect(status).toContainText("Changes not saved");
+  await page.screenshot({ path: info.outputPath("write-failed.png") });
+  await expect(status.locator(".saved-check")).toBeHidden();
+  await expect(
+    page.getByRole("button", { name: "Download draft" }),
+  ).toBeVisible();
+  await page.evaluate(() => dispatchEvent(new Event("free-space")));
+  await press(page, "Retry save");
+  await expect(status).toContainText("Saved in this browser");
+  await expect(status.locator(".saved-check")).toBeVisible();
+  await press(page, "Keep this thought");
+  await page.reload();
+  await expect(page.locator(".lab-note")).toContainText(
+    "Hydrilla releases oxygen in sunlight.",
+  );
+});

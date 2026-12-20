@@ -114,6 +114,10 @@ export function dashboard() {
               ? "Hey, curious mind!"
               : "Hey, " + user.name.split(" ")[0] + "!",
           ),
+        ),
+        h(
+          "div",
+          { class: "lab-garden-copy" },
           h(
             "p",
             { class: "my-lab-introduction" },

@@ -940,9 +940,9 @@ if (classroom)
         await menu(page);
         await expect(btn(page, "Unsend")).toHaveCount(0);
         await shot(page, "menu");
-        await btn(page, "React with Love").click();
+        await btn(page, "React with Heart").click();
         await expect(
-          second.getByRole("img", { name: "Friend reacted with Love" }),
+          second.getByRole("img", { name: "Friend reacted with Heart" }),
         ).toBeVisible({ timeout: 9500 });
         await page.evaluate(
           () => (document.documentElement.dataset.colorMode = "dark"),
@@ -1099,6 +1099,142 @@ if (classroom)
       });
     } finally {
       await other.close();
+      docker(["rm", "--force", db]);
+    }
+  });
+
+if (classroom)
+  test("reopening a conversation cannot restore an unsent quote and the safety upgrade restricts delivery", async ({
+    page,
+    context,
+    backend,
+  }, info) => {
+    test.setTimeout(90000);
+    startDatabase();
+    try {
+      await initializeClassroom();
+      sql(`set role authenticated; set request.jwt.claim.sub='${mika}';
+      select public.csl_social_action('send','${lea}',null,0,gen_random_uuid());
+      set request.jwt.claim.sub='${lea}';select public.csl_social_action('accept','${mika}',null,1,gen_random_uuid());`);
+      const original = rpc(lea, "send", mika, {
+        request: randomUUID(),
+        text: "Classify the mass of an asteroid.",
+      }).row;
+      const another = rpc(mika, "send", lea, {
+        request: randomUUID(),
+        text: "Tectonic plates move slowly.",
+        reply: original.id,
+      }).row;
+      backend.communityReady = backend.messagesReady = true;
+      await connect(context, mika);
+      await page.setViewportSize({ width: 320, height: 640 });
+      await page.goto("./");
+      await signIn(page, "student1");
+      await btn(page, "Toggle navigation").click();
+      await page.getByRole("link", { name: "Messages", exact: true }).click();
+      await friend(page, lea).click();
+      await btn(page, "Message options").first().click();
+      await btn(page, "Reply").click();
+      await input(page).fill("Keep my draft");
+      await expect(page.locator(".letter-quote")).toContainText("asteroid");
+      await btn(page, "Back to inbox").click();
+      expect(rpc(lea, "unsend", mika, { cursor: original.id }).ok).toBe(true);
+      await friend(page, lea).click();
+      await expect(page.locator(".quoted-line")).toContainText(
+        "Original message unavailable",
+      );
+      await expect(input(page)).toHaveValue("Keep my draft");
+      await expect(page.locator(".letter-quote")).not.toContainText("asteroid");
+      await page.screenshot({ path: info.outputPath("stale-after.png") });
+      const migrate = () => sql(file("supabase/messages-classroom-v3.sql"));
+      expect(migrate()).toContain("3|t");
+      expect(migrate()).toContain("3|t");
+      expect(classroomUpgrade).toThrow(/Cannot downgrade/);
+      expect(() =>
+        sql(`insert into csl_private.dm_messages(user_low,user_high,sender,request_id,kind,body)
+        values(least('${lea}'::uuid,'${mika}'::uuid),greatest('${lea}'::uuid,'${mika}'::uuid),'${mika}',gen_random_uuid(),'text','unscreened')`),
+      ).toThrow(/Only approved discovery postcards/);
+      expect(rpc(teacher, "inbox").denied).toBe(true);
+      expect(rpc(lea, "history", mika).rows[0].reply).toBeNull();
+      expect(
+        rpc(mika, "send", lea, { request: randomUUID(), text: "Unscreened" })
+          .invalid,
+      ).toBe(true);
+      expect(
+        rpc(mika, "send", lea, {
+          request: randomUUID(),
+          text: null,
+          kind: "photo",
+          photo: "AAAA",
+        }).invalid,
+      ).toBe(true);
+      expect(rpc(mika, "photo", lea, { cursor: another.id }).invalid).toBe(
+        true,
+      );
+      sql(
+        `update csl_private.dm_messages set sent_at=now()-interval '30 days'+interval '5 minutes' where id=${another.id}`,
+      );
+      await page.clock.install();
+      await page.reload();
+      await expect(page.locator(".letter-compose")).toContainText("screening");
+      await expect(input(page)).toHaveCount(0);
+      await expect(btn(page, "Add photo")).toHaveCount(0);
+      await page.evaluate(
+        () => (document.documentElement.style.fontSize = "200%"),
+      );
+      await btn(page, "Message options").first().click();
+      await page.screenshot({ path: info.outputPath("reactions.png") });
+      for (const [i, label] of ["Haha", "Heart", "Like", "Wow"].entries()) {
+        if (i) await btn(page, "Message options").first().click();
+        const action = btn(page, "React with " + label);
+        await expect(action).toBeVisible();
+        await action.click();
+        await expect(page.locator(".stamp-menu")).toHaveCount(0);
+        const current = rpc(lea, "history", mika).rows[0];
+        expect(current.theirs).toBe(label.toLowerCase());
+        const before = rpc(mika, "inbox").friends[0].revision;
+        expect(
+          rpc(mika, "react", lea, {
+            cursor: another.id,
+            reaction: current.theirs,
+          }).ok,
+        ).toBe(true);
+        expect(rpc(mika, "inbox").friends[0].revision).toBe(before);
+      }
+      await page.evaluate(
+        () => (document.documentElement.style.fontSize = "100%"),
+      );
+      await btn(page, "Message options").first().click();
+      await btn(page, "Reply").click();
+      await btn(page, "Add postcard").click();
+      await btn(page, "Send Cells postcard").click();
+      await expect(
+        page.locator(".letter").last().locator(".quoted-line"),
+      ).toContainText("Tectonic");
+      await context.setOffline(true);
+      await page.clock.fastForward(360000);
+      await expect(page.locator(".quoted-line")).toHaveText(
+        "Original message unavailable",
+      );
+      sql(
+        `update csl_private.dm_messages set sent_at=now()-interval '31 days' where id=${another.id}`,
+      );
+      await expect(page.locator(".quoted-line")).toHaveText(
+        "Original message unavailable",
+        { timeout: 8000 },
+      );
+      await context.setOffline(false);
+      await page.reload();
+      await expect(page.locator(".quoted-line")).toHaveText(
+        "Original message unavailable",
+      );
+      await page.screenshot({ path: info.outputPath("safe.png") });
+      expect(rpc(lea, "history", mika).rows[0].reply).toBeNull();
+      denyPair(noel, lea);
+      expect(rpc(lea, "block", mika).ok).toBe(true);
+      denyPair(mika, lea);
+      denyPair(lea, mika);
+    } finally {
       docker(["rm", "--force", db]);
     }
   });

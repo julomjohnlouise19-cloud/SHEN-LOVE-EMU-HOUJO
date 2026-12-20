@@ -733,3 +733,12 @@ Application commit 857acff0e42d0dbe3982219eb1cd1af852bc47e0 is published. [Run 4
 - [x] Verify private photos, four activities, replies, reactions, owner-only unsend, language filtering and report preservation with fictional students.
 - [x] Verify local release gates and the Pages build. Lint, typecheck, 143 unit tests, 972 reviewed questions, backend grading, retention, 6 classroom Messages scenarios and 2 Pages tests passed.
 - [ ] Confirm owner installation of the v2 upgrade and hosted exchange with authorized friends.
+
+### Unpublished release review after b7b93df
+
+- [x] Inventory student, guest, teacher and local administrator surfaces. Keep the baseline and student storage keys intact.
+- [x] Reproduce and repair stale quotes and the misleading notebook check. Verify retry and a blocked pair with isolated fixtures.
+- [x] Rehearse upgrade with real local pg_cron and fictional rows. Preserve reports and check 30/90-day expiry.
+- [x] Measure the cold phone start, check 200% zoom and retest the phone header, Study Room and My Lab.
+- [x] Complete local gates and record the review in docs/RELEASE-REVIEW.md. 143 unit tests and 260 Playwright checks passed. Hosted rollout remains blocked.
+- [ ] Separately authorize and verify hosted email, classroom migration and school exchange before publication. Keep moderation holds in place.

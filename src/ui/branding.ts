@@ -31,7 +31,7 @@ export function brandLink(href = "#/", compact = false) {
   title.textContent = "Cozy Science Lab";
   copy.append(prefix, title);
   const logo = schoolLogo();
-  if (!compact) {
+  if (!compact && href !== "#/welcome") {
     logo.src = `${import.meta.env.BASE_URL}cozy-logo.webp`;
     logo.classList.add("cozy-wordmark");
     logo.width = 192;

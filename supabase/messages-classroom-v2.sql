@@ -2,6 +2,8 @@
 -- Requires the classroom v1 installation. No file buckets or public table grants.
 begin;
 do $$ begin
+  if to_regprocedure('csl_private.dm_require_postcard()') is not null
+  then raise exception 'Cannot downgrade the classroom safety hold.'; end if;
   if to_regprocedure('public.csl_classroom_messages(uuid,text,uuid,jsonb)') is null or
      to_regclass('csl_private.dm_testers') is not null or
      not exists(select from cron.job where jobname='cozy-messages-retention-v1' and active)

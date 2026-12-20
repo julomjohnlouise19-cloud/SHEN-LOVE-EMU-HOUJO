@@ -57,6 +57,11 @@ export function writePage(note?: ScienceNote, book?: string, recover = false) {
     { role: "status" },
     note ? "Saved in this browser" : "Autosave on",
   );
+  const savedCheck = h(
+    "span",
+    { class: "saved-check", hidden: !note || !!original, "aria-hidden": true },
+    icon("check", 16),
+  );
   const error = h("p", { role: "alert", class: "writer-error" });
   const area = h("div", { class: "writing-area" }),
     bar = h("div", {
@@ -97,6 +102,13 @@ export function writePage(note?: ScienceNote, book?: string, recover = false) {
   const rescue = h(
     "div",
     { class: "write-rescue", hidden: true },
+    button(
+      "Retry save",
+      async () => {
+        await flush();
+      },
+      "button outline",
+    ),
     backup,
     copy,
     discard,
@@ -135,7 +147,7 @@ export function writePage(note?: ScienceNote, book?: string, recover = false) {
           "writing-assistant",
           { "aria-haspopup": "dialog" },
         ),
-        icon("check", 16),
+        savedCheck,
         status,
       ),
     ],
@@ -192,6 +204,7 @@ export function writePage(note?: ScienceNote, book?: string, recover = false) {
   }
   function changed() {
     dirty = true;
+    savedCheck.hidden = true;
     status.textContent = "Saving…";
     clearTimeout(timer);
     timer = window.setTimeout(() => void flush(), 550);
@@ -207,6 +220,9 @@ export function writePage(note?: ScienceNote, book?: string, recover = false) {
         !topic.value.trim() &&
         editor.getLength() === 1
       ) {
+        savedCheck.hidden = true;
+        error.textContent = "";
+        rescue.hidden = true;
         status.textContent = "Autosave on";
         saveDraft(owner);
         return true;
@@ -217,6 +233,7 @@ export function writePage(note?: ScienceNote, book?: string, recover = false) {
         id = String(saved.id);
         revision = Number(saved.revision);
         if (!dirty) {
+          savedCheck.hidden = false;
           status.textContent = "Saved in this browser";
           saveDraft(owner);
           error.textContent = "";
@@ -225,10 +242,13 @@ export function writePage(note?: ScienceNote, book?: string, recover = false) {
       } catch (e) {
         dirty = true;
         saveDraft(owner, snapshot());
+        savedCheck.hidden = true;
         status.textContent = "Changes not saved";
         error.textContent =
           e instanceof Error
-            ? e.message
+            ? e.name === "QuotaExceededError"
+              ? "Storage is full. Download this draft before freeing space, then retry."
+              : e.message
             : "Could not save. Download a copy before closing.";
         rescue.hidden = false;
         copy.hidden = !id;
@@ -333,6 +353,7 @@ export function writePage(note?: ScienceNote, book?: string, recover = false) {
     if (uploading) return;
     uploading = true;
     error.textContent = "";
+    savedCheck.hidden = true;
     status.textContent = "Preparing picture…";
     try {
       if (root.querySelectorAll("img").length >= 6)

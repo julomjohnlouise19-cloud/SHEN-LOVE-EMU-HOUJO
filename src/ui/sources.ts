@@ -3,7 +3,7 @@ import {
   studyGuideButton,
   documentsShelf,
 } from "./study-library";
-import { illustrationsShelf, illustrationCount } from "./science-figures";
+import { illustrationsShelf } from "./science-figures";
 import { guideByDeck } from "../data/study-guides";
 import { branches, decks, deckById } from "../data/catalog";
 import {
@@ -15,7 +15,6 @@ import { loadDeck, currentUser } from "../store";
 import type { Question } from "../core/types";
 import { h, button, modal, input, field, toast } from "./dom";
 import { videosShelf } from "./science-videos";
-import { scienceVideos } from "../data/science-videos";
 import { studyFocusButton } from "./study-focus";
 import { go } from "./actions";
 function referenceCard(ref: ScienceReference) {
@@ -406,27 +405,11 @@ async function createStudyRoom(
   const room = h(
     "div",
     { class: "reading-room page-enter" },
-    h("p", { class: "eyebrow" }, "CURIOUS MINDS CHECK THE EVIDENCE"),
-    h("h1", null, "Study Room"),
-    studyFocusButton("Study Room"),
-    h(
-      "p",
-      null,
-      "Make yourself comfortable, scientist. Watch a little science, explore the notes and models, and follow the sources. There’s more than one way to make an idea click.",
-    ),
     h(
       "div",
-      { class: "reading-library-intro" },
-      h("span", null, h("strong", null, "27"), " topic guides"),
-      h(
-        "span",
-        null,
-        h("strong", null, scienceVideos.length),
-        " science videos",
-      ),
-      h("span", null, h("strong", null, "118"), " elements"),
-      h("span", null, h("strong", null, illustrationCount), " science models"),
-      h("span", null, h("strong", null, "5"), " PDF handbooks"),
+      { class: "study-desk-heading" },
+      h("h1", null, "Study Room"),
+      studyFocusButton("Study Room"),
     ),
     nav,
     host,

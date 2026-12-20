@@ -494,3 +494,88 @@
     }
   }
 }
+
+/* Match the scale of the writing surface, while preserving the compact inbox. */
+:root {
+  --guide-reading: 1.0625rem;
+  --guide-label: 0.9375rem;
+}
+:root
+  .main
+  :is(
+    .page-subtitle,
+    .deck-card-body p,
+    .my-lab-introduction,
+    .reading-grid .reference-card p,
+    .reading-shelf-content > section > p,
+    .lab-note p,
+    .empty-pages p,
+    .answer-feedback p
+  ),
+:root :is(.study-guide-dialog, .local-reading, .site-help-dialog) :is(p, li) {
+  font-size: var(--guide-reading);
+  line-height: 1.58;
+  overflow-wrap: anywhere;
+}
+:root
+  .main
+  :is(
+    .reading-shelves .button,
+    .reading-count,
+    .reading-grid .reference-card .study-card-meta,
+    .deck-meta,
+    .garden-note
+  ) {
+  font-size: var(--guide-label);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+:root .main :is(.reading-shelves, .deck-card-body, .book-row) > * {
+  min-width: 0;
+  max-width: 100%;
+}
+:root .topbar .logout-button {
+  min-height: 44px;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+:root .topbar .logout-button .icon {
+  display: none;
+}
+@media (max-width: 760px) {
+  :root .topbar .logout-button {
+    display: grid;
+    place-items: center;
+    min-width: 44px;
+    flex: none;
+    padding: 8px;
+  }
+  :root .topbar .logout-button .icon {
+    display: inline-flex;
+  }
+  :root .topbar .logout-button > span > span:not(.icon) {
+    display: none;
+  }
+  .my-lab-welcome-top .lab-garden-copy {
+    display: contents;
+  }
+  .my-lab-welcome .my-lab-next-step {
+    grid-row: 2;
+  }
+  .my-lab-welcome-top .garden-note {
+    grid-row: 4;
+    margin: 0;
+  }
+  .my-lab-welcome-top [data-discovery]:empty {
+    display: none;
+  }
+  .my-lab-welcome-top .my-lab-introduction {
+    margin: 0;
+  }
+  :root .main .reading-shelves .button {
+    flex: 1 1 max(42%, 9em);
+    word-break: normal;
+    text-wrap: balance;
+  }
+}

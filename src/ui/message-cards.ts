@@ -271,6 +271,7 @@ export function letterMenu(
   row: Message,
   own: boolean,
   { reply, update }: MessageControls,
+  modernReactions: boolean,
 ) {
   const error = h("p", { role: "status" });
   const body = h("div", { class: "letter-actions" });
@@ -336,19 +337,25 @@ export function letterMenu(
         role: "group",
         "aria-label": "Choose a reaction",
       },
-      ...Object.entries(reactions).map(([shape, label]) =>
-        button(
-          h("span", null, icon(shape, 24), label),
-          () => run("react", row.mine === shape ? null : (shape as Reaction)),
-          "stamp-choice",
-          {
-            "aria-pressed": row.mine === shape,
-            "data-stamp": shape,
-            "aria-label":
-              (row.mine === shape ? "Remove " : "React with ") + label,
-          },
+      ...Object.entries(reactions)
+        .filter(([shape]) =>
+          modernReactions
+            ? ["haha", "heart", "like", "wow", row.mine].includes(shape)
+            : ["heart", "bulb", "star", "seedling"].includes(shape),
+        )
+        .map(([shape, label]) =>
+          button(
+            h("span", null, icon(shape, 24), label),
+            () => run("react", row.mine === shape ? null : (shape as Reaction)),
+            "stamp-choice",
+            {
+              "aria-pressed": row.mine === shape,
+              "data-stamp": shape,
+              "aria-label":
+                (row.mine === shape ? "Remove " : "React with ") + label,
+            },
+          ),
         ),
-      ),
     ),
     button(
       h("span", null, icon("undo", 18), "Reply"),

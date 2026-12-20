@@ -1644,7 +1644,8 @@ create or replace function public.csl_backend_status() returns jsonb language sq
  'profile_styles',case when to_regprocedure('public.csl_profile_styles(uuid[])') is null then 0 else 1 end,
  'credit_rankings',case when to_regprocedure('public.csl_credit_leaderboard(text,integer,integer)') is null then 0 else 1 end,
  'daily_calendar',case when to_regprocedure('public.csl_daily_calendar()') is null then 0 else 1 end,
- 'message_tools',case when to_regprocedure('csl_private.dm_webp(bytea)') is null then 0 else 2 end,
+ 'message_tools',case when to_regprocedure('csl_private.dm_require_postcard()') is not null then 3
+   when to_regprocedure('csl_private.dm_webp(bytea)') is not null then 2 else 0 end,
  'classroom_messages',case when to_regprocedure('public.csl_classroom_messages(uuid,text,uuid,jsonb)') is null then 0 else 1 end,
  'daily_wheel',case when to_regprocedure('public.csl_daily_wheel()') is null then 0 else 1 end);
 $$;

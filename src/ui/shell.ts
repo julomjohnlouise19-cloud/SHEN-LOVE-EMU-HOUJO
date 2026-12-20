@@ -399,9 +399,15 @@ export function shell(
         "icon-button avatar-button",
         { "aria-label": "Open scientist profile" },
       ),
-      button("Log out", logoutModal, "logout-button", {
-        "aria-label": "Log out",
-      }),
+      button(
+        h("span", null, icon("logout", 20), h("span", null, "Log out")),
+        logoutModal,
+        "logout-button",
+        {
+          title: "Log out",
+          "aria-label": "Log out",
+        },
+      ),
     ),
   );
   const guideHost = retainedGuide ?? h("div", { class: "guide-host" });

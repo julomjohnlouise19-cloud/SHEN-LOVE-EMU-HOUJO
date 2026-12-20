@@ -6,6 +6,8 @@ const paths: Record<string, string> = {
   postcard:
     '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m3 16 5-6 5 6m1-8h5m-5 4h5m-3 4h3"/>',
   deliver: '<path d="m3 3 18 9-18 9 3-9-3-9Zm3 9h15"/>',
+  logout:
+    '<path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5m5-13 5 5-5 5m5-5H9"/>',
   returnArrow: '<path d="M21 12H3m7-7-7 7 7 7"/>',
   options: '<path d="M5 12h.1m6.9 0h.1m6.9 0h.1" stroke-width="4"/>',
   trash: '<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/>',
@@ -92,6 +94,9 @@ const paths: Record<string, string> = {
   cat: '<path d="M4 12 3 3l7 4h4l7-4-1 9c4 13-20 13-16 0Z"/><path d="M8 12v1m8-1v1m-5 3 1 1 1-1M3 15l4 1m10 0 4-1"/>',
   search: '<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>',
   lock: '<rect x="5" y="10" width="14" height="12" rx="2"/><path d="M8 10V6a4 4 0 0 1 8 0v4M12 15v3"/>',
+  haha: '<circle cx="12" cy="12" r="10"/><path d="m6 10 2-2 2 2m4 0 2-2 2 2M7 13h10a5 5 0 0 1-10 0Z"/>',
+  wow: '<circle cx="12" cy="12" r="10"/><path d="M8 8v2m8-2v2"/><ellipse cx="12" cy="15.5" rx="2.5" ry="3"/>',
+  like: '<path d="M3 10h4v11H3zM7 11c3-2 4-5 5-9 3 0 4 2 3 7h4a2 2 0 0 1 2 2l-2 8a2 2 0 0 1-2 2H7"/>',
   heart: '<path d="M12 21 3 12a6 6 0 0 1 9-8 6 6 0 0 1 9 8Z"/>',
   menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
   settings:

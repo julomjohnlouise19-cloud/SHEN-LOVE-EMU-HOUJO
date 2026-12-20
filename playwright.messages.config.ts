@@ -30,6 +30,7 @@ export default defineConfig({
       ? {
           ...server.env,
           VITE_CLASSROOM_MESSAGES: classroom ? "classroom" : "",
+          VITE_LEGACY_MESSAGE_TEST: classroom ? "true" : "false",
           VITE_MESSAGES_STAGING: "false",
           VITE_MESSAGES_PREVIEW: "false",
         }

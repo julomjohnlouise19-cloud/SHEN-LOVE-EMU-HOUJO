@@ -498,3 +498,31 @@
     padding-block: 0;
   }
 }
+
+/* Keep recovery available even when the software keyboard shrinks the page. */
+.writer .write-rescue:not([hidden]) {
+  flex: none;
+  max-height: 30dvh;
+  overflow-y: auto;
+}
+.writer .write-rescue :is(.text-button, .button),
+.writer .writer-error:not(:empty),
+.writer .writer-status {
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.writer .write-rescue button {
+  min-height: 44px;
+}
+.writer .saved-check:not([hidden]) {
+  display: inline-flex;
+  color: var(--lab-brand-deep);
+}
+.writer .saved-check[hidden] {
+  display: none;
+}
+
+:root .writer .ql-container .ql-editor {
+  font-size: 1.125rem;
+}

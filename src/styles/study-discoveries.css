@@ -1,7 +1,4 @@
 /* Shared palette tokens keep every discovery readable in all six color stories. */
-.reading-library-intro {
-  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-}
 .reading-shelves .button {
   min-height: 46px;
   font-size: 14px;
