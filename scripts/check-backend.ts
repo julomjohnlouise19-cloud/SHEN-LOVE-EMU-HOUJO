@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { readCloudConfig } from "../src/core/cloud-config";
-import { checkBroadcast, emailReadiness } from "./connected-services";
+import { emailReadiness } from "./connected-services";
 
 function report(title: string, message: string, warning = false) {
   if (process.env.GITHUB_ACTIONS === "true")
@@ -136,21 +136,12 @@ try {
         true,
       );
     }
-    try {
-      await checkBroadcast(client);
-      report(
-        "Chat and games",
-        "Supabase Realtime returned a test broadcast on an isolated channel.",
-      );
-    } catch {
-      report(
-        "Chat and games",
-        "Realtime broadcast could not be verified. Check project availability and channel permissions.",
-        true,
-      );
-    } finally {
-      await client.realtime.disconnect();
-    }
+    report(
+      "Private Messages",
+      data.classroom_messages === 1
+        ? "The school Messages service is installed. Student access is verified separately."
+        : "The optional school Messages service is not installed.",
+    );
   }
 } catch (error) {
   const message =

@@ -184,12 +184,16 @@ const photos = new Map<
 >();
 let photoOwner: string | undefined;
 const photoPaths = new Map<string, string>();
-export const sharedPhoto = (id: string) => {
+export const sharedPhoto = (id: string, path?: string) => {
   if (photoOwner !== cloudUserId()) return undefined;
   const value = photos.get(id);
-  return value && value.expires > Date.now() ? value.url : undefined;
+  return value && (!path || value.path === path) && value.expires > Date.now()
+    ? value.url
+    : undefined;
 };
-export async function loadSharedPhotos(cards: ScientistCard[]) {
+export async function loadSharedPhotos(
+  cards: Pick<ScientistCard, "photo_path" | "user_id">[],
+) {
   const actor = cloudUserId();
   if (!actor || !communityReady()) return;
   void loadProfileDesigns(cards.map((card) => card.user_id));

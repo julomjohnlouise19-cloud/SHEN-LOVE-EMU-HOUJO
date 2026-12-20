@@ -1,11 +1,30 @@
 import "../styles/messages.css";
 import { h, button, modal } from "./dom";
-import { icon } from "./svg";
-import { openCellsPostcard } from "./quick-practice";
+import { icon, letterCompanion } from "./svg";
+import { openPostcard } from "./quick-practice";
 import { currentUser } from "../store";
 import { client } from "../store/cloud-client";
 import { classroomMessagesReady } from "../store/cloud";
-import { friendsList } from "../store/community";
+import {
+  photoPicker,
+  photoViewer,
+  postcardPicker,
+  postcard,
+  letterMenu,
+  paintPortrait,
+  friendProfile,
+} from "./message-cards";
+import {
+  type Message as Letter,
+  type Change,
+  type Reference,
+  previewLine,
+  postcardKey,
+  reactions,
+  updateLetters,
+  respectful,
+} from "../core/messages";
+import { friendsList, loadSharedPhotos } from "../store/community";
 
 const cloudInbox = import.meta.env.VITE_BACKEND_MODE === "supabase";
 const classroomInbox = import.meta.env.VITE_CLASSROOM_INBOX === "classroom";
@@ -15,7 +34,18 @@ const reportReceipt = classroomInbox
     ? "Report saved in the test database. No one was notified."
     : "Report stored locally for testing. No one was notified.";
 type Action =
-  "inbox" | "history" | "since" | "send" | "mute" | "seen" | "report" | "block";
+  | "photo"
+  | "react"
+  | "changes"
+  | "unsend"
+  | "inbox"
+  | "history"
+  | "since"
+  | "send"
+  | "mute"
+  | "seen"
+  | "report"
+  | "block";
 class DeliveryIssue extends Error {
   constructor(
     message: string,
@@ -25,39 +55,40 @@ class DeliveryIssue extends Error {
   }
 }
 
-type Letter = {
-  id: number;
-  sender: string;
-  request: string;
-  text: string | null;
-  sent: number;
-};
 type Friend = {
   key: string;
   name: string;
   avatar: number;
+  revision?: number;
+  photo_path?: string | null;
   unread: number;
   muted: boolean;
-  last?: Pick<Letter, "id" | "sent" | "text"> | null;
+  last?: Pick<Letter, "id" | "sent" | "text" | "kind"> | null;
 };
 type Inbox = {
+  features?: number;
   retainedSince?: number;
   actor: string;
   name?: string;
   friends: Friend[];
 };
-type Draft = Pick<Letter, "text" | "request"> & {
+type Draft = Pick<Letter, "text" | "request" | "kind"> & {
   sending: boolean;
+  photo?: string;
+  reply?: number;
   revise?: boolean;
 };
 type HistoryPage = { rows: Letter[]; more: boolean };
+const day = (ts: number) =>
+  new Date(ts).toLocaleDateString("en-PH", { month: "short", day: "numeric" });
 const clock = (ts: number) =>
   new Date(ts).toLocaleTimeString("en-PH", {
     hour: "numeric",
     minute: "2-digit",
   });
-const portrait = (f: Friend) =>
-  h("span", {
+const portrait = (f: Friend) => {
+  const node = h("span", {
+    "data-portrait": f.key,
     class: "pen-pal",
     "aria-hidden": true,
     style: {
@@ -65,6 +96,9 @@ const portrait = (f: Friend) =>
       "--y": f.avatar < 4 ? "65.9%" : "94.4%",
     },
   });
+  paintPortrait(node, f.key, f.photo_path);
+  return node;
+};
 const tool = (label: string, shape: string, fn: () => unknown) =>
   button(icon(shape, 21), fn, "letter-tool", {
     "aria-label": label,
@@ -75,7 +109,7 @@ export function messagesPage() {
   const owner = currentUser()!.id;
   const pendingSetup = classroomInbox && !classroomMessagesReady();
   const privacy =
-    "Only accepted Science friends can chat. Messages stay in the conversation for 30 days. If you report a message, the project owner can review it for up to 90 days from when it was sent and may contact school staff.";
+    "Only accepted Science friends can chat. Each message disappears from both sides 30 days after it’s sent. Your friendship stays. If you report a message, the project owner can review it for up to 90 days from when it was sent and may contact school staff.";
   function privacyNotice() {
     const { dialog, close } = modal("Message privacy", [
       h("p", null, privacy),
@@ -95,7 +129,11 @@ export function messagesPage() {
     "aria-label": "Together · Messages",
   });
   const info = classroomInbox
-    ? button("Privacy", privacyNotice, "letter-tool")
+    ? button(
+        h("span", null, icon("lock", 16), "Privacy"),
+        privacyNotice,
+        "privacy-button",
+      )
     : h(
         "small",
         { class: "qa-label" },
@@ -131,6 +169,7 @@ export function messagesPage() {
       "div",
       { class: "letter-top" },
       h("a", { href: "#/" }, icon("returnArrow"), "My lab"),
+      letterCompanion(),
       info,
     ),
     h(
@@ -146,7 +185,7 @@ export function messagesPage() {
       { class: "letter-privacy" },
       icon("lock", 16),
       classroomInbox
-        ? "Friends only · 30 days of messages"
+        ? "Each message disappears after 30 days"
         : "Only accepted friends can message you.",
     ),
   );
@@ -163,6 +202,71 @@ export function messagesPage() {
     loading = false,
     dead = false;
   let friends: Friend[] = [];
+  let enhanced = false,
+    edits = 0,
+    cutoff = 0;
+  const replies = new Map<string, Reference>();
+  let profile: { id: string; dialog: HTMLDialogElement } | undefined;
+  let photosAt = 0;
+  function paintPhotos() {
+    document
+      .querySelectorAll<HTMLElement>("[data-portrait]")
+      .forEach((node) => {
+        const f = friends.find((item) => item.key === node.dataset.portrait);
+        if (f) paintPortrait(node, f.key, f.photo_path);
+      });
+  }
+  async function loadPortraits() {
+    const selected = friends;
+    photosAt = Date.now();
+    if (!enhanced && !pendingSetup) {
+      // Older school installations already expose shared photos via Science friends.
+      try {
+        const directory = await friendsList("friends");
+        if (!valid() || friends !== selected) return;
+        for (const f of friends)
+          f.photo_path = directory.rows.find(
+            (r) => r.user_id === f.key && r.relationship === "friends",
+          )?.photo_path;
+      } catch {
+        return;
+      }
+    }
+    paintPhotos();
+    await loadSharedPhotos(
+      selected
+        .filter((f) => f.photo_path)
+        .map((f) => ({ user_id: f.key, photo_path: f.photo_path! })),
+    );
+  }
+  function showProfile(f: Friend) {
+    if (!valid() || profile?.dialog.open) return;
+    const id = f.key;
+    const dialog = friendProfile(
+      id,
+      portrait(f),
+      () => valid() && friends.some((item) => item.key === id),
+      (path) => {
+        const current = friends.find((item) => item.key === id);
+        if (current) {
+          current.photo_path = path;
+          paintPhotos();
+        }
+      },
+    );
+    profile = { id, dialog };
+    history.pushState({ ...history.state, friendProfile: id }, "");
+    dialog.addEventListener("close", () => {
+      if (profile?.dialog !== dialog) return;
+      profile = undefined;
+      if (
+        history.state?.friendProfile === id &&
+        valid() &&
+        location.hash === "#/messages"
+      )
+        history.back();
+    });
+  }
   let read = 0,
     more = false,
     activity: HTMLDialogElement | undefined;
@@ -177,6 +281,7 @@ export function messagesPage() {
     attempts = new Map<string, Draft>();
   const life = new AbortController();
   const options = { signal: life.signal };
+  window.addEventListener("csl:community-photo", paintPhotos, options);
   let timer = 0;
   const valid = () => !dead && root.isConnected && currentUser()?.id === owner;
   const active = (id: string) => valid() && peer === id;
@@ -195,6 +300,7 @@ export function messagesPage() {
       .forEach((dialog) => dialog.close());
     drafts.clear();
     attempts.clear();
+    replies.clear();
     rows = [];
     friends = [];
   }
@@ -292,6 +398,11 @@ export function messagesPage() {
           "Use respectful language. Edit your message to try again.",
           true,
         );
+      if (result.photoLimit)
+        throw new DeliveryIssue(
+          "Daily photo limit reached. Try again tomorrow.",
+          true,
+        );
       if (result.invalid)
         throw new DeliveryIssue("Check your message and try again.", true);
       if (result.limited)
@@ -321,6 +432,8 @@ export function messagesPage() {
     drafts.delete(id);
     attempts.delete(id);
     friends = friends.filter((f) => f.key !== id);
+    replies.delete(id);
+    if (profile?.id === id) profile.dialog.close();
     if (peer === id) {
       history.replaceState(null, "");
       activity?.close();
@@ -351,6 +464,7 @@ export function messagesPage() {
       chooser = false;
     }
     const y = list.scrollTop;
+    const contact = (document.activeElement as HTMLElement)?.dataset.contact;
     const key = (document.activeElement as HTMLElement)?.closest<HTMLElement>(
       "[data-friend]",
     )?.dataset.friend;
@@ -366,12 +480,12 @@ export function messagesPage() {
           ? "Science friend"
           : f.muted
             ? "Private conversation"
-            : (f.last.text ?? "Discovery Postcard · Cells");
-        return button(
+            : previewLine(f.last);
+        const row = button(
           h(
             "span",
             { class: "letter-person" },
-            portrait(f),
+            !classroomInbox || pendingSetup ? portrait(f) : null,
             h(
               "span",
               { class: "letter-snippet" },
@@ -385,7 +499,9 @@ export function messagesPage() {
                 ? h(
                     "time",
                     { title: new Date(f.last.sent).toLocaleString() },
-                    clock(f.last.sent),
+                    day(f.last.sent) === day(Date.now())
+                      ? clock(f.last.sent)
+                      : day(f.last.sent),
                   )
                 : null,
               f.unread
@@ -418,6 +534,17 @@ export function messagesPage() {
           },
           "letter-row",
           { "aria-current": f.key === peer, "data-friend": f.key },
+        );
+        if (!classroomInbox || pendingSetup) return row;
+        return h(
+          "div",
+          { class: "letter-contact" },
+          button(portrait(f), () => showProfile(f), "contact-photo", {
+            "aria-label": "View " + f.name + " profile",
+            "aria-haspopup": "dialog",
+            "data-contact": f.key,
+          }),
+          row,
         );
       }),
     );
@@ -460,6 +587,12 @@ export function messagesPage() {
         ),
       );
     list.scrollTop = y;
+    if (contact)
+      list
+        .querySelector<HTMLElement>(
+          '[data-contact="' + CSS.escape(contact) + '"]',
+        )
+        ?.focus({ preventScroll: true });
     if (key)
       list
         .querySelector<HTMLElement>('[data-friend="' + CSS.escape(key) + '"]')
@@ -484,7 +617,7 @@ export function messagesPage() {
       h(
         "div",
         { class: "letter-empty" },
-        icon("postcard", 42),
+        h("span", { class: "desk-panda", "aria-hidden": true }),
         h("h2", null, "Choose a friend"),
         h(
           "p",
@@ -511,7 +644,33 @@ export function messagesPage() {
     "aria-label": "Message",
   });
   const send = tool("Send", "deliver", () => sendText());
-  const add = tool("Add postcard", "postcard", postcardPicker);
+  const add = tool("Add postcard", "cardMail", () => {
+    const to = peer;
+    postcardPicker(enhanced, (key) => {
+      if (active(to) && !attempts.has(to))
+        void deliver(to, {
+          text: null,
+          kind: enhanced ? key : undefined,
+          request: crypto.randomUUID(),
+          sending: false,
+        });
+    });
+  });
+  const photo = tool("Add photo", "picture", () => {
+    const to = peer;
+    photoPicker(friends.find((f) => f.key === to)!.name, (bytes) => {
+      if (active(to) && !attempts.has(to))
+        void deliver(to, {
+          text: null,
+          kind: "photo",
+          photo: bytes,
+          request: crypto.randomUUID(),
+          sending: false,
+        });
+    });
+  });
+  photo.hidden = true;
+  const quote = h("div", { class: "letter-quote", role: "status" });
   const feed = h("div", {
     class: "letter-feed",
     tabIndex: 0,
@@ -554,11 +713,35 @@ export function messagesPage() {
   function syncComposer() {
     const draft = attempts.get(peer);
     send.disabled = !!draft || !input.value.trim();
-    add.disabled = !!draft;
+    add.disabled = photo.disabled = !!draft;
+    const parent = replies.get(peer);
+    quote.replaceChildren();
+    if (parent)
+      quote.append(
+        icon("undo", 18),
+        h(
+          "div",
+          null,
+          h(
+            "strong",
+            null,
+            "Replying to " +
+              (parent.sender === owner
+                ? "yourself"
+                : friends.find((f) => f.key === peer)?.name),
+          ),
+          h("span", null, previewLine(parent)),
+        ),
+        tool("Cancel reply", "close", () => {
+          replies.delete(peer);
+          syncComposer();
+          input.focus();
+        }),
+      );
     pending.replaceChildren();
     if (!draft) return;
     pending.append(
-      h("span", null, draft.text ?? "Cells postcard"),
+      h("span", null, draft.text ?? previewLine(draft)),
       draft.sending
         ? "Sending…"
         : draft.revise
@@ -569,7 +752,7 @@ export function messagesPage() {
       pending.append(
         draft.revise
           ? button(
-              "Edit",
+              draft.text === null ? "Dismiss" : "Edit",
               () => {
                 input.value = [draft.text, input.value]
                   .filter(Boolean)
@@ -581,7 +764,20 @@ export function messagesPage() {
               },
               "letter-more",
             )
-          : button("Retry", () => deliver(peer, draft), "letter-more"),
+          : h(
+              "span",
+              null,
+              button("Retry", () => deliver(peer, draft), "letter-more"),
+              button(
+                "Dismiss",
+                () => {
+                  attempts.delete(peer);
+                  syncComposer();
+                  notify();
+                },
+                "letter-more",
+              ),
+            ),
       );
   }
   input.addEventListener("input", syncComposer);
@@ -600,12 +796,22 @@ export function messagesPage() {
   }
   async function deliver(id: string, draft: Draft) {
     if (draft.sending || !active(id)) return;
+    draft.reply ??= replies.get(id)?.id;
+    replies.delete(id);
     draft.sending = true;
     attempts.set(id, draft);
     syncComposer();
     try {
+      if (classroomInbox && draft.text && !respectful(draft.text))
+        throw new DeliveryIssue(
+          "Use respectful language. Edit your message to try again.",
+          true,
+        );
       const data = await api<{ row: Letter }>("send", id, {
         text: draft.text,
+        kind: draft.kind,
+        photo: draft.photo,
+        reply: draft.reply,
         request: draft.request,
       });
       if (attempts.get(id) === draft) attempts.delete(id);
@@ -632,67 +838,101 @@ export function messagesPage() {
       }
     }
   }
-  function postcardPicker() {
-    const target = peer;
-    const { dialog, close } = modal("Add postcard", [
-      postcard(),
-      h(
-        "p",
-        null,
-        "Only the Cells activity is shared. Your answers and score stay private.",
-      ),
-      button(
-        "Send Cells postcard",
+  function content(row: Letter) {
+    if (row.text !== null) return h("p", null, previewLine(row));
+    if (row.kind === "photo") {
+      const id = peer;
+      return button(
+        h("span", null, icon("picture", 24), "View photo", icon("chevron", 16)),
         () => {
-          close();
-          if (active(target) && !attempts.has(target))
-            void deliver(target, {
-              request: crypto.randomUUID(),
-              text: null,
-              sending: false,
-            });
+          photoViewer(
+            row,
+            async () =>
+              (await api<{ photo: string }>("photo", id, { cursor: row.id }))
+                .photo,
+          );
         },
-        "button primary",
-      ),
-    ]);
-    dialog.classList.add("letter-dialog");
+        "letter-photo",
+      );
+    }
+    return postcard(postcardKey(row), (action, deck) => {
+      if (activity?.open) return;
+      history.pushState({ activity: true, owner, peer }, "");
+      let returning = false;
+      activity = openPostcard(deck, action, async () => {
+        if (!history.state?.activity || !valid() || selectedPeer() !== peer)
+          return true;
+        if (!returning) history.back();
+        returning = true;
+        return false;
+      });
+    });
   }
-  function postcard(interactive = false) {
-    const action = button(
-      h("span", null, "Try it", icon("arrow", 16)),
-      () => {
-        if (activity?.open) return;
-        history.pushState({ activity: true, owner, peer }, "");
-        // The close button, Escape and browser Back must all consume the
-        // same entry before the conversation regains focus.
-        let returning = false;
-        activity = openCellsPostcard(action, async () => {
-          if (!history.state?.activity || !valid() || selectedPeer() !== peer)
-            return true;
-          if (!returning) history.back();
-          returning = true;
-          return false; // popstate closes the dialog
-        });
+  function applyChanges(changes: Change[]) {
+    const next = updateLetters(rows, changes, cutoff);
+    if (next.length === rows.length && next.every((row, i) => row === rows[i]))
+      return;
+    const follow = atBottom();
+    const anchor = [...feed.querySelectorAll<HTMLElement>(".letter")].find(
+      (el) =>
+        el.getBoundingClientRect().bottom > feed.getBoundingClientRect().top &&
+        next.some((r) => String(r.id) === el.dataset.id),
+    );
+    const y = anchor?.getBoundingClientRect().top;
+    rows = next;
+    if (!rows.length && more) {
+      more = false;
+      synced = undefined;
+    }
+    const parent = replies.get(peer);
+    if (parent && !rows.some((m) => m.id === parent.id)) {
+      replies.delete(peer);
+      syncComposer();
+      notify("The original message is no longer available.");
+    }
+    document
+      .querySelectorAll<HTMLDialogElement>(".letter-dialog[data-message-id]")
+      .forEach((d) => {
+        if (!rows.some((m) => String(m.id) === d.dataset.messageId)) d.close();
+      });
+    draw();
+    if (follow) bottom();
+    else if (anchor && y !== undefined) {
+      const restored = feed.querySelector<HTMLElement>(
+        '[data-id="' + anchor.dataset.id + '"]',
+      );
+      if (restored) feed.scrollTop += restored.getBoundingClientRect().top - y;
+    }
+  }
+  function optionsFor(row: Letter) {
+    const target = peer,
+      own = row.sender === actor;
+    letterMenu(row, own, {
+      reply: () => {
+        if (active(target)) {
+          replies.set(target, row);
+          syncComposer();
+          input.focus();
+        }
       },
-      "letter-main",
-    );
-    return h(
-      "article",
-      { class: "letter-postcard" },
-      h("div", { class: "slide-paper", "aria-hidden": true }),
-      h(
-        "div",
-        null,
-        h("small", null, icon("postcard", 16), "Discovery Postcard"),
-        h("h3", null, "Can you name this cell part?"),
-        h(
-          "div",
-          { class: "letter-top" },
-          h("span", null, "Cells · Life Science"),
-          interactive ? action : null,
-        ),
-      ),
-    );
+      update: async (action, stamp) => {
+        await api(action, target, { cursor: row.id, reaction: stamp });
+        if (!active(target)) return;
+        if (action === "unsend")
+          applyChanges([{ id: row.id, removed: true, revision: edits }]);
+        if (action === "react")
+          applyChanges([
+            {
+              id: row.id,
+              removed: false,
+              revision: edits,
+              mine: stamp,
+              theirs: row.theirs,
+            },
+          ]);
+        void refresh();
+      },
+    });
   }
   function draw() {
     const last = feed.scrollTop;
@@ -711,9 +951,22 @@ export function messagesPage() {
         ),
       );
     for (const [i, row] of rows.entries()) {
+      const startDay = !i || day(row.sent) !== day(rows[i - 1].sent);
+      if (startDay)
+        feed.append(
+          h(
+            "div",
+            { class: "letter-day" },
+            h(
+              "time",
+              { dateTime: new Date(row.sent).toISOString() },
+              day(row.sent) === day(Date.now()) ? "Today" : day(row.sent),
+            ),
+          ),
+        );
       const mine = row.sender === actor;
       const grouped =
-        i > 0 &&
+        !startDay &&
         rows[i - 1].sender === row.sender &&
         row.sent - rows[i - 1].sent < 300000;
       const node = h(
@@ -722,7 +975,24 @@ export function messagesPage() {
           class: "letter" + (mine ? " mine" : "") + (grouped ? " grouped" : ""),
           "data-id": row.id,
         },
-        row.text === null ? postcard(true) : h("p", null, row.text),
+        row.replyId
+          ? h(
+              "div",
+              { class: "quoted-line" },
+              icon("undo", 14),
+              row.reply
+                ? previewLine(row.reply)
+                : "Original message unavailable",
+            )
+          : null,
+        h(
+          "div",
+          { class: "letter-line" },
+          content(row),
+          enhanced
+            ? tool("Message options", "options", () => optionsFor(row))
+            : null,
+        ),
         h(
           "small",
           null,
@@ -732,6 +1002,24 @@ export function messagesPage() {
             clock(row.sent),
           ),
           mine ? " · Sent" : null,
+          ...[row.mine, row.theirs].map((stamp, i) =>
+            stamp
+              ? h(
+                  "span",
+                  {
+                    class: "tiny-stamp",
+                    "data-stamp": stamp,
+                    role: "img",
+                    "aria-label":
+                      (i ? "Friend" : "You") +
+                      " reacted with " +
+                      reactions[stamp],
+                    title: reactions[stamp],
+                  },
+                  icon(stamp, 16),
+                )
+              : null,
+          ),
         ),
       );
       feed.append(node);
@@ -809,6 +1097,7 @@ export function messagesPage() {
           contacts.push({
             key: row.user_id,
             name: row.display_name,
+            photo_path: row.photo_path,
             avatar: Number.parseInt(row.user_id.slice(-2), 16) % 8,
             unread: 0,
             muted: false,
@@ -820,6 +1109,7 @@ export function messagesPage() {
     if (!valid()) return;
     friends = contacts;
     renderList();
+    void loadPortraits();
     notify("Message delivery isn’t connected yet. ");
     banner.append(
       button("Check again", () => location.reload(), "letter-more"),
@@ -843,30 +1133,58 @@ export function messagesPage() {
         denied();
         return;
       }
-      const cutoff = inboxData.retainedSince;
-      if (classroomInbox && peer && rows.length && typeof cutoff === "number") {
-        const kept = rows.filter((row) => row.sent > cutoff);
-        if (kept.length !== rows.length) {
-          rows = kept;
-          if (!rows.length) more = false;
-          draw();
-        }
-      }
+      enhanced = classroomInbox && inboxData.features === 2;
+      photo.hidden = !enhanced;
+      cutoff = inboxData.retainedSince ?? 0;
+      if (peer && cutoff) applyChanges([]);
       const initialInbox = !actor;
       actor = inboxData.actor;
       if (!cloudInbox) info.textContent = "Preview · " + inboxData.name;
       const changed = lastInbox !== JSON.stringify(inboxData.friends);
       if (changed) {
         lastInbox = JSON.stringify(inboxData.friends);
+        const before = friends;
         friends = inboxData.friends;
-        for (const key of new Set([...drafts.keys(), ...attempts.keys()])) {
+        for (const f of friends) {
+          if (!enhanced)
+            f.photo_path = before.find((b) => b.key === f.key)?.photo_path;
+        }
+        if (profile && !friends.some((f) => f.key === profile!.id))
+          profile.dialog.close();
+        if (
+          classroomInbox &&
+          (initialInbox ||
+            friends.some(
+              (f) =>
+                !before.some(
+                  (b) => b.key === f.key && b.photo_path === f.photo_path,
+                ),
+            ))
+        )
+          void loadPortraits();
+        const open = friends.find((f) => f.key === peer);
+        if (open) {
+          const name = thread.querySelector<HTMLElement>(".contact-name");
+          if (name && name.textContent !== open.name) {
+            name.textContent = open.name;
+            thread.querySelector("h2")?.setAttribute("aria-label", open.name);
+          }
+        }
+        for (const key of new Set([
+          ...drafts.keys(),
+          ...attempts.keys(),
+          ...replies.keys(),
+        ])) {
           if (!friends.some((f) => f.key === key)) {
+            replies.delete(key);
             drafts.delete(key);
             attempts.delete(key);
           }
         }
         renderList();
       }
+      if (classroomInbox && Date.now() - photosAt > 240000)
+        void loadPortraits();
       // Restore after the first successful inbox response, even if the page
       // initially opened offline or in a background tab.
       if (initialInbox && !peer) {
@@ -912,6 +1230,20 @@ export function messagesPage() {
           if (initial && !rows.length) draw();
           if (initial || !data.more) break;
         } while (active(id));
+      }
+      if (id && enhanced && !opening && active(id) && generation === turn) {
+        const revision = friends.find((f) => f.key === id)?.revision ?? 0;
+        if (revision > edits) {
+          const result = await api<{ changes: Change[] }>("changes", id, {
+            cursor: edits,
+          });
+          if (!active(id) || generation !== turn) return;
+          applyChanges(result.changes);
+          edits =
+            result.changes.length < 100
+              ? revision
+              : result.changes.at(-1)!.revision;
+        }
       }
       if (navigator.onLine && banner.textContent?.startsWith("Offline")) {
         const attempt = attempts.get(peer);
@@ -960,7 +1292,7 @@ export function messagesPage() {
         h(
           "option",
           { value: r.id },
-          clock(r.sent) + " · " + (r.text ?? "Cells postcard").slice(0, 45),
+          clock(r.sent) + " · " + previewLine(r).slice(0, 45),
         ),
       ),
     );
@@ -1048,6 +1380,7 @@ export function messagesPage() {
         "",
       );
     peer = f.key;
+    edits = f.revision ?? 0;
     const generation = ++turn;
     synced = undefined;
     opening = true;
@@ -1057,7 +1390,28 @@ export function messagesPage() {
     const id = peer;
     notify();
     root.classList.add("in-thread");
-    const title = h("h2", { tabIndex: -1 }, f.name);
+    const title = h(
+      "h2",
+      { tabIndex: -1, "aria-label": f.name },
+      classroomInbox
+        ? button(
+            h(
+              "span",
+              null,
+              portrait(f),
+              h(
+                "span",
+                { class: "contact-label" },
+                h("strong", { class: "contact-name" }, f.name),
+                h("small", null, "View profile", icon("chevron", 14)),
+              ),
+            ),
+            () => showProfile(f),
+            "thread-profile",
+            { "aria-haspopup": "dialog" },
+          )
+        : f.name,
+    );
     thread.replaceChildren(
       h(
         "div",
@@ -1065,27 +1419,27 @@ export function messagesPage() {
         tool("Back to inbox", "returnArrow", () =>
           selectedPeer() ? history.back() : back(),
         ),
-        portrait(f),
-        h(
-          "div",
-          null,
-          title,
-          h(
-            "small",
-            null,
-            classroomInbox
-              ? "Private · Science friends"
-              : cloudInbox
-                ? "Private · Test accounts"
-                : "Fictional friend · Preview",
-          ),
-        ),
+        classroomInbox
+          ? title
+          : h(
+              "div",
+              null,
+              title,
+              h(
+                "small",
+                null,
+                cloudInbox
+                  ? "Private · Test accounts"
+                  : "Fictional friend · Preview",
+              ),
+            ),
         tool("Conversation settings", "options", safety),
       ),
       feed,
       newest,
       pending,
-      h("div", { class: "letter-compose" }, add, input, send),
+      quote,
+      h("div", { class: "letter-compose" }, add, photo, input, send),
     );
     title.focus({ preventScroll: true });
     feed.replaceChildren("Loading messages…");
@@ -1126,6 +1480,13 @@ export function messagesPage() {
     "popstate",
     () => {
       if (!valid() || location.hash !== "#/messages") return;
+      if (profile?.dialog.open) {
+        profile.dialog.close();
+        return;
+      }
+      document
+        .querySelectorAll<HTMLDialogElement>(".letter-dialog[open]")
+        .forEach((d) => d.close());
       if (activity?.open) {
         activity.close();
         return;

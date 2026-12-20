@@ -725,3 +725,11 @@ Application commit 857acff0e42d0dbe3982219eb1cd1af852bc47e0 is published. [Run 4
 - [x] Check phone and desktop layouts, keyboard, accessibility, sign-out and activation after a capability refresh.
 - [x] Verify the production bundle and local release checks. Lint, typecheck, 142 unit tests, science, economy, reading, SQL generation and backend tests passed. Playwright passed 13 learning, 13 cloud fixture, 2 Pages, 5 classroom Messages and 4 rehearsal scenarios. The school bundle uses the classroom RPC and all 115 precache paths resolve.
 - [ ] Confirm the school migration, scheduled cleanup and a hosted two-friend exchange with approved accounts.
+
+### Together · Message profiles and shared activities
+
+- [x] Confirm version 1 on the school service, retire partner rooms and keep private conversations separate from individual practice.
+- [x] Show shared profiles and explain per-message expiry. Use the full viewport and distinguish photo and postcard controls.
+- [x] Verify private photos, four activities, replies, reactions, owner-only unsend, language filtering and report preservation with fictional students.
+- [x] Verify local release gates and the Pages build. Lint, typecheck, 143 unit tests, 972 reviewed questions, backend grading, retention, 6 classroom Messages scenarios and 2 Pages tests passed.
+- [ ] Confirm owner installation of the v2 upgrade and hosted exchange with authorized friends.

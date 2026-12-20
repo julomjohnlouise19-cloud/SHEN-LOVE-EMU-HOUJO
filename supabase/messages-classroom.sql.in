@@ -8,6 +8,9 @@ begin
     or to_regprocedure('public.csl_messages(uuid,text,uuid,jsonb)') is not null then
     raise exception 'The classroom inbox and test inbox must use separate projects.';
   end if;
+  if to_regprocedure('csl_private.dm_webp(bytea)') is not null then
+    raise exception 'Messages v2 is already installed. Use the v2 upgrade to refresh it.';
+  end if;
   if (s->>'platform') is distinct from '3' or (s->>'community') is distinct from '2'
      or (s->>'daily_wheel') is distinct from '1'
      or to_regclass('csl_private.friendships') is null

@@ -106,9 +106,31 @@ async function openImage(file: File, signal?: AbortSignal) {
     throw error;
   }
 }
+// Some canvas encoders wrap the opaque frame in VP8X with a color profile.
+// Keep just the single lossy frame in a simple WebP container, never EXIF or ICC.
+async function messageFrame(blob: Blob) {
+  const bytes = await blob.arrayBuffer(),
+    view = new DataView(bytes);
+  for (let offset = 12; offset + 8 <= bytes.byteLength;) {
+    const size = view.getUint32(offset + 4, true);
+    const next = offset + 8 + size + (size % 2);
+    if (next > bytes.byteLength || size === 0) break;
+    if (view.getUint32(offset) === 0x56503820) {
+      const frame = new Uint8Array(12 + next - offset);
+      frame.set(new Uint8Array(bytes, 0, 12));
+      frame.set(new Uint8Array(bytes, offset, next - offset), 12);
+      new DataView(frame.buffer).setUint32(4, frame.byteLength - 8, true);
+      return new Blob([frame], { type: "image/webp" });
+    }
+    offset = next;
+  }
+  throw new Error(
+    "This browser couldn’t prepare a still photo. Try a JPG or PNG.",
+  );
+}
 export async function prepareImage(
   file: File,
-  kind: "photo" | "banner" | "note",
+  kind: "photo" | "banner" | "note" | "message",
   signal?: AbortSignal,
 ) {
   const image = await openImage(file, signal);
@@ -134,7 +156,7 @@ export async function prepareImage(
           [256, 0.7],
           [256, 0.55],
         ]
-      : kind === "note"
+      : kind === "note" || kind === "message"
         ? [
             [960, 0.8],
             [800, 0.72],
@@ -165,6 +187,10 @@ export async function prepareImage(
         const scale = Math.min(1, side / Math.max(image.width, image.height));
         canvas.width = Math.max(1, Math.round(image.width * scale));
         canvas.height = Math.max(1, Math.round(image.height * scale));
+        if (kind === "message") {
+          ctx.fillStyle = "#fff";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
         ctx.drawImage(image.source, 0, 0, canvas.width, canvas.height);
       }
       const blob = await bounded(
@@ -175,9 +201,11 @@ export async function prepareImage(
       );
       if (
         blob?.type === "image/webp" &&
-        blob.size <= (kind === "note" ? 110000 : 262144)
-      )
-        return { blob, preview: await imageDataUrl(blob) };
+        blob.size <= (kind === "note" || kind === "message" ? 110000 : 262144)
+      ) {
+        const output = kind === "message" ? await messageFrame(blob) : blob;
+        return { blob: output, preview: await imageDataUrl(output) };
+      }
       if (blob && blob.type !== "image/webp")
         throw new Error(
           "This browser cannot prepare a WebP image. Try the latest Chrome, Firefox or Safari, or choose another device.",

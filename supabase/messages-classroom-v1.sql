@@ -8,6 +8,9 @@ begin
     or to_regprocedure('public.csl_messages(uuid,text,uuid,jsonb)') is not null then
     raise exception 'The classroom inbox and test inbox must use separate projects.';
   end if;
+  if to_regprocedure('csl_private.dm_webp(bytea)') is not null then
+    raise exception 'Messages v2 is already installed. Use the v2 upgrade to refresh it.';
+  end if;
   if (s->>'platform') is distinct from '3' or (s->>'community') is distinct from '2'
      or (s->>'daily_wheel') is distinct from '1'
      or to_regclass('csl_private.friendships') is null
@@ -260,6 +263,7 @@ create or replace function public.csl_backend_status() returns jsonb language sq
  'profile_styles',case when to_regprocedure('public.csl_profile_styles(uuid[])') is null then 0 else 1 end,
  'credit_rankings',case when to_regprocedure('public.csl_credit_leaderboard(text,integer,integer)') is null then 0 else 1 end,
  'daily_calendar',case when to_regprocedure('public.csl_daily_calendar()') is null then 0 else 1 end,
+ 'message_tools',case when to_regprocedure('csl_private.dm_webp(bytea)') is null then 0 else 2 end,
  'classroom_messages',case when to_regprocedure('public.csl_classroom_messages(uuid,text,uuid,jsonb)') is null then 0 else 1 end,
  'daily_wheel',case when to_regprocedure('public.csl_daily_wheel()') is null then 0 else 1 end);
 $$;

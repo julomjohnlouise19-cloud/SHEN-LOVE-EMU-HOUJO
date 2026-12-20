@@ -16,7 +16,9 @@
 }
 :root .message-desk,
 .letter-dialog {
-  --note-paper: #fbf8ef;
+  --note-paper: #fffdf7;
+  --note-page: #f7f5e9;
+  --note-stamp: #b24353;
   --note-text: #193830;
   --note-meta: #4d635b;
   --note-edge: #d6ded2;
@@ -28,26 +30,29 @@
   background: var(--note-paper);
 }
 :root[data-color-mode="dark"] :is(.message-desk, .letter-dialog) {
-  --note-paper: #22251f;
+  --note-paper: #202924;
+  --note-page: #18201d;
+  --note-stamp: #ffa3af;
   --note-text: #fff6e6;
   --note-meta: #cbcbb9;
   --note-edge: #51564e;
   --note-fern: #a9e4c8;
   --note-on: #102d23;
-  --note-tint: #343d35;
+  --note-tint: #35453c;
   --note-copper: #efb875;
 }
 :root .message-desk {
   position: fixed;
   inset: 0;
   z-index: 120;
-  max-width: 1200px;
-  margin: 0 auto;
+  width: 100%;
+  max-width: none;
+  margin: 0;
   height: 100dvh;
   display: grid;
-  grid-template-columns: minmax(320px, 34%) minmax(0, 1fr);
+  grid-template-columns: clamp(320px, 30%, 448px) minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
-  border-inline: 1px solid var(--note-edge);
+
   padding: env(safe-area-inset-top) env(safe-area-inset-right)
     env(safe-area-inset-bottom) env(safe-area-inset-left);
   & :is(h1, h2, h3, p, button, a, small) {
@@ -104,7 +109,7 @@
     min-width: 0;
     line-height: 1.4;
     padding: 8px;
-    background: transparent;
+    background: transparent !important;
     border: none;
     box-shadow: none;
   }
@@ -179,7 +184,8 @@
   }
 }
 .letter-search {
-  border: 1px solid var(--note-meta);
+  background: var(--note-page);
+  border: 1px solid var(--note-edge);
   padding-left: 8px;
   border-radius: 16px;
 }
@@ -268,7 +274,7 @@
 .letter-head {
   border-bottom: 1px solid var(--note-edge);
 }
-.letter-head > div {
+.letter-head > :is(div, h2) {
   min-width: 0;
   flex: 1;
 }
@@ -317,7 +323,8 @@
   color: inherit;
 }
 .letter-feed {
-  padding: 16px clamp(16px, 4vw, 32px);
+  background: var(--note-page);
+  padding: 16px max(24px, (100% - 960px) / 2);
 }
 .letter {
   display: flex;
@@ -338,7 +345,7 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   padding: 8px 16px;
-  max-width: min(90%, 42ch);
+  max-width: min(100%, 46ch);
   border-radius: 16px 16px 16px 4px;
   background: var(--note-tint);
   line-height: 1.5;
@@ -469,7 +476,6 @@
 }
 @media (max-height: 450px) {
   .letter-head .pen-pal,
-  .letter-head small,
   .letter-privacy {
     display: none;
   }
@@ -509,4 +515,477 @@
   inline-size: 100%;
   min-width: 0;
   text-overflow: ellipsis;
+}
+
+/* Desk edges stay still while the inbox and conversation scroll independently. */
+:root .message-desk .letter-feed:focus-visible {
+  outline: none;
+  box-shadow: inset 4px 0 var(--note-fern);
+}
+.letter-contact {
+  display: flex;
+  align-items: center;
+  padding-inline: 4px 8px;
+  gap: 4px;
+  border-radius: 16px;
+  margin-block: 4px;
+}
+.letter-contact:has([aria-current="true"]),
+.letter-contact:hover {
+  background: var(--note-tint);
+}
+:root .message-desk .letter-contact .letter-row {
+  flex: 1;
+  min-width: 0;
+  padding-block: 8px;
+  border: 0;
+  background: transparent;
+  border-radius: 16px;
+}
+:root .message-desk .contact-photo {
+  padding: 4px;
+  border-radius: 50%;
+}
+:root :is(.message-desk, .letter-dialog) .pen-pal {
+  border-radius: 50%;
+  overflow: hidden;
+  flex: none;
+  aspect-ratio: 1;
+}
+.pen-pal img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+:root .message-desk .thread-profile {
+  max-width: 100%;
+  padding: 4px 8px;
+  text-align: left;
+  font: inherit;
+}
+:root .message-desk .thread-profile > span {
+  min-width: 0;
+}
+.contact-label {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+.contact-label strong {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.contact-label small {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 500;
+}
+.letter-privacy {
+  line-height: 1.4;
+}
+.desk-panda {
+  width: min(80%, 240px);
+  aspect-ratio: 1.5;
+  border-radius: 50% 50% 16px 16px;
+  background: var(--note-tint) url("/illustrations/red-panda-print.webp")
+    center/cover;
+}
+.letter-line {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+}
+.letter-line > *:first-child {
+  min-width: 0;
+}
+.mine .letter-line {
+  flex-direction: row-reverse;
+}
+:root .message-desk .letter-line .letter-tool {
+  flex: none;
+  color: var(--note-meta);
+}
+:root .message-desk .letter small {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+:root .message-desk .letter .letter-photo {
+  padding: 16px;
+  background: var(--note-paper);
+  border: 1px solid var(--note-edge);
+  color: var(--note-fern);
+}
+:root .message-desk .letter .letter-photo:hover {
+  border-color: var(--note-fern);
+}
+.letter-quote:not(:empty),
+.quoted-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  border-inline-start: 4px solid var(--note-fern);
+  padding: 8px;
+  border-radius: 4px 16px 16px 4px;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+  background: var(--note-paper);
+}
+.letter-quote:not(:empty) {
+  margin: 8px 16px;
+  background: var(--note-tint);
+}
+.quoted-line {
+  max-width: min(100%, 40ch);
+  color: var(--note-meta);
+}
+.letter-quote > div {
+  min-width: 0;
+  flex: 1;
+  display: grid;
+  gap: 4px;
+}
+.letter-quote > div > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:root .letter-dialog:is(.friend-sheet, .letter-picker, .stamp-menu) {
+  width: min(448px, calc(100vw - 16px));
+  max-height: calc(100dvh - 32px);
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: stretch;
+  padding: 24px;
+  overscroll-behavior: contain;
+  border: 1px solid var(--note-edge);
+  border-radius: 24px;
+}
+:root .letter-dialog :is(.modal-heading, .modal-chrome) {
+  padding: 0;
+  margin: 0;
+  min-height: 0;
+  background: none;
+  border: 0;
+  position: static;
+}
+:root .letter-dialog :is(.modal-identity img, .modal-brand-name) {
+  display: none;
+}
+:root
+  .letter-dialog
+  :is(.modal-heading h2, .friend-name h3, .letter-postcard h3) {
+  font: 560 1.5rem/1.18 var(--guide-title);
+  margin: 0;
+  letter-spacing: -0.03em;
+  color: var(--note-text);
+  overflow-wrap: anywhere;
+}
+:root .letter-dialog :is(p, small) {
+  margin: 0;
+  color: var(--note-meta);
+  overflow-wrap: anywhere;
+}
+:root .letter-dialog .letter-main {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 48px;
+  border: none;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: normal;
+}
+:root .letter-dialog .letter-main:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+:root .letter-dialog .button.outline {
+  border: 1px solid var(--note-edge);
+  background: transparent;
+  color: var(--note-text);
+  box-shadow: none;
+}
+:root .letter-dialog .button.outline:hover {
+  background: var(--note-tint);
+}
+:root .letter-dialog button:focus-visible {
+  outline: 3px solid var(--note-fern);
+  outline-offset: 0;
+}
+.friend-sheet-body,
+.letter-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.friend-print {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  height: 104px;
+  background: var(--note-tint) url("/illustrations/living-guide.webp") center
+    42% / cover;
+  border-radius: 16px;
+}
+.friend-print .profile-banner-layer,
+.friend-print .profile-cover-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.friend-name {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  margin-top: -56px;
+  position: relative;
+  text-align: center;
+}
+:root .friend-name .pen-pal {
+  width: 88px;
+  height: 88px;
+  box-shadow: 0 0 0 4px var(--note-paper);
+}
+.friend-bio {
+  text-align: center;
+  white-space: pre-wrap;
+}
+.friend-sharing {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.friend-sharing svg {
+  flex: none;
+}
+:root .letter-picker .letter-postcard {
+  width: 100%;
+  max-width: none;
+  display: block;
+}
+:root .letter-picker .letter-postcard small {
+  color: var(--note-copper);
+}
+.stamp-preview {
+  min-width: 0;
+}
+.stamp-picks,
+.reaction-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.reaction-options {
+  grid-template-columns: repeat(auto-fit, minmax(min(4.75rem, 100%), 1fr));
+}
+:root .letter-dialog .stamp-choice {
+  display: grid;
+  place-items: center;
+  padding: 8px 4px;
+  min-height: 44px;
+  color: var(--note-text);
+  background: var(--note-paper);
+  border: 1px solid var(--note-edge);
+  border-radius: 16px;
+  cursor: pointer;
+  font-weight: 650;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  text-align: center;
+}
+:root .letter-dialog .stamp-choice:is([aria-pressed="true"], :hover) {
+  border-color: var(--note-fern);
+  background: var(--note-tint);
+}
+:root .letter-dialog .stamp-choice[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px var(--note-fern);
+}
+.stamp-choice span,
+.letter-actions button span,
+.letter-picker button span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.reaction-options .stamp-choice span {
+  flex-direction: column;
+}
+:root [data-stamp="heart"] .icon {
+  color: var(--note-stamp);
+  fill: currentColor;
+}
+:root [data-stamp="star"] .icon,
+:root [data-stamp="bulb"] .icon {
+  color: var(--note-copper);
+}
+:root [data-stamp="seedling"] .icon {
+  color: var(--note-fern);
+}
+.tiny-stamp {
+  display: inline-grid;
+  place-items: center;
+  padding: 4px;
+  border-radius: 16px;
+  background: var(--note-paper);
+  border: 1px solid var(--note-edge);
+}
+.letter-photo-preview:empty,
+.letter-dialog [role="status"]:empty {
+  display: none;
+}
+.letter-photo-preview img {
+  display: block;
+  max-width: 100%;
+  width: auto;
+  max-height: 46dvh;
+  margin: auto;
+  border-radius: 16px;
+  object-fit: contain;
+}
+.action-preview {
+  max-height: 5em;
+  overflow: auto;
+  background: var(--note-tint);
+  padding: 8px 16px;
+  border-radius: 16px;
+}
+@media (min-width: 761px) {
+  .letter-head,
+  .letter-compose {
+    padding-inline: max(16px, (100% - 976px) / 2);
+  }
+  .letter-quote:not(:empty) {
+    margin-inline: max(16px, (100% - 960px) / 2);
+  }
+  .letter-inbox {
+    padding: 16px;
+    gap: 16px;
+  }
+}
+@media (max-width: 760px) {
+  .letter-feed {
+    padding: 16px;
+  }
+  .letter-line .letter-postcard {
+    width: min(328px, calc(100vw - 88px));
+  }
+  :root .message-desk .thread-profile {
+    padding-inline: 0;
+  }
+  .letter-head:has(.contact-label) {
+    gap: 4px;
+  }
+}
+@media (max-width: 380px) {
+  :root .letter-dialog:is(.friend-sheet, .letter-picker, .stamp-menu) {
+    padding: 16px;
+    gap: 8px;
+  }
+  .letter-compose {
+    gap: 4px;
+  }
+  :root .message-desk .letter-compose textarea {
+    padding-inline: 8px;
+  }
+  .letter-quote:not(:empty) {
+    margin: 4px 8px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduce"])
+    :is(.stamp-choice, .letter-tool, .letter-main):active {
+    transform: scale(0.97);
+    transition: transform 90ms ease-out;
+  }
+  :root:not([data-motion="reduce"]) .stamp-preview .letter-postcard {
+    animation: guide-fade var(--change) ease-out;
+  }
+}
+:root .letter-dialog small {
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+.letter-photo-preview {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  min-width: 0;
+}
+.letter-inbox > .letter-top:first-child {
+  container-type: inline-size;
+  position: relative;
+  flex-wrap: nowrap;
+  gap: 0;
+}
+.letter-companion {
+  width: 56px;
+  height: 44px;
+  pointer-events: none;
+}
+@container (max-width:17em) {
+  .letter-companion {
+    display: none;
+  }
+}
+.letter-day {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  margin: 8px auto 16px;
+  max-width: 288px;
+  color: var(--note-meta);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.letter-day::before,
+.letter-day::after {
+  content: "";
+  height: 1px;
+  background: var(--note-edge);
+  flex: 1;
+}
+:root .message-desk .letter-new {
+  margin: 8px auto;
+}
+:root .message-desk .letter-privacy {
+  font-size: 0.8125rem;
+}
+:root .message-desk .letter-line .letter-tool:hover {
+  background: var(--note-tint);
+  color: var(--note-text);
+}
+@media (hover: hover) and (pointer: fine) and (min-width: 761px) {
+  :root
+    .message-desk
+    .letter:not(:hover, :focus-within)
+    .letter-line
+    .letter-tool {
+    opacity: 0.55;
+  }
+}
+@media (max-height: 450px) {
+  .letter-companion {
+    display: none;
+  }
+  .letter-inbox {
+    padding-block: 4px;
+    gap: 4px;
+  }
+  .letter-day {
+    margin: 4px auto 8px;
+  }
 }

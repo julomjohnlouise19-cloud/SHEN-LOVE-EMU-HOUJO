@@ -1,5 +1,6 @@
 // The browser uses the Supabase client and fixture sign-in. Only the HTTP-to-SQL
 // boundary is substituted for the messages RPC. PostgreSQL enforces every decision.
+import AxeBuilder from "@axe-core/playwright";
 import { messagesSetup } from "../scripts/messages-setup";
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
@@ -45,6 +46,7 @@ const file = (name: string) => readFileSync(name, "utf8");
 const classroom = process.env.CSL_CLASSROOM === "true";
 const messagesRPC = classroom ? "csl_classroom_messages" : "csl_messages";
 const classroomInstall = () => sql(file("supabase/messages-classroom-v1.sql"));
+const classroomUpgrade = () => sql(file("supabase/messages-classroom-v2.sql"));
 const upgrade = () => sql(file("supabase/messages-staging.sql"));
 // Explicit test allowlist. Only arguments (encoded as JSON) come from the browser.
 const endpoints = new Map([
@@ -54,6 +56,7 @@ const endpoints = new Map([
   ],
   ["csl_messages", "p_owner uuid,p_action text,p_peer uuid,p_data jsonb"],
   ["csl_social_home", ""],
+  ["csl_scientist_card", "p_user_id uuid"],
   ["csl_touch_social_activity", ""],
   [
     "csl_classmate_directory",
@@ -108,6 +111,7 @@ const friend = (page: Page, id: string) =>
 const denyPair = (uid: string, peer: string, owner = uid) => {
   for (const action of [
     "history",
+    ...(classroom ? ["unsend", "react", "photo", "changes"] : []),
     "since",
     "send",
     "seen",
@@ -166,6 +170,7 @@ async function initializeClassroom() {
       on conflict(jobname) do update set command=excluded.command, schedule=excluded.schedule returning 1::bigint
     $$;`);
   expect(classroomInstall()).toContain("1|t");
+  expect(classroomUpgrade()).toContain("2|t");
   expect(upgrade).toThrow(/separate projects/);
   expect(rpc(mika, "inbox").friends).toEqual([]);
   denyPair(mika, lea);
@@ -368,6 +373,27 @@ if (classroom)
       select public.csl_social_action('send','${lea}',null,0,gen_random_uuid());
       set request.jwt.claim.sub='${lea}';
       select public.csl_social_action('accept','${mika}',null,1,gen_random_uuid());`);
+      expect(classroomInstall).toThrow(/v2 is already installed/);
+      expect(sql("select public.csl_backend_status()->>'message_tools'")).toBe(
+        "2",
+      );
+      for (const text of [
+        "G@GO!",
+        "b0bo",
+        "g.a.g.o",
+        "N1GG4",
+        "n i g g e r",
+        "putaNg ina",
+        "fuCk",
+        "TANGA",
+        "Ｂｉｔｃｈ",
+        "sh\u200bit",
+      ]) {
+        expect(
+          rpc(mika, "send", lea, { request: randomUUID(), text }).revise,
+          text,
+        ).toBe(true);
+      }
       const message = rpc(mika, "send", lea, {
         request: randomUUID(),
         text: "Cell membranes regulate transport.",
@@ -609,6 +635,10 @@ test("private Cells thread uses the signed-in Supabase RPC and survives reconnec
       const question =
         "Does the cell membrane control what enters and leaves a plant cell?";
       await test.step("Revise a rejected draft, lose a receipt, retry without duplication", async () => {
+        expect(
+          rpc(mika, "send", lea, { request: randomUUID(), text: "gago" })
+            .revise,
+        ).toBe(true);
         await input(page).fill("gago");
         await input(page).press("Enter");
         await btn(page, "Edit").click();
@@ -618,8 +648,8 @@ test("private Cells thread uses the signed-in Supabase RPC and survives reconnec
         await input(page).press("Enter");
         await btn(page, "Retry").click();
         await expect(page.locator(".letter")).toHaveCount(1);
-        expect(student.requests).toHaveLength(3);
-        expect(student.requests[1]).toBe(student.requests[2]);
+        expect(student.requests).toHaveLength(classroom ? 2 : 3);
+        expect(student.requests.at(-1)).toBe(student.requests.at(-2));
         expect(
           rpc(mika, "send", lea, {
             request: student.requests[1],
@@ -667,7 +697,7 @@ test("private Cells thread uses the signed-in Supabase RPC and survives reconnec
         await context.setOffline(false);
         await btn(page, "Retry").click();
         await expect(page.locator(".letter")).toHaveCount(4);
-        if (classroom) classroomInstall();
+        if (classroom) classroomUpgrade();
         else upgrade();
         await page.reload();
         await expect(page.locator(".letter")).toHaveCount(4);
@@ -735,7 +765,7 @@ test("private Cells thread uses the signed-in Supabase RPC and survives reconnec
         ).toBeVisible();
         await btn(page, "Report message").click();
         if (classroom) {
-          classroomInstall();
+          classroomUpgrade();
           expect(rpc(mika, "history", lea).rows).toHaveLength(25);
           denyPair(noel, mika);
           denyPair(noel, lea, mika);
@@ -772,3 +802,303 @@ test("private Cells thread uses the signed-in Supabase RPC and survives reconnec
     docker(["rm", "--force", db]);
   }
 });
+
+if (classroom)
+  test("friends see only shared profiles, send four activities and a private photo, reply, react and unsend", async ({
+    browser,
+    context,
+    page,
+    baseURL,
+    backend,
+  }, info) => {
+    test.setTimeout(150000);
+    startDatabase();
+    const other = await browser.newContext({
+      baseURL,
+      viewport: { width: 1440, height: 900 },
+    });
+    try {
+      await initializeClassroom();
+      sql(
+        "set role authenticated;set request.jwt.claim.sub='" +
+          mika +
+          "';select public.csl_social_action('send','" +
+          lea +
+          "',null,0,gen_random_uuid());set request.jwt.claim.sub='" +
+          lea +
+          "';select public.csl_social_action('accept','" +
+          mika +
+          "',null,1,gen_random_uuid());",
+      );
+      const path = lea + "/avatar.webp";
+      sql(
+        "update public.csl_profiles set photo_path='" +
+          path +
+          "',grade=9 where user_id='" +
+          lea +
+          "';update public.csl_social_profiles set share_grade=false,share_bio=true,share_photo=true where user_id='" +
+          lea +
+          "';insert into public.csl_preferences(user_id,theme,bio) values('" +
+          lea +
+          "','meadow','I study tide pools and coral reefs.') on conflict(user_id) do update set bio=excluded.bio;",
+      );
+      await installBackend({ context: other }, async (remote) => {
+        backend.communityReady = remote.communityReady = true;
+        backend.messagesReady = remote.messagesReady = true;
+        backend.sharedPhotoPaths.push(path);
+        await page.route("**/storage/v1/object/sign/csl-avatars/**", (route) =>
+          route.request().method() === "GET"
+            ? route.fulfill({
+                body: readFileSync("public/illustrations/red-panda-print.webp"),
+                contentType: "image/webp",
+              })
+            : route.fallback(),
+        );
+        const first = await connect(context, mika);
+        await connect(other, lea);
+        const second = await other.newPage();
+        const errors: string[] = [];
+        for (const [p, login] of [
+          [page, "student1"],
+          [second, "student2"],
+        ] as const) {
+          p.on("pageerror", (e) => errors.push(e.message));
+          await p.goto("./");
+          await signIn(p, login);
+          await p.getByRole("link", { name: "Messages", exact: true }).click();
+          await btn(p, "New message").click();
+        }
+        const shot = (p: Page, name: string) =>
+          p.screenshot({
+            path: info.outputPath(name + ".png"),
+            animations: "disabled",
+          });
+        await page.setViewportSize({ width: 390, height: 844 });
+        await btn(page, "View Lea Santos profile").click();
+        const profile = page.getByRole("dialog", { name: "Science friend" });
+        await expect(profile).toContainText("tide pools");
+        await expect(profile).not.toContainText("Grade 9");
+        await expect(profile.locator(".pen-pal img")).toBeVisible();
+        const audit = async (p: Page, selector: string) => {
+          const result = await new AxeBuilder({ page: p })
+            .include(selector)
+            .analyze();
+          expect(
+            result.violations.map((v) => [v.id, v.nodes.map((n) => n.target)]),
+          ).toEqual([]);
+        };
+        await shot(page, "friend");
+        await audit(page, ".friend-sheet");
+        await page.goBack();
+        await expect(profile).toHaveCount(0);
+        await friend(page, lea).press("Enter");
+        await friend(second, mika).click();
+        const header = page.locator(".thread-profile");
+        await input(page).fill("A draft before checking a profile");
+        await header.click();
+        await expect(profile).toContainText("tide pools");
+        await page.keyboard.press("Escape");
+        await expect(header).toBeFocused();
+        await expect(input(page)).toHaveValue(
+          "A draft before checking a profile",
+        );
+        await btn(second, "Mika Reyes View profile").click();
+        await expect(second.locator(".friend-name")).toContainText(
+          "Mika Reyes",
+        );
+        await second.keyboard.press("Escape");
+        sql(
+          "update public.csl_social_profiles set share_photo=false,share_bio=false,share_grade=true where user_id='" +
+            lea +
+            "';",
+        );
+        await header.click();
+        await expect(profile).toContainText("Grade 9");
+        await expect(profile).not.toContainText("tide pools");
+        await expect(profile.locator(".pen-pal img")).toHaveCount(0);
+        await page.goBack();
+        await expect(header.locator("img")).toHaveCount(0);
+        await input(page).fill("How do the planets orbit the Sun?");
+        await btn(page, "Send").click();
+        const last = (p: Page) => p.locator(".letter").last();
+        const menu = (p: Page) =>
+          last(p).getByRole("button", { name: "Message options" }).click();
+        await expect(last(second)).toContainText("planets", { timeout: 9500 });
+        await menu(second);
+        await btn(second, "React with Great idea").click();
+        await expect(
+          page.getByRole("img", { name: "Friend reacted with Great idea" }),
+        ).toBeVisible({ timeout: 9500 });
+        await menu(second);
+        await btn(second, "Reply").click();
+        await input(second).fill("Gravity keeps them in orbit.");
+        await btn(second, "Send").click();
+        await expect(last(page).locator(".quoted-line")).toContainText(
+          "planets",
+          { timeout: 9500 },
+        );
+        await menu(page);
+        await expect(btn(page, "Unsend")).toHaveCount(0);
+        await shot(page, "menu");
+        await btn(page, "React with Love").click();
+        await expect(
+          second.getByRole("img", { name: "Friend reacted with Love" }),
+        ).toBeVisible({ timeout: 9500 });
+        await page.evaluate(
+          () => (document.documentElement.dataset.colorMode = "dark"),
+        );
+        await btn(page, "Add postcard").click();
+        const picker = page.getByRole("dialog", { name: "Add postcard" });
+        for (const label of ["Atoms", "Forces", "Solar System", "Cells"]) {
+          await btn(page, label).click();
+          await expect(btn(page, "Send " + label + " postcard")).toBeEnabled();
+        }
+        await shot(page, "pick");
+        await audit(page, ".letter-picker");
+        await btn(page, "Solar System").press("Enter");
+        await btn(page, "Send Solar System postcard").click();
+        await expect(btn(second, "Try it")).toBeVisible({ timeout: 9500 });
+        await btn(second, "Try it").click();
+        await expect(
+          second.locator('.sample-dialog[data-branch="earth"] .sample-reader'),
+        ).toBeVisible();
+        await second.goBack();
+        await expect(btn(second, "Try it")).toBeFocused();
+        await expect(picker).toHaveCount(0);
+        await shot(page, "conversation");
+        await shot(second, "desk");
+        await audit(second, ".message-desk");
+        await audit(page, ".thread");
+        for (const [name, branch] of [
+          ["Atoms", "chemistry"],
+          ["Forces", "physics"],
+          ["Cells", "life"],
+        ]) {
+          await btn(page, "Add postcard").click();
+          await btn(page, name).click();
+          await btn(page, "Send " + name + " postcard").click();
+          await expect(last(page)).toContainText(name + " · ");
+          await last(page).getByRole("button", { name: "Try it" }).click();
+          await expect(
+            page.locator(
+              '.sample-dialog[data-branch="' + branch + '"] .sample-reader',
+            ),
+          ).toBeVisible();
+          await page.goBack();
+          await expect(page.locator(".sample-dialog")).toHaveCount(0);
+        }
+        await btn(page, "Add photo").click();
+        const file = page.locator('dialog input[type="file"]');
+        await file.setInputFiles({
+          name: "oops.png",
+          mimeType: "image/png",
+          buffer: Buffer.from("no image"),
+        });
+        await expect(btn(page, "Send photo")).toBeDisabled();
+        await file.setInputFiles("public/illustrations/island-view.webp");
+        await expect(btn(page, "Send photo")).toBeEnabled();
+        await shot(page, "photo");
+        first.dropReceipt();
+        await btn(page, "Send photo").click();
+        await btn(page, "Retry").click();
+        await expect(btn(second, "View photo")).toBeVisible({ timeout: 9500 });
+        await btn(second, "View photo").click();
+        await expect
+          .poll(() =>
+            second
+              .getByAltText("Shared photo", { exact: true })
+              .evaluate((n) => (n as HTMLImageElement).naturalWidth),
+          )
+          .toBeGreaterThan(0);
+        await second.keyboard.press("Escape");
+        const id = Number(
+          sql("select id from csl_private.dm_messages where kind='photo'"),
+        );
+        expect(rpc(lea, "unsend", mika, { cursor: id }).invalid).toBe(true);
+        expect(rpc(noel, "photo", mika, { cursor: id }).denied).toBe(true);
+        expect(rpc(lea, "report", mika, { cursor: id }).ok).toBe(true);
+        await menu(page);
+        await btn(page, "Unsend").click();
+        await btn(page, "Unsend for everyone").click();
+        await expect(btn(second, "View photo")).toHaveCount(0, {
+          timeout: 9500,
+        });
+        expect(rpc(lea, "photo", mika, { cursor: id }).invalid).toBe(true);
+        expect(
+          sql(
+            "select photo is null from csl_private.dm_messages where id=" + id,
+          ),
+        ).toBe("t");
+        expect(
+          sql(
+            "select photo is not null from csl_private.dm_reports where message_id=" +
+              id,
+          ),
+        ).toBe("t");
+        await page
+          .locator(".letter")
+          .first()
+          .getByRole("button", { name: "Message options" })
+          .click();
+        await btn(page, "Unsend").click();
+        await btn(page, "Unsend for everyone").click();
+        await expect(second.locator(".quoted-line")).toContainText(
+          "Original message unavailable",
+          { timeout: 9500 },
+        );
+        await page.reload();
+        await expect(page.locator(".quoted-line")).toContainText(
+          "Original message unavailable",
+        );
+        await expect(page.locator(".letter-feed")).not.toContainText(
+          "How do the planets",
+        );
+        expect(
+          rpc(mika, "send", lea, {
+            request: randomUUID(),
+            kind: "photo",
+            text: null,
+            photo: "AAAA",
+          }).invalid,
+        ).toBe(true);
+        expect(
+          rpc(mika, "send", lea, {
+            request: randomUUID(),
+            text: "test",
+            reply: id,
+          }).invalid,
+        ).toBe(true);
+        for (const width of [320, 390, 768, 1440, 1920]) {
+          await page.setViewportSize({
+            width,
+            height: width === 320 ? 568 : 850,
+          });
+          await page.evaluate(
+            () => (document.documentElement.style.fontSize = "150%"),
+          );
+          await expect(input(page)).toBeInViewport({ ratio: 1 });
+          await expect(btn(page, "Add photo")).toBeInViewport({ ratio: 1 });
+          expect(
+            await page
+              .locator(".message-desk")
+              .evaluate((el) => [el.clientWidth, el.scrollWidth]),
+          ).toEqual([width, width]);
+          await btn(page, "Add postcard").click();
+          expect(
+            await picker.evaluate((el) => el.scrollWidth <= el.clientWidth),
+          ).toBe(true);
+          await page.keyboard.press("Escape");
+        }
+        await header.click();
+        await expect(profile).toBeVisible();
+        expect(rpc(lea, "block", mika).ok).toBe(true);
+        await expect(profile).toHaveCount(0, { timeout: 9500 });
+        await expect(input(page)).toHaveCount(0);
+        denyPair(mika, lea);
+        expect(errors).toEqual([]);
+      });
+    } finally {
+      await other.close();
+      docker(["rm", "--force", db]);
+    }
+  });

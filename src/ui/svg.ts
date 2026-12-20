@@ -1,6 +1,8 @@
 const paths: Record<string, string> = {
   letters:
     '<path d="M4 4h11q2 0 2 2v6q0 2-2 2H9l-5 4v-4q-2 0-2-2V6q0-2 2-2Zm15 5h1q2 0 2 2v6q0 2-2 2v3l-4-3h-6"/>',
+  cardMail:
+    '<rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 8 7q1 1 2 0l8-7M3 18l6-6m12 6-6-6"/>',
   postcard:
     '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m3 16 5-6 5 6m1-8h5m-5 4h5m-3 4h3"/>',
   deliver: '<path d="m3 3 18 9-18 9 3-9-3-9Zm3 9h15"/>',
@@ -439,5 +441,22 @@ export function jerry() {
  <path d="M23 77q0-14 12-10 8 3 4 12-11 6-16-2ZM81 77q0-14-12-10-8 3-4 12 11 6 16-2Z" fill="#ffdbbc"/>
  </svg>`,
     "jerry",
+  );
+}
+
+// A little red panda delivering a letter. Decorative and independent of the controls.
+export function letterCompanion() {
+  return svg(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 76 60" stroke="#543329" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+ <path fill="#dc7541" d="M14 25C6 18 8 4 11 4q6-1 15 8a39 39 0 0 1 21 0Q57 1 62 4q4 6-2 20l4 7q1 13-25 16Q14 47 8 34Z"/>
+ <path fill="#fff1d3" stroke="none" d="M15 18q-3-4-2-10 4 0 9 6ZM51 14q5-6 8-6l-2 10ZM10 32q6-1 16-9 3 8 10 6 7 0 10-6 5 5 16 9-9 15-26 13-22 1-26-13Z"/>
+ <path fill="#7c4229" stroke="none" d="M15 35q0-15 12-10l2 8-6 6Zm40 0q0-15-12-10l-2 8 6 6Z"/>
+ <path d="M19 20l5-2m22 0 5 2" stroke-width="4" stroke="#fff1d3"/>
+ <g fill="#332920" stroke="none"><circle cx="23" cy="28" r="2.7"/><circle cx="47" cy="28" r="2.7"/><path d="M31 31q4-3 8 0-3 7-8 0Z"/></g>
+ <path fill="#fff5dd" d="M13 36h45v21H13z"/><path fill="none" stroke="#ba8250" d="m14 37 21 13 22-13M14 56l14-10m29 10L43 46"/>
+ <path fill="#4c9477" d="M36 51q-11-6-4-9 3-1 4 2 2-4 5-2 5 4-5 9Z"/>
+ <path fill="#754633" d="M10 37q9-5 10 2t-10 3q-3-3 0-5Zm51 0q-9-5-10 2t10 3q3-3 0-5Z"/>
+ <path d="M68 16v9m-4-5h8M4 24v5m-2-3h4" stroke="#cb9347" stroke-width="2.5"/></svg>`,
+    "letter-companion",
   );
 }

@@ -8,7 +8,7 @@ import { helpTopic, helpArticle } from "../src/core/lab-guide";
 import { jerryConversation } from "../src/core/jerry";
 import { findAnswer } from "../src/core/tutor";
 import { decks } from "../src/data/catalog";
-import { gameRounds, isPacket } from "../src/core/study-room";
+import { respectful, previewLine, updateLetters } from "../src/core/messages";
 import { validPage } from "../src/core/notebooks";
 import { initialState } from "../src/store/seed";
 import { applyResult, execute } from "../src/core/commands";
@@ -69,10 +69,10 @@ describe("JERRY", () => {
     expect(guide("messages", true).target).toBe("/messages");
     expect(guide("messages", true).body).toMatch(/Add postcard/);
     expect(guide("messages", true).body).not.toMatch(/room|code/i);
-    expect(guide("duel", true).body).toMatch(/Partner games/);
+    expect(guide("duel", true).target).toBe("/messages");
     expect(guide("messages", false).target).toBe("/friends");
     expect(guide("messages", false).body).toMatch(/limited/);
-    expect(guide("messages", false).body).toMatch(/Chat & games/);
+    expect(guide("messages", false).body).not.toMatch(/Chat & games/);
     const guest = { ...user, id: "guest" };
     expect(
       helpArticle("messages", guest, state, "2026-01-01", true, false, true),
@@ -89,8 +89,8 @@ describe("JERRY", () => {
     expect(
       helpArticle("messages", guest, state, "2026-01-01", false),
     ).toMatchObject({
-      target: "room",
-      body: expect.stringContaining("two tabs"),
+      target: "/island",
+      body: expect.stringContaining("Science Island"),
     });
   });
   it("answers introductions in his own voice and leaves other questions intact", () => {
@@ -291,28 +291,56 @@ it("validates rich content, preserves original text notes and rejects stale writ
     "Revised",
   );
 });
-it("both partners receive the same five challenges and reject malformed events", () => {
-  for (const mode of ["terms", "letters"] as const) {
-    const rounds = gameRounds("demo", mode);
-    expect(rounds).toHaveLength(5);
-    expect(gameRounds("demo", mode)).toEqual(rounds);
-    for (const r of rounds) {
-      expect(new Set(r.options).size).toBe(4);
-      expect(r.options).toContain(r.answer);
-      expect([...r.puzzle].sort()).toEqual([...r.answer.toUpperCase()].sort());
-    }
+it("filters harmful and disguised terms without hiding science words", () => {
+  for (const text of [
+    "G@GO!",
+    "b0bo",
+    "g.a.g.o",
+    "N1GG4",
+    "n i g g e r",
+    "putaNg ina",
+    "fuCk",
+    "TANGA",
+    "Ｂｉｔｃｈ",
+    "sh\u200bit",
+  ]) {
+    expect(respectful(text), text).toBe(false);
+    expect(previewLine({ text })).toBe("Message hidden by filter");
   }
-  const p = { from: "30a18d38-ea7d-4b09-ba95-fd36489e02ad", sequence: 1 };
-  expect(isPacket({ ...p, message: { type: "chat", text: "Ready?" } })).toBe(
-    true,
-  );
-  expect(
-    isPacket({ ...p, message: { type: "chat", text: "x".repeat(501) } }),
-  ).toBe(false);
-  expect(
-    isPacket({
-      ...p,
-      message: { type: "score", match: p.from, score: 9, answered: 1 },
-    }),
-  ).toBe(false);
+  for (const text of [
+    "Glass and mass",
+    "My class",
+    "Organisms in Nigeria",
+    "The assistant studies a grasshopper.",
+    "Saan ang batangas?",
+    "Try the solar system postcard!",
+  ])
+    expect(respectful(text), text).toBe(true);
+});
+it("removes both the expired item and its quoted text without deleting a newer reply", () => {
+  const original = {
+    id: 3,
+    text: "Oxygen",
+    sender: "one",
+    request: "a",
+    sent: 50,
+  };
+  const followup = {
+    id: 4,
+    text: "Correct!",
+    sender: "two",
+    request: "b",
+    sent: 70,
+    replyId: 3,
+    reply: original,
+  };
+  for (const rows of [
+    updateLetters([original, followup], [], 51),
+    updateLetters(
+      [original, followup],
+      [{ id: 3, revision: 1, removed: true }],
+      0,
+    ),
+  ])
+    expect(rows).toEqual([{ ...followup, reply: null }]);
 });

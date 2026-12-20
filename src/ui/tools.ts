@@ -1,3 +1,4 @@
+import { go } from "./actions";
 import { currentUser } from "../store";
 import { inboxAvailable } from "../store/community";
 import { getColorMode, saveColorMode } from "../store/color-mode";
@@ -7,24 +8,19 @@ import { h, button } from "./dom";
 import { icon, jerry } from "./svg";
 
 export function studyTools(close?: () => void) {
-  const owner = currentUser()!.id;
-  const room = button(
-    h(
-      "span",
-      null,
-      icon("classmates", 20),
-      inboxAvailable() ? "Partner games" : "Chat & games",
+  if (!inboxAvailable()) return undefined;
+  return h(
+    "div",
+    { class: "study-tools" },
+    button(
+      h("span", null, icon("letters", 20), "Messages"),
+      () => {
+        close?.();
+        if (inboxAvailable()) go("/messages");
+      },
+      "tool-trigger",
     ),
-    async () => {
-      const { studyRoom } = await import("./study-room");
-      if (currentUser()?.id !== owner) return;
-      close?.();
-      studyRoom();
-    },
-    "tool-trigger",
-    { "aria-haspopup": "dialog" },
   );
-  return h("div", { class: "study-tools" }, room);
 }
 
 export function quickPreferences() {

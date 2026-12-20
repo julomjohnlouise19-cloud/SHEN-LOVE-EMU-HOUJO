@@ -184,20 +184,20 @@ const entries = {
   messages: [
     "Messages",
     "messages chat message messaging inbox private send postcard discovery friend direct dm",
-    "In Science friends, open My friends and choose Message beside an accepted friend. Or open Together → Messages → New message. Use Add postcard to send a Cells activity. Only the activity is shared.",
+    "In Science friends, open My friends and choose Message beside an accepted friend. Or open Together → Messages → New message. Tap their name to view their shared profile. Use Add postcard to share an activity. Your answers stay private.",
     "/messages",
   ],
   chat: [
-    "Partner sessions",
+    "Messages",
     "join room room code invite talk partner connect chatroom",
-    "Choose Chat & games and Create room. Share the private code directly with one partner. They open Chat & games, paste the code and select Join room. Wait for Partner connected. Leaving ends the chat. Never share personal details.",
-    "room",
+    "Open Together → Messages, choose an accepted Science friend and send a private message. No invitation code is needed.",
+    "/messages",
   ],
   duel: [
-    "Multiplayer",
+    "Discovery Postcards",
     "multiplayer together versus compete competition friends play duel scramble game partner two teams",
-    "Open Chat & games and invite one partner with a room code. Once connected, the creator starts Definition duel or Science scramble. Both players get five matching challenges. Scores stay in the room and do not affect credits.",
-    "room",
+    "Partner games have been retired. Open Together → Messages and use Add postcard to share a science activity. You each answer privately.",
+    "/messages",
   ],
   friends: [
     "Science friends",
@@ -733,25 +733,26 @@ export function helpArticle(
   classroom = false,
 ): Article {
   const article: Article = { ...topics.find((t) => t.key === key)!.article };
-  if (key === "messages" && !hasInbox) {
+  if (["messages", "chat", "duel"].includes(key) && !hasInbox) {
     const connected = user && user.id !== "guest" && online;
-    if (classroom) {
-      article.body =
-        "Sign in with a verified student account and accept a Science friend. Both of you need to be listed in Science friends. Then open Together → Messages and choose your friend.";
-      article.target = connected ? "profile" : "account";
-      return article;
-    }
-    article.title = "Chat & games";
+    article.title = !online ? "Science Island" : "Messages";
     article.body = !online
-      ? "You can try Chat & games in two tabs of this browser. The chat ends when you leave. Private Messages isn’t available here."
-      : (connected
-          ? "Use Chat & games to talk during a study session. Science friends is for finding classmates and accepting invitations."
-          : "Sign in with a classroom account, then open Chat & games to study with a classmate on another device.") +
-        " The chat ends when you leave. Private Messages is limited to test accounts.";
-    article.target = !online ? "room" : connected ? "/friends" : "account";
+      ? "Private Messages needs a connected school account. You can practise on Science Island here."
+      : classroom
+        ? "Sign in with a verified student account and accept a Science friend. Both of you need to be listed in Science friends. Then open Together → Messages and choose your friend."
+        : (connected
+            ? "Open Science friends to find a classmate."
+            : "Sign in to find a Science friend.") +
+          " Private Messages is limited to test accounts on this project.";
+    article.target = !online
+      ? "/island"
+      : connected
+        ? classroom
+          ? "profile"
+          : "/friends"
+        : "account";
+    return article;
   }
-  if (hasInbox && (key === "duel" || key === "chat"))
-    article.body = article.body.replaceAll("Chat & games", "Partner games");
   if (
     article.target.startsWith("/teacher") &&
     (user?.role !== "admin" || !online)
@@ -848,10 +849,6 @@ export function helpArticle(
         "Your current session keeps practice on this device. Open the learning calendar to view daily answers and accuracy.";
       article.title = "My learning calendar";
     }
-    if ((key === "chat" || key === "duel") && (user.id === "guest" || !online))
-      article.body +=
-        " Your current session supports two tabs in the same browser. For separate devices, both partners need signed-in classroom accounts.";
-
     if (
       (!online || user.id === "guest") &&
       ["shop", "spin", "rewards", "leaderboard"].includes(key)

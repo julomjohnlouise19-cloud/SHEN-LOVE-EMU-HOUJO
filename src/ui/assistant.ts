@@ -31,9 +31,9 @@ const followUps: Partial<Record<HelpTopic, string[]>> = {
   notebook: ["How do I export my notes?", "How do I insert an image?"],
   image: ["How do I format text?", "How do I export my notes?"],
   format: ["How do I insert an image?", "How do I export my notes?"],
-  messages: ["How do I add friends?", "How do I play with a friend?"],
-  chat: ["How do I play with a friend?", "How do I add friends?"],
-  duel: ["How do I join a room?", "How do I add friends?"],
+  messages: ["How do I add friends?", "Who sees my profile photo?"],
+  chat: ["How do I message a friend?", "How do I add friends?"],
+  duel: ["How do I message a friend?", "How do I add friends?"],
   photo: ["How do I edit my banner?", "Who sees my profile photo?"],
   profile: ["How do I edit my banner?", "Where is sound?"],
   display: ["How do I edit my banner?", "Where is sound?"],
@@ -93,7 +93,6 @@ export function assistant() {
         profile: "Open profile",
         photo: "Edit profile photo",
         search: "Search the lab",
-        room: inboxAvailable() ? "Open partner games" : "Open chat & games",
         "/friends": "Science friends",
         "/messages": "Open Messages",
         calendar: "Open learning calendar",
@@ -140,12 +139,6 @@ export function assistant() {
             break;
           case "photo":
             editProfilePhoto(currentUser()!);
-            break;
-          case "room":
-            {
-              const { studyRoom } = await import("./study-room");
-              if (currentUser()?.id === (learner?.id ?? "guest")) studyRoom();
-            }
             break;
           case "search":
             openTopicFinder();
@@ -224,9 +217,6 @@ export function assistant() {
         reply.replaceChildren(
           h("small", null, answer.title),
           h("p", null, answer.body),
-          ...(requested === "messages" && answer.target === "/friends"
-            ? [pointTo("Chat & games", "room")]
-            : []),
           pointTo(answer.title, answer.target),
         );
         const next = followUps[requested] ?? [

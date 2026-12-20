@@ -192,10 +192,11 @@ function preview(
   void load();
   return dialog;
 }
-export const openCellsPostcard = (
+export const openPostcard = (
+  id: Sample,
   trigger: HTMLElement,
   returnToThread: () => Promise<boolean>,
-) => preview("life.cells", trigger, "Return to messages", returnToThread);
+) => preview(id, trigger, "Return to messages", returnToThread);
 
 export function cellsPreviewButton() {
   const start = button(

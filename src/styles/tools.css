@@ -6,11 +6,7 @@
 .nav-search span,
 .finder-tools,
 .message-form,
-.ask-topics,
-.room-line,
-.room-code,
-.pair-score,
-.pair-choices {
+.ask-topics {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -60,10 +56,7 @@
 .study-tools,
 .finder-tools,
 .quick-preferences,
-.ask-topics,
-.room-line,
-.room-code,
-.pair-choices {
+.ask-topics {
   flex-wrap: wrap;
 }
 .finder-tools {
@@ -132,12 +125,6 @@
 .study-dialog .ai-mode {
   font-size: 14px;
   color: var(--lab-muted);
-}
-.study-dialog .room-line .button,
-.study-dialog .room-body > .button,
-.study-dialog .room-body form .button {
-  min-height: 44px;
-  font-size: 14px;
 }
 .study-dialog .ai-mode {
   font-size: 13px;
@@ -217,8 +204,7 @@
   min-height: 48px;
   padding: 8px 16px;
 }
-.jerry-welcome,
-.room-intro {
+.jerry-welcome {
   max-width: 42ch;
   text-align: center;
   align-self: center;
@@ -228,9 +214,7 @@
   width: 108px;
   height: auto;
 }
-.jerry-welcome h3,
-.room-intro h3,
-.pair-board h3 {
+.jerry-welcome h3 {
   font:
     500 24px/1.25 Fredoka,
     sans-serif;
@@ -239,89 +223,11 @@
 .ask-topics {
   margin-top: 16px;
 }
-.ask-topics .button,
-.pair-choices .button,
-.room-code .button {
+.ask-topics .button {
   padding: 8px 16px;
   font-size: 14px;
   min-height: 44px;
   text-align: left;
-}
-.room-body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
-}
-.room-intro {
-  max-width: none;
-  padding: 16px;
-  background: var(--lab-soft);
-  color: var(--lab-ink);
-  border-radius: 16px;
-}
-.room-body > .tool-intro {
-  margin: 8px 0;
-}
-.room-line,
-.room-code {
-  justify-content: space-between;
-}
-.room-code {
-  padding: 8px 16px;
-  background: var(--lab-soft);
-  border-radius: 16px;
-}
-.room-code code {
-  font-size: 15px;
-  user-select: all;
-}
-.room-error:empty,
-.pair-game:empty {
-  display: none;
-}
-.room-error {
-  font-weight: 600;
-}
-.room-body .discussion {
-  height: clamp(128px, 27dvh, 272px);
-  gap: 8px;
-}
-.room-body .discussion:empty::before {
-  content: "Messages from this session will appear here.";
-  margin: auto;
-  text-align: center;
-  color: var(--lab-muted);
-  font-size: 14px;
-}
-.room-body .ask-topics {
-  margin: 0;
-}
-.pair-game {
-  padding: 16px;
-  border-radius: 16px;
-  background: var(--lab-soft);
-  color: var(--lab-ink);
-}
-.pair-score {
-  font-weight: 650;
-  font-size: 14px;
-  margin-bottom: 8px;
-}
-.pair-choices {
-  gap: 8px;
-  margin-top: 8px;
-}
-.pair-choices .button {
-  background: var(--lab-surface);
-  color: var(--lab-brand-deep);
-}
-.scramble {
-  font-family: monospace;
-  letter-spacing: 0.12em;
-  font-size: 20px;
-}
-.pair-choices form {
-  width: 100%;
 }
 @media (max-width: 960px) {
   .lab-finder kbd {
@@ -361,13 +267,11 @@
   .study-dialog .modal-heading h2 {
     font-size: 20px;
   }
-  .discussion,
-  .pair-game {
+  .discussion {
     padding: 8px;
   }
   .bubble,
-  .ask-topics .button,
-  .pair-choices .button {
+  .ask-topics .button {
     padding: 8px;
   }
   .study-dialog .message-form .button {
@@ -378,12 +282,6 @@
   }
   .ask-topics .button {
     font-size: 13px;
-  }
-  .room-code {
-    padding: 8px;
-  }
-  .study-dialog .room-code code {
-    font-size: 14px;
   }
   .jerry-welcome .jerry {
     width: 72px;
@@ -414,12 +312,6 @@
     transform: translateY(8px) scale(0.98);
   }
 }
-@keyframes room-turn {
-  from {
-    opacity: 0.2;
-    transform: perspective(520px) rotateY(-12deg);
-  }
-}
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-motion="reduce"]) {
     & .jerry-launcher:is(:hover, :focus-visible) .jerry,
@@ -433,10 +325,6 @@
     }
     & .discussion .bubble {
       animation: reply-in 240ms var(--lab-ease);
-    }
-    & .room-intro,
-    & .pair-board > .pair-choices {
-      animation: room-turn 320ms var(--lab-ease);
     }
     & .tool-trigger,
     & .lab-finder {
@@ -612,6 +500,9 @@
       calc(112px + env(safe-area-inset-left));
     background: var(--lab-surface);
     border-top: 1px solid var(--lab-line);
+  }
+  .mobile-lab-tools:not(:has(.study-tools)) {
+    grid-template-columns: 1fr;
   }
   .mobile-lab-tools .tool-trigger {
     height: 48px;

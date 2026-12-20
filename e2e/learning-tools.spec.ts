@@ -145,12 +145,12 @@ test("JERRY introduces himself, keeps the lesson and shares a phone toolbar", as
     exact: true,
   });
   const room = page.getByRole("button", { name: "Chat & games", exact: true });
-  const [a, b, c] = await Promise.all(
-    [launcher, search, room].map((el) => el.boundingBox()),
+  await expect(room).toHaveCount(0);
+  const [a, b] = await Promise.all(
+    [launcher, search].map((el) => el.boundingBox()),
   );
   expect(a!.x + a!.width).toBeLessThanOrEqual(b!.x);
-  expect(b!.x + b!.width).toBeLessThanOrEqual(c!.x);
-  expect(c!.x + c!.width).toBeLessThanOrEqual(320);
+  expect(b!.x + b!.width).toBeLessThanOrEqual(320);
   await launcher.click();
   const input = page.getByLabel("Ask JERRY a question");
   const reply = page.getByRole("log").locator("article").last();
@@ -179,8 +179,9 @@ test("JERRY introduces himself, keeps the lesson and shares a phone toolbar", as
     page.getByRole("dialog", { name: "Find a topic" }),
   ).toBeVisible();
   await page.keyboard.press("Escape");
-  await room.click();
-  await expect(page.getByRole("button", { name: "Create room" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Create room" })).toHaveCount(
+    0,
+  );
 });
 
 test("JERRY opens signup and goes straight to the requested study shelf", async ({
@@ -218,40 +219,25 @@ test("JERRY opens signup and goes straight to the requested study shelf", async 
   ).toBeVisible();
 });
 
-test("two study partners chat, finish a duel, start a scramble and leave", async ({
+test("retired partner games never open a session and guest practice stays accessible", async ({
   page,
-  context,
 }) => {
-  const guest = await context.newPage();
   await exploreAsGuest(page);
-  await exploreAsGuest(guest);
-  await page.setViewportSize({ width: 320, height: 690 });
-  for (const who of [page, guest]) await press(who, "Chat & games");
-  await check(page, ".room-dialog");
-  await press(page, "Create room");
-  const code = await page.locator(".room-code code").innerText();
-  await guest.getByLabel("Room code").fill(code);
-  await press(guest, "Join room");
-  for (const who of [page, guest])
-    await expect(who.getByText("Partner connected")).toBeVisible();
-  await guest.getByLabel("Message your classmate").fill("Ready to practise?");
-  await press(guest, "Send message");
-  await expect(page.getByRole("log")).toContainText("Ready to practise?");
-  await press(page, "Definition duel");
-  for (let round = 1; round <= 5; round++) {
-    for (const who of [page, guest]) {
-      await expect(who.locator(".pair-board")).toContainText(round + " of 5");
-      await who.locator(".pair-choices button").first().click();
-      if (round < 5) await press(who, "Next question");
-    }
-  }
-  await expect(guest.locator(".pair-board")).toContainText("A tie!");
-  await press(page, "Science scramble");
-  await expect(guest.getByLabel("Unscramble the term")).toBeVisible();
-  await check(page, ".room-dialog");
-  await press(guest, "Leave room");
-  await expect(page.getByRole("alert")).toContainText("partner left");
-  await guest.close();
+  await press(page, "Ask JERRY");
+  const ask = page.getByLabel("Ask JERRY a question");
+  await ask.fill("How do I open Partner games?");
+  await ask.press("Enter");
+  const log = page.getByRole("log");
+  await expect(log).toContainText(
+    "Private Messages needs a connected school account",
+  );
+  await log
+    .getByRole("button", { name: "Science Island", exact: true })
+    .click();
+  await expect(page).toHaveURL(/#\/island$/);
+  await expect(page.locator(".room-dialog,.room-code,.pair-game")).toHaveCount(
+    0,
+  );
 });
 
 test("JERRY stays at the lower left from welcome to a lesson and opens real settings", async ({
