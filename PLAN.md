@@ -756,3 +756,5 @@ Application commit 857acff0e42d0dbe3982219eb1cd1af852bc47e0 is published. [Run 4
 - [x] Add separate launch settings, RLS-protected hints, fail-closed screening and owner-only chat backgrounds. Exercise approval, rejection, outage, retry and access changes in isolated fixtures.
 - [x] Prepare the owner checklist and reversible pause procedure.
 - [ ] Verify the hosted fictional pilot, provider policy, live moderation, Realtime and scheduled cleanup before any school activation.
+- [x] Rehearse owner steps and scheduled expiry with isolated pg_cron. Inspect logical replication output for content. Verify the browser socket hint and polling after disconnection.
+- [x] Upgrade affected development tools and compare the local build to the previous candidate. Keep the notebook on structured data and track the upstream low-severity Quill HTML-export advisory.

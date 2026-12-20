@@ -1660,3 +1660,125 @@ if (classroom)
       docker(["rm", "--force", db]);
     }
   });
+
+// The socket carries a hint only. Keep the HTTP-to-Postgres boundary and access checks real.
+if (classroom)
+  test("recipient-only invalidation triggers fresh, authorized inbox and fallback sync", async ({
+    page,
+    context,
+    backend,
+  }) => {
+    startDatabase();
+    try {
+      await deliverySetup();
+      backend.messagesReady = backend.communityReady = true;
+      await connect(context, mika);
+      let emit: (() => void) | undefined, disconnect: (() => void) | undefined;
+      let disconnected = false;
+      await page.routeWebSocket(
+        /wss:.*cozy-backend-test.*realtime/,
+        (socket) => {
+          socket.onMessage((msg) => {
+            const packet = JSON.parse(String(msg));
+            const list = Array.isArray(packet);
+            const [joinRef, ref, topic, event, payload] = list
+              ? packet
+              : [
+                  packet.join_ref,
+                  packet.ref,
+                  packet.topic,
+                  packet.event,
+                  packet.payload,
+                ];
+            const send = (
+              evt: string,
+              body: unknown,
+              request: string | null = ref,
+            ) =>
+              socket.send(
+                JSON.stringify(
+                  list
+                    ? [joinRef, request, topic, evt, body]
+                    : {
+                        topic,
+                        event: evt,
+                        payload: body,
+                        ref: request,
+                        join_ref: joinRef,
+                      },
+                ),
+              );
+            if (event === "phx_join") {
+              if (disconnected) return;
+              const subscriptions = payload.config.postgres_changes;
+              expect(subscriptions).toEqual([
+                {
+                  event: "*",
+                  schema: "public",
+                  table: "csl_mail_signals",
+                  filter: "recipient=eq." + mika,
+                },
+              ]);
+              send("phx_reply", {
+                status: "ok",
+                response: {
+                  postgres_changes: [{ ...subscriptions[0], id: 51 }],
+                },
+              });
+              emit = () =>
+                send(
+                  "postgres_changes",
+                  {
+                    ids: [51],
+                    data: {
+                      schema: "public",
+                      table: "csl_mail_signals",
+                      type: "UPDATE",
+                      columns: [
+                        { name: "recipient", type: "uuid" },
+                        { name: "pulse", type: "uuid" },
+                      ],
+                      record: { recipient: mika, pulse: randomUUID() },
+                      old_record: {},
+                      commit_timestamp: new Date().toISOString(),
+                    },
+                  },
+                  null,
+                );
+              disconnect = () => {
+                disconnected = true;
+                socket.close({ code: 1000 });
+              };
+            } else if (event === "heartbeat" || event === "phx_leave")
+              send("phx_reply", { status: "ok", response: {} });
+          });
+        },
+      );
+      const incoming = () =>
+        rpc(lea, "send", mika, {
+          kind: "cells",
+          text: null,
+          request: randomUUID(),
+        }).row;
+      incoming();
+      await page.goto("./");
+      await signIn(page);
+      await page.goto("#/messages");
+      await friend(page, lea).click();
+      await expect(page.locator(".letter")).toHaveCount(1);
+      await expect.poll(() => !!emit).toBe(true);
+      if (!emit || !disconnect) throw Error("Missing realtime handshake");
+      incoming();
+      emit();
+      await expect(page.locator(".letter")).toHaveCount(2, { timeout: 2400 });
+      disconnect();
+      incoming();
+      await expect(page.locator(".letter")).toHaveCount(3, { timeout: 6500 });
+      expect(rpc(lea, "block", mika).ok).toBe(true);
+      await expect(page.locator(".letter-feed")).toHaveCount(0, {
+        timeout: 6000,
+      });
+    } finally {
+      docker(["rm", "--force", db]);
+    }
+  });
