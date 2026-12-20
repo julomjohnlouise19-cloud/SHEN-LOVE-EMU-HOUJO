@@ -1080,3 +1080,39 @@
   flex: none;
   align-self: center;
 }
+
+/* Keep the personal photo under a paper veil and out of the bubbles. */
+.letter-feed.with-background {
+  background-image:
+    linear-gradient(
+      color-mix(in srgb, var(--note-page) 84%, transparent),
+      color-mix(in srgb, var(--note-page) 84%, transparent)
+    ),
+    var(--private-background);
+  background-position: center;
+  background-size: cover;
+}
+.letter-feed.with-background :is(.letter-day time, .letter > small) {
+  background-color: var(--note-page);
+  border-radius: 8px;
+  padding-inline: 4px;
+}
+:root .letter-dialog .private-appearance input[hidden],
+:root .letter-dialog .private-appearance button[hidden] {
+  display: none;
+}
+
+.message-desk .screening-notice {
+  color: var(--note-meta);
+  text-align: center;
+  padding: 4px 8px;
+  line-height: 1.35;
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+.message-desk .letter-compose textarea {
+  min-width: 0;
+}
+.message-desk .letter-compose {
+  padding-bottom: max(8px, env(safe-area-inset-bottom));
+}

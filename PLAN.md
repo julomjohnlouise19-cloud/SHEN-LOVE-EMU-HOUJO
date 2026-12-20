@@ -750,3 +750,9 @@ Application commit 857acff0e42d0dbe3982219eb1cd1af852bc47e0 is published. [Run 4
 - [x] Defer account navigation on Welcome and stabilize phone login. Compare the same throttled quiz path.
 - [ ] Confirm the hosted v3 result, scheduled cleanup and both owner test emails. Keep main unchanged until the general deployment gates pass.
 - [ ] Separately verify an authorized hosted pilot before admitting anyone. Chat uploads and free text remain off.
+
+### Delivery version 4
+- [x] Reconfirm 01f04a6 on Pages and hosted v3. Owner confirmed email flows, retention and pause.
+- [x] Add separate launch settings, RLS-protected hints, fail-closed screening and owner-only chat backgrounds. Exercise approval, rejection, outage, retry and access changes in isolated fixtures.
+- [x] Prepare the owner checklist and reversible pause procedure.
+- [ ] Verify the hosted fictional pilot, provider policy, live moderation, Realtime and scheduled cleanup before any school activation.

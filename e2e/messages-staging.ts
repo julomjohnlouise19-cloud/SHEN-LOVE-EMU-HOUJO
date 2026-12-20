@@ -1,3 +1,4 @@
+import { screening } from "../supabase/functions/screen-message/index";
 // The browser uses the Supabase client and fixture sign-in. Only the HTTP-to-SQL
 // boundary is substituted for the messages RPC. PostgreSQL enforces every decision.
 import AxeBuilder from "@axe-core/playwright";
@@ -449,10 +450,8 @@ test("private Cells thread uses the signed-in Supabase RPC and survives reconnec
     baseURL,
   });
   try {
-    await test.step(
-      "Verified accounts, no table grants, accepted friends only",
-      () => (classroom ? initializeClassroom() : initialize()),
-    );
+    await test.step("Verified accounts, no table grants, accepted friends only", () =>
+      classroom ? initializeClassroom() : initialize());
     await installBackend({ context: other }, async (secondBackend) => {
       backend.communityReady = secondBackend.communityReady = true;
       backend.messagesReady = secondBackend.messagesReady = classroom;
@@ -1394,6 +1393,269 @@ if (classroom)
       });
       await expect(page.locator(".letter-feed")).toHaveCount(0);
       denyPair(lea, mika);
+    } finally {
+      docker(["rm", "--force", db]);
+    }
+  });
+
+async function deliverySetup() {
+  await initializeClassroom(false);
+  sql(`create role service_role nologin;
+ create publication supabase_realtime;
+ set role authenticated; set request.jwt.claim.sub='${mika}';
+ select public.csl_social_action('send','${lea}',null,0,gen_random_uuid());
+ set request.jwt.claim.sub='${lea}';select public.csl_social_action('accept','${mika}',null,1,gen_random_uuid());`);
+  sql(file("supabase/messages-classroom-v3.sql"));
+  const migrate = () => sql(file("supabase/messages-classroom-v4.sql"));
+  expect(migrate()).toBe("4|paused|f|f|t|t");
+  expect(migrate()).toBe("4|paused|f|f|t|t");
+  expect(rpc(mika, "inbox").paused).toBe(true);
+  sql(
+    `insert into csl_private.dm_pilot values ('${mika}'),('${lea}');select csl_private.dm_configure('pilot',false,false)`,
+  );
+}
+const approveTicket = (id: string) => {
+  expect(id).toMatch(/^[a-f0-9-]{36}$/);
+  return sql(`set role service_role; select public.csl_screen_pass('${id}')`);
+};
+if (classroom)
+  test("delivery v4 checks the exact draft and both members, isolates pulses and preserves reports", async () => {
+    startDatabase();
+    try {
+      await deliverySetup();
+      const draft = {
+        request: randomUUID(),
+        kind: "text",
+        text: "Ano ang function ng cell membrane?",
+      };
+      for (const role of ["anon", "authenticated"]) {
+        expect(
+          sql(`select has_function_privilege('${role}','public.csl_screen_pass(uuid)','execute')
+ or has_function_privilege('${role}','csl_private.dm_configure(text,boolean,boolean)','execute')
+ or has_table_privilege('${role}','csl_private.dm_checks','SELECT,INSERT,UPDATE,DELETE')
+ or has_table_privilege('${role}','public.csl_mail_signals','INSERT,UPDATE,DELETE')`),
+        ).toBe("f");
+      }
+      expect(rpc(mika, "reserve", lea, draft).invalid).toBe(true);
+      expect(rpc(mika, "send", lea, draft).invalid).toBe(true);
+      const first = rpc(lea, "send", mika, {
+        request: randomUUID(),
+        text: null,
+        kind: "atoms",
+      }).row;
+      expect(rpc(mika, "inbox").friends[0].unread).toBe(1);
+      expect(rpc(noel, "inbox").paused).toBe(true);
+      sql("select csl_private.dm_configure('school',true,true)");
+      expect(rpc(teacher, "inbox").denied).toBe(true);
+      denyPair(noel, lea);
+      const visible = (id: string) =>
+        sql(
+          `set role authenticated;set request.jwt.claim.sub='${id}';select recipient from public.csl_mail_signals`,
+        );
+      expect(visible(noel)).toBe("");
+      expect(visible(lea)).toBe(lea);
+      expect(visible(mika)).toBe(mika);
+      expect(rpc(mika, "reserve", lea, { ...draft, text: "gago" }).revise).toBe(
+        true,
+      );
+      const data = { ...draft, reply: first.id };
+      const ticket = rpc(mika, "reserve", lea, data).ticket;
+      expect(rpc(mika, "commit", lea, data).invalid).toBe(true);
+      expect(approveTicket(ticket)).toBe("t");
+      expect(approveTicket(ticket)).toBe("f");
+      expect(
+        rpc(mika, "commit", lea, { ...data, text: "altered" }).invalid,
+      ).toBe(true);
+      expect(rpc(mika, "commit", lea, draft).invalid).toBe(true);
+      expect(rpc(lea, "commit", mika, data).invalid).toBe(true);
+      const sent = rpc(mika, "commit", lea, data).row;
+      expect(sent.reply.id).toBe(first.id);
+      expect(rpc(mika, "reserve", lea, data).row.id).toBe(sent.id);
+      expect(rpc(mika, "commit", lea, data).row.id).toBe(sent.id);
+      expect(rpc(lea, "since", mika, { cursor: first.id }).rows).toHaveLength(
+        1,
+      );
+      for (const reaction of ["haha", "heart", "like", "wow"]) {
+        expect(rpc(lea, "react", mika, { cursor: sent.id, reaction }).ok).toBe(
+          true,
+        );
+        expect(rpc(mika, "history", lea).rows.at(-1).theirs).toBe(reaction);
+      }
+      expect(rpc(lea, "report", mika, { cursor: sent.id }).ok).toBe(true);
+      expect(rpc(mika, "unsend", lea, { cursor: sent.id }).ok).toBe(true);
+      expect(rpc(mika, "commit", lea, data).invalid).toBe(true);
+      expect(sql("select body from csl_private.dm_reports")).toBe(data.text);
+      expect(() =>
+        sql(
+          `insert into csl_private.dm_messages(user_low,user_high,sender,request_id,kind,body) values('${mika}','${lea}','${mika}',gen_random_uuid(),'text','direct')`,
+        ),
+      ).toThrow(/screened text/);
+      const pending = { ...draft, request: randomUUID() };
+      expect(approveTicket(rpc(mika, "reserve", lea, pending).ticket)).toBe(
+        "t",
+      );
+      sql("select csl_private.dm_configure('paused',false,false)");
+      expect(rpc(mika, "commit", lea, pending).paused).toBe(true);
+      sql("select csl_private.dm_configure('pilot',true,false)");
+      expect(rpc(mika, "commit", lea, pending).invalid).toBe(true);
+      expect(approveTicket(rpc(mika, "reserve", lea, pending).ticket)).toBe(
+        "t",
+      );
+      sql(
+        "update csl_private.dm_checks set created_at=now()-interval '2 minutes'",
+      );
+      expect(rpc(mika, "commit", lea, pending).invalid).toBe(true);
+      for (let n = 0; n < 15; n++)
+        expect(rpc(mika, "reserve", lea, pending).ticket).toBeTruthy();
+      expect(rpc(mika, "reserve", lea, pending).limited).toBe(true);
+      sql(
+        "update csl_private.dm_checks set created_at=now()-interval '2 hours';select csl_private.purge_classroom_messages()",
+      );
+      expect(sql("select count(*) from csl_private.dm_checks")).toBe("0");
+      expect(approveTicket(rpc(mika, "reserve", lea, pending).ticket)).toBe(
+        "t",
+      );
+      expect(rpc(lea, "block", mika).ok).toBe(true);
+      expect(rpc(mika, "commit", lea, pending).denied).toBe(true);
+      denyPair(mika, lea);
+    } finally {
+      docker(["rm", "--force", db]);
+    }
+  });
+
+if (classroom)
+  test("v4 browser passes only screened text and owner-only paper through the Edge handler", async ({
+    page,
+    context,
+    backend,
+  }, info) => {
+    startDatabase();
+    try {
+      await deliverySetup();
+      // Exercise fallback if Realtime isn't installed on an isolated project.
+      sql(
+        "alter publication supabase_realtime drop table public.csl_mail_signals; select csl_private.dm_configure('pilot',true,true)",
+      );
+      const id = rpc(lea, "send", mika, {
+        kind: "cells",
+        request: randomUUID(),
+        text: null,
+      }).row.id;
+      backend.communityReady = backend.messagesReady = true;
+      await connect(context, mika);
+      const config: Record<string, string> = {
+        SUPABASE_URL: host,
+        SUPABASE_ANON_KEY: "public",
+        SUPABASE_SERVICE_ROLE_KEY: "test-role",
+        SCHOOL_SCREEN_KEY: "fake",
+        SCHOOL_SCREEN_APPROVED: "yes",
+      };
+      let verdict = "allow";
+      let screens = 0;
+      const handler = screening(
+        (n) => config[n],
+        async (url, init) => {
+          const data = JSON.parse(String(init.body));
+          if (url.endsWith("csl_classroom_messages"))
+            return Response.json(call(mika, data, messagesRPC));
+          if (url.endsWith("csl_screen_pass"))
+            return Response.json(approveTicket(data.p_ticket) === "t");
+          if (url.endsWith("moderations")) {
+            screens++;
+            if (verdict === "unavailable") throw Error("no connection");
+            return Response.json({
+              results: [{ flagged: false, categories: { violence: false } }],
+            });
+          }
+          if (!url.endsWith("chat/completions")) throw Error("Unknown call");
+          return Response.json({
+            choices: [
+              {
+                finish_reason: "stop",
+                message: { content: JSON.stringify({ decision: verdict }) },
+              },
+            ],
+          });
+        },
+      );
+      await context.route(
+        host + "/functions/v1/screen-message",
+        async (route) => {
+          const req = route.request();
+          if (req.method() !== "POST") return route.fallback();
+          const response = await handler(
+            new Request(req.url(), {
+              method: "POST",
+              headers: req.headers(),
+              body: req.postData(),
+            }),
+          );
+          return route.fulfill({
+            json: await response.json(),
+            headers: { "access-control-allow-origin": "*" },
+          });
+        },
+      );
+      await page.setViewportSize({ width: 320, height: 610 });
+      await page.goto("./");
+      await signIn(page, "student1");
+      await page.goto("#/messages");
+      await friend(page, lea).click();
+      await expect(input(page)).toBeVisible();
+      await expect(btn(page, "Add photo")).toHaveCount(0);
+      await btn(page, "Message options").first().click();
+      await btn(page, "Reply").click();
+      const note = "Bakit may chloroplast ang plant cells?";
+      await input(page).fill(note);
+      await page.setViewportSize({ width: 320, height: 358 });
+      await expect(input(page)).toBeFocused();
+      await expect(btn(page, "Send")).toBeInViewport();
+      verdict = "unavailable";
+      await input(page).press("Enter");
+      await expect(page.getByText(/Screening unavailable/)).toBeVisible();
+      expect(rpc(lea, "history", mika).rows).toHaveLength(1);
+      verdict = "allow";
+      await btn(page, "Retry").click();
+      await expect(page.locator(".letter.mine")).toContainText(note);
+      expect(rpc(lea, "history", mika).rows.at(-1).reply.id).toBe(id);
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.screenshot({ path: info.outputPath("recovered.png") });
+      await btn(page, "Conversation settings").click();
+      const choose = page.getByLabel("Choose a private background", {
+        exact: true,
+      });
+      const file = "public/illustrations/island-view.webp";
+      for (const [state, message] of [
+        ["reject", "Choose a nature"],
+        ["uncertain", "Safety check inconclusive"],
+        ["unavailable", "Screening unavailable"],
+        ["allow", "Approved. Only you"],
+      ]) {
+        verdict = state;
+        await choose.setInputFiles(file);
+        await expect(page.getByRole("dialog").getByText(message)).toBeVisible();
+        const paper = rpc(mika, "paper", lea);
+        if (state !== "allow") expect(paper.image).toBeNull();
+        else expect(paper.image.length).toBeGreaterThan(100);
+        expect(rpc(lea, "paper", mika).image).toBeNull();
+        expect(rpc(lea, "inbox").friends[0].paperId).toBeNull();
+        expect(rpc(noel, "paper", mika).denied).toBe(true);
+      }
+      expect(screens).toBe(6);
+      await page.keyboard.press("Escape");
+      await expect(page.locator(".letter-feed")).toHaveClass(/with-background/);
+      await page.reload();
+      await expect(page.locator(".letter-feed")).toHaveClass(/with-background/);
+      await expect(page.locator(".letter.mine")).toHaveCount(1);
+      await page.screenshot({ path: info.outputPath("approved-paper.png") });
+      await btn(page, "Conversation settings").click();
+      await btn(page, "Remove background").click();
+      await expect(page.getByText("Background removed.")).toBeVisible();
+      expect(rpc(mika, "paper", lea).image).toBeNull();
+      await page.keyboard.press("Escape");
+      await expect(page.locator(".letter-feed")).not.toHaveClass(
+        /with-background/,
+      );
     } finally {
       docker(["rm", "--force", db]);
     }

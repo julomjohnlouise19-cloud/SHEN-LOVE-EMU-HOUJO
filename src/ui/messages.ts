@@ -3,6 +3,7 @@ import { h, button, modal } from "./dom";
 import { icon, letterCompanion } from "./svg";
 import { openPostcard } from "./quick-practice";
 import { currentUser } from "../store";
+import { prepareImage, imageInputAccept } from "../store/image-file";
 import { client } from "../store/cloud-client";
 import { classroomMessagesReady } from "../store/cloud";
 import {
@@ -39,6 +40,9 @@ const reportReceipt = classroomInbox
     ? "Report saved in the test database. No one was notified."
     : "Report stored locally for testing. No one was notified.";
 type Action =
+  | "paper"
+  | "clear_paper"
+  | "screen"
   | "photo"
   | "react"
   | "changes"
@@ -66,6 +70,7 @@ type Friend = {
   name: string;
   nickname?: string | null;
   theme?: string;
+  paperId?: string | null;
   avatar: number;
   revision?: number;
   photo_path?: string | null;
@@ -75,6 +80,10 @@ type Friend = {
 };
 type Inbox = {
   features?: number;
+  delivery?: number;
+  screenedText?: boolean;
+  privatePaper?: boolean;
+  realtime?: boolean;
   retainedSince?: number;
   actor: string;
   name?: string;
@@ -121,6 +130,13 @@ export function messagesPage() {
   function privacyNotice() {
     const { dialog, close } = modal("Message privacy", [
       h("p", null, privacy),
+      screened || privatePaper
+        ? h(
+            "p",
+            null,
+            "OpenAI checks new text and private backgrounds before they can be used. Keep personal details out of both.",
+          )
+        : null,
       h(
         "p",
         null,
@@ -213,6 +229,8 @@ export function messagesPage() {
   let enhanced = false,
     modernReactions = false,
     restricted = classroomInbox && !fixture,
+    screened = false,
+    privatePaper = false,
     serverTime = 0,
     edits = 0,
     cutoff = 0;
@@ -294,6 +312,37 @@ export function messagesPage() {
   const options = { signal: life.signal };
   window.addEventListener("csl:community-photo", paintPhotos, options);
   let timer = 0;
+  let channel: ReturnType<NonNullable<typeof client>["channel"]> | undefined;
+  let wakePending = false;
+  function setPoll(ms: number) {
+    window.clearInterval(timer);
+    if (!dead) timer = window.setInterval(refresh, ms);
+  }
+  // A pulse only invalidates the inbox. All data still goes through the RPC.
+  function wake() {
+    if (loading) wakePending = true;
+    else void refresh();
+  }
+  function subscribe() {
+    if (!client || channel || !valid()) return;
+    channel = client
+      .channel("science-inbox-" + owner)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "csl_mail_signals",
+          filter: "recipient=eq." + owner,
+        },
+        wake,
+      )
+      .subscribe((state) => {
+        if (!valid()) return;
+        setPoll(state === "SUBSCRIBED" ? 12000 : 3000);
+        if (state === "SUBSCRIBED") wake();
+      });
+  }
   const valid = () => !dead && root.isConnected && currentUser()?.id === owner;
   const active = (id: string) => valid() && peer === id;
   function notify(text = "") {
@@ -304,6 +353,8 @@ export function messagesPage() {
     dead = true;
     window.clearInterval(timer);
     life.abort();
+    if (channel && client) void client.removeChannel(channel);
+    clearPaper();
     observer.disconnect();
     activity?.close();
     document
@@ -330,7 +381,7 @@ export function messagesPage() {
     );
     const detail = {
       paused:
-        "Sharing is paused while your school verifies private postcards. You can still visit Science friends and study together offline.",
+        "Sharing is paused for this account. You can still visit Science friends and study together offline.",
       missing: classroomInbox
         ? "Messaging is unavailable at your school. You can still open Science friends."
         : "This project can’t find Messages. Check the test project URL and run the Messages setup in Supabase.",
@@ -362,7 +413,7 @@ export function messagesPage() {
               "Open Science friends",
             )
           : null,
-        cloudInbox && reason === "missing"
+        cloudInbox && (reason === "missing" || reason === "paused")
           ? button("Check again", () => location.reload(), "letter-main")
           : null,
         h("a", { href: "#/" }, icon("returnArrow", 18), "Back to My lab"),
@@ -376,8 +427,52 @@ export function messagesPage() {
     data: Record<string, unknown> = {},
   ): Promise<T> {
     if (!valid() || !navigator.onLine) throw Error("Offline");
-    const signal = AbortSignal.any([life.signal, AbortSignal.timeout(8000)]);
     if (pendingSetup) throw Error("Delivery is not connected.");
+    if (action === "screen") {
+      if (
+        !client ||
+        !classroomInbox ||
+        (data.kind === "text" ? !screened : !privatePaper)
+      )
+        throw new DeliveryIssue("Screening is paused.", true);
+      const { data: result, error } = await client.functions.invoke(
+        "screen-message",
+        {
+          body: { owner, peer: id, draft: data },
+          signal: life.signal,
+        },
+      );
+      if (!valid()) throw Error("Account changed");
+      if (error || !result || result.unavailable)
+        throw new DeliveryIssue(
+          "Screening unavailable. Check your connection and retry.",
+        );
+      if (result.paused || result.denied) {
+        if (result.paused) denied("paused");
+        else revoke(id);
+        throw Error("Access denied");
+      }
+      if (result.limited)
+        throw new DeliveryIssue(
+          data.kind === "text"
+            ? "Wait a minute and retry."
+            : "Background limit reached. Try again in an hour.",
+        );
+      if (result.uncertain)
+        throw new DeliveryIssue(
+          "Safety check inconclusive. Try different wording or a different picture.",
+          true,
+        );
+      if (result.invalid || result.revise)
+        throw new DeliveryIssue(
+          data.kind === "text"
+            ? "Not approved. Edit your message or reply and try again."
+            : "Choose a nature or science photo without people, names or writing.",
+          true,
+        );
+      return result as T;
+    }
+    const signal = AbortSignal.any([life.signal, AbortSignal.timeout(8000)]);
     if (cloudInbox) {
       // Never fall back to the local simulator or trust an actor from a URL.
       const response = await client!
@@ -638,6 +733,7 @@ export function messagesPage() {
       notify();
     }
     peer = "";
+    clearPaper();
     delete thread.dataset.paper;
     turn++;
     rows = [];
@@ -705,8 +801,26 @@ export function messagesPage() {
     "Text and photos are paused pending safety screening.",
   );
   const composer = h("div", { class: "letter-compose" });
+  const notice = h(
+    "small",
+    { class: "screening-notice", hidden: true },
+    "OpenAI checks text before delivery. Keep personal details private.",
+  );
   function setComposer() {
-    photo.hidden = restricted || !enhanced;
+    notice.hidden = !screened;
+    photo.hidden = restricted || screened || !enhanced;
+    if (screened) {
+      input.placeholder = "Write a message";
+      input.setAttribute(
+        "aria-description",
+        "Messages are screened before delivery.",
+      );
+      composer.replaceChildren(add, input, send);
+      return;
+    }
+    hold.textContent = privatePaper
+      ? "Text is paused. Photos are private backgrounds only."
+      : "Text and photos are paused pending safety screening.";
     if (restricted) {
       add.replaceChildren(icon("cardMail", 20), "Add postcard");
       add.className = "letter-main";
@@ -786,7 +900,9 @@ export function messagesPage() {
     pending.append(
       h("span", null, draft.text ?? previewLine(draft)),
       draft.sending
-        ? "Sending…"
+        ? screened && draft.text
+          ? "Checking…"
+          : "Sending…"
         : draft.revise
           ? "Not sent"
           : "Send unconfirmed",
@@ -851,13 +967,20 @@ export function messagesPage() {
           "Use respectful language. Edit your message to try again.",
           true,
         );
-      const data = await api<{ row: Letter }>("send", id, {
-        text: draft.text,
-        kind: draft.kind,
-        photo: draft.photo,
-        reply: draft.reply,
-        request: draft.request,
-      });
+      const checkText = screened && draft.text !== null;
+      const data = await api<{ row: Letter }>(
+        checkText ? "screen" : "send",
+        id,
+        {
+          text: draft.text,
+          kind: checkText ? "text" : draft.kind,
+          photo: draft.photo,
+          reply: draft.reply,
+          request: draft.request,
+        },
+      );
+      if (!data?.row || data.row.request !== draft.request)
+        throw Error("Missing receipt");
       if (attempts.get(id) === draft) attempts.delete(id);
       if (active(id)) {
         notify();
@@ -885,7 +1008,7 @@ export function messagesPage() {
   function content(row: Letter) {
     if (row.text !== null) return h("p", null, previewLine(row));
     if (row.kind === "photo") {
-      if (restricted)
+      if (restricted || screened)
         return h("p", null, "Photo hidden pending safety screening.");
       const id = peer;
       return button(
@@ -1206,17 +1329,33 @@ export function messagesPage() {
       }
       const previousHold = restricted;
       modernReactions = inboxData.features === 3;
-      restricted = classroomInbox && (!fixture || inboxData.features === 3);
+      const v4 =
+        classroomInbox && inboxData.features === 3 && inboxData.delivery === 4;
+      if (v4 && inboxData.realtime) subscribe();
+      const previousPaper = privatePaper;
+      privatePaper = v4 && inboxData.privatePaper === true;
+      screened = v4 && inboxData.screenedText === true;
+      restricted =
+        classroomInbox && !screened && (!fixture || inboxData.features === 3);
+      if (previousPaper && !privatePaper) clearPaper();
       enhanced =
         classroomInbox &&
         (inboxData.features === 2 || inboxData.features === 3);
       const oldCutoff = cutoff;
       cutoff = Math.max(cutoff, inboxData.retainedSince ?? 0);
       if (cutoff > oldCutoff) serverTime = Date.now();
-      if (!actor || previousHold !== restricted) {
+      if (
+        !actor ||
+        previousHold !== restricted ||
+        previousPaper !== privatePaper
+      ) {
         setComposer();
         if (previousHold !== restricted && peer) {
-          attempts.delete(peer);
+          const draft = attempts.get(peer);
+          if (draft?.text) {
+            input.value = [draft.text, input.value].filter(Boolean).join(" ");
+            attempts.delete(peer);
+          }
           syncComposer();
           draw();
         }
@@ -1261,6 +1400,10 @@ export function messagesPage() {
           }
         }
         renderList();
+      }
+      if (!changed && privatePaper && peer && !paperKey) {
+        const open = friends.find((f) => f.key === peer);
+        if (open?.paperId) showPaper(open);
       }
       if (classroomInbox && Date.now() - photosAt > 240000)
         void loadPortraits();
@@ -1358,11 +1501,49 @@ export function messagesPage() {
       }
     } finally {
       loading = false;
+      if (wakePending && valid()) {
+        wakePending = false;
+        void refresh();
+      }
     }
+  }
+  let paperKey = "";
+  function clearPaper() {
+    paperKey = "";
+    feed.style.removeProperty("--private-background");
+    feed.classList.remove("with-background");
+  }
+  function showPaper(f: Friend) {
+    const key = privatePaper && f.paperId ? f.key + "/" + f.paperId : "";
+    if (key === paperKey) return;
+    clearPaper();
+    if (!key) return;
+    paperKey = key;
+    void api<{ id?: string; image?: string }>("paper", f.key)
+      .then((result) => {
+        if (!active(f.key) || paperKey !== key || !privatePaper) return;
+        if (
+          result.id !== f.paperId ||
+          !result.image ||
+          !/^[a-zA-Z0-9+/]+=*$/.test(result.image)
+        ) {
+          clearPaper();
+          return;
+        }
+        feed.style.setProperty(
+          "--private-background",
+          'url("data:image/webp;base64,' + result.image + '")',
+        );
+        feed.classList.add("with-background");
+      })
+      .catch(() => {
+        if (paperKey === key) clearPaper();
+      });
   }
   function applyAppearance(f: Friend) {
     const label = f.nickname || f.name;
     thread.dataset.paper = f.theme || "meadow";
+    showPaper(f);
     const name = thread.querySelector<HTMLElement>(".contact-name");
     if (name && name.textContent !== label) {
       name.textContent = label;
@@ -1370,6 +1551,86 @@ export function messagesPage() {
     }
   }
 
+  function backgroundSettings(f: Friend) {
+    const input = h("input", {
+      type: "file",
+      accept: imageInputAccept,
+      "aria-label": "Choose a private background",
+      hidden: true,
+    });
+    const message = h("p", { role: "status" });
+    const current = () => friends.find((friend) => friend.key === f.key);
+    let busy = false;
+    const choose = button(
+      "Choose background",
+      () => input.click(),
+      "button outline",
+    );
+    const remove = button(
+      "Remove background",
+      () => change(),
+      "button outline",
+      { hidden: !f.paperId },
+    );
+    async function change(file?: File) {
+      if (busy || !active(f.key) || !privatePaper) return;
+      busy = true;
+      const previous = current()?.paperId;
+      const request = crypto.randomUUID();
+      message.textContent = file
+        ? "Checking photo safety…"
+        : "Removing background…";
+      choose.disabled = remove.disabled = true;
+      try {
+        if (file) {
+          const prepared = await prepareImage(file, "message", life.signal);
+          if (!active(f.key) || !privatePaper || !input.isConnected) return;
+          const receipt = await api<{ id: string }>("screen", f.key, {
+            kind: "background",
+            request,
+            previous,
+            image: prepared.preview.split(",")[1],
+          });
+          if (receipt.id !== request) throw Error("Missing receipt");
+        } else await api("clear_paper", f.key);
+        const contact = current();
+        if (!contact || !active(f.key)) return;
+        inboxRevision++;
+        lastInbox = "";
+        contact.paperId = file ? request : null;
+        showPaper(contact);
+        remove.hidden = !file;
+        message.textContent = file
+          ? "Approved. Only you see this background."
+          : "Background removed.";
+      } catch (error) {
+        message.textContent =
+          error instanceof DeliveryIssue
+            ? error.message
+            : "Couldn’t confirm the change. Check the picture and connection, then retry.";
+      } finally {
+        busy = false;
+        choose.disabled = remove.disabled = false;
+      }
+    }
+    input.addEventListener("change", () => {
+      const file = input.files?.[0];
+      input.value = "";
+      if (file) void change(file);
+    });
+    return h(
+      "section",
+      { class: "private-appearance" },
+      h("strong", null, "Private background"),
+      h(
+        "p",
+        null,
+        "Choose nature or science without faces or names. OpenAI checks it first. Only your side of this chat uses it for up to 30 days.",
+      ),
+      h("div", null, input, choose, remove),
+      message,
+    );
+  }
   function appearance(f: Friend) {
     const nickname = h("input", {
       type: "text",
@@ -1507,6 +1768,7 @@ export function messagesPage() {
       "Conversation settings",
       [
         modernReactions ? appearance(f) : null,
+        privatePaper ? backgroundSettings(f) : null,
         h(
           "p",
           null,
@@ -1614,6 +1876,7 @@ export function messagesPage() {
       newest,
       pending,
       quote,
+      notice,
       composer,
     );
     applyAppearance(f);
@@ -1693,8 +1956,7 @@ export function messagesPage() {
       h("p", { role: "status", class: "letter-empty" }, "Loading friends…"),
     );
     void refresh();
-    if (!pendingSetup)
-      timer = window.setInterval(refresh, cloudInbox ? 3000 : 1600);
+    if (!pendingSetup) setPoll(cloudInbox ? 3000 : 1600);
   });
   return root;
 }

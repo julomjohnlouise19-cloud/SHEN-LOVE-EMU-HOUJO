@@ -6,6 +6,9 @@ set local lock_timeout = '5s';
 do $$
 declare s jsonb := public.csl_backend_status();
 begin
+  if to_regclass('csl_private.dm_launch') is not null then
+    raise exception 'Delivery v4 is installed. Use the owner pause control.';
+  end if;
   if s->>'platform' is distinct from '3' or s->>'community' is distinct from '2'
      or s->>'classroom_messages' is distinct from '1'
      or coalesce((s->>'message_tools')::int,0) not in (0,2,3)

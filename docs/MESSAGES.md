@@ -1,20 +1,10 @@
 # Private Messages for Science friends
 
-## General release and optional pilot
+## Current deployment
 
-The general website works with classroom delivery paused. The published school project currently reports an installed classroom endpoint without the v3 guard. A browser update cannot close that older endpoint. Before releasing the school build, apply the reviewed [direct v3 migration](../supabase/messages-classroom-v3.sql) as one transaction. This file accepts an existing classroom v1 installation. No intermediate installer, service key, storage bucket or client upload is needed.
+The official general website is on the v3 safety hold. The owner confirmed scheduled retention and paused delivery. **Use the [v4 owner checklist](MESSAGES-LAUNCH.md) for the next release.** The direct v3 installation is complete. The separate v4 migration defaults to paused, preserves the existing guard on ordinary sends and adds optional owner controls. No account is enrolled automatically by installation.
 
-The default pilot roster is empty. The authenticated RPC refuses every account outside that roster, including on a restored tab. Both participants must be admitted, verified, visible, unblocked student friends. There is no automatic enrollment. The general release requires no pilot accounts. A later, separately authorized pilot should use only designated fictional accounts on an isolated project. Site access alone grants no pilot permissions.
-
-Only named activities may be sent. Free text, attachment delivery and image retrieval are disabled by the server. The older English and Filipino patterns are a limited display filter. Historical text can still appear until it expires. A future background photo must be private to its owner and the selected conversation. Uploads and image review are outside this release. No photo is sent as a chat attachment. Existing profile sharing is separate.
-
-## Installation and validation
-
-Use the school project qevqgbuyboeudxlhfiik. Preserve a restorable backup before changing the database. Rehearse in isolation. The migration checks platform 3, community 2, the classroom schema, private table RLS and grants, and an active hourly cleanup job. It refuses the test inbox. It does not change the learning schema or alter the cleanup schedule.
-
-In Supabase SQL Editor use only the complete messages-classroom-v3.sql from this candidate. The expected first result is messages_version 3, retention_scheduled true, delivery_paused true and postcard_guard true. Rerunning preserves any existing pilot roster. Check Cron after the next scheduled run. An unexpected result is a stop condition. Keep school delivery paused. If a prerequisite fails inside the transaction, roll back the failed transaction and inspect the exception. Never rebuild the school database to fix a failed check.
-
-The public status function exposes only a version and the existence of the guard. The release check refuses an installed older school service. Verify actual restrictions separately using authorized isolated accounts. Test denial for a third account, a blocked pair, new text and photos. Test a quoted postcard, retry, mute, report, unsend, private preferences, logout and re-entry. No production enrollment is performed by the migration or by the release workflow.
+Text and owner-only backgrounds require a fresh screening decision on the exact payload. The authenticated API checks the pair, quotas, draft and any quoted original before review and at commit. A 90-second ticket is valid only for that user, peer and draft. The private quota table keeps a fingerprint and identifiers for one hour plus the hourly cleanup delay. No unapproved content is saved by the application. The processor's separate data controls require approval. The server limits screening to 15 attempts per minute and six wallpaper checks per hour per sender. Messages share a limit of 45 sends per minute. Backgrounds expire after 30 days and can be removed sooner. Photo attachments remain disabled. The owner reviews only reported items. No private table is subscribed to Realtime. A per-account change signal requests a fresh, permission-checked sync. Polling continues when push delivery is unavailable.
 
 ## Using Messages in an authorized pilot
 
