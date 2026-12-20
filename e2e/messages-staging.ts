@@ -111,7 +111,7 @@ const friend = (page: Page, id: string) =>
 const denyPair = (uid: string, peer: string, owner = uid) => {
   for (const action of [
     "history",
-    ...(classroom ? ["unsend", "react", "photo", "changes"] : []),
+    ...(classroom ? ["unsend", "react", "photo", "changes", "customize"] : []),
     "since",
     "send",
     "seen",
@@ -150,7 +150,7 @@ async function installBase() {
   sql(file("scripts/test-supabase.sql"));
   sql(file("supabase/setup.sql"));
 }
-async function initializeClassroom() {
+async function initializeClassroom(legacy = true) {
   await installBase();
   sql(`alter table auth.users add column email_confirmed_at timestamptz;
     insert into auth.users(id,email,email_confirmed_at) values
@@ -170,7 +170,7 @@ async function initializeClassroom() {
       on conflict(jobname) do update set command=excluded.command, schedule=excluded.schedule returning 1::bigint
     $$;`);
   expect(classroomInstall()).toContain("1|t");
-  expect(classroomUpgrade()).toContain("2|t");
+  if (legacy) expect(classroomUpgrade()).toContain("2|t");
   expect(upgrade).toThrow(/separate projects/);
   expect(rpc(mika, "inbox").friends).toEqual([]);
   denyPair(mika, lea);
@@ -451,7 +451,7 @@ test("private Cells thread uses the signed-in Supabase RPC and survives reconnec
   try {
     await test.step(
       "Verified accounts, no table grants, accepted friends only",
-      classroom ? initializeClassroom : initialize,
+      () => (classroom ? initializeClassroom() : initialize()),
     );
     await installBackend({ context: other }, async (secondBackend) => {
       backend.communityReady = secondBackend.communityReady = true;
@@ -1150,6 +1150,11 @@ if (classroom)
       expect(migrate()).toContain("3|t");
       expect(migrate()).toContain("3|t");
       expect(classroomUpgrade).toThrow(/Cannot downgrade/);
+      expect(classroomInstall).toThrow(/Cannot downgrade/);
+      expect(rpc(mika, "inbox").paused).toBe(true);
+      sql(
+        `insert into csl_private.dm_pilot values ('${mika}'),('${lea}'),('${noel}')`,
+      );
       expect(() =>
         sql(`insert into csl_private.dm_messages(user_low,user_high,sender,request_id,kind,body)
         values(least('${lea}'::uuid,'${mika}'::uuid),greatest('${lea}'::uuid,'${mika}'::uuid),'${mika}',gen_random_uuid(),'text','unscreened')`),
@@ -1233,6 +1238,161 @@ if (classroom)
       denyPair(noel, lea);
       expect(rpc(lea, "block", mika).ok).toBe(true);
       denyPair(mika, lea);
+      denyPair(lea, mika);
+    } finally {
+      docker(["rm", "--force", db]);
+    }
+  });
+
+if (classroom)
+  test("direct v1 upgrade holds both sides, protects private names and themes and keeps legacy evidence", async ({
+    page,
+    context,
+    backend,
+  }, info) => {
+    startDatabase();
+    try {
+      await initializeClassroom(false);
+      for (const id of [lea, noel]) {
+        sql(`set role authenticated; set request.jwt.claim.sub='${mika}';
+          select public.csl_social_action('send','${id}',null,0,gen_random_uuid());
+          set request.jwt.claim.sub='${id}';select public.csl_social_action('accept','${mika}',null,1,gen_random_uuid());`);
+      }
+      const original = rpc(lea, "send", mika, {
+        request: randomUUID(),
+        text: "What is the mass of a proton?",
+      }).row;
+      expect(rpc(mika, "report", lea, { cursor: original.id }).ok).toBe(true);
+      const migrate = () => sql(file("supabase/messages-classroom-v3.sql"));
+      sql("update cron.job set active=false");
+      expect(migrate).toThrow(/active hourly/);
+      expect(sql("select to_regclass('csl_private.dm_pilot') is null")).toBe(
+        "t",
+      );
+      sql("update cron.job set active=true");
+      expect(migrate()).toContain("3|t|t|t");
+      expect(migrate()).toContain("3|t|t|t");
+      expect(classroomUpgrade).toThrow(/Cannot downgrade/);
+      expect(classroomInstall).toThrow(/Cannot downgrade/);
+      expect(sql("select body from csl_private.dm_reports")).toBe(
+        original.text,
+      );
+      expect(
+        sql("select to_regprocedure('csl_private.dm_webp(bytea)') is null"),
+      ).toBe("t");
+      for (const role of ["anon", "authenticated"])
+        expect(
+          sql(
+            `select has_table_privilege('${role}','csl_private.dm_pilot','select,insert,update,delete')`,
+          ),
+        ).toBe("f");
+      expect(rpc(mika, "inbox").paused).toBe(true);
+      denyPair(mika, lea);
+      backend.communityReady = backend.messagesReady = true;
+      await connect(context, mika);
+      await page.setViewportSize({ width: 320, height: 640 });
+      await page.goto("./");
+      await signIn(page, "student1");
+      await page.goto("#/messages");
+      await expect(page.getByText(/Sharing is paused/)).toBeVisible();
+      await expect(page.locator(".letter-compose")).toHaveCount(0);
+      await page.screenshot({ path: info.outputPath("paused.png") });
+      sql(`insert into csl_private.dm_pilot values ('${mika}')`);
+      expect(rpc(mika, "inbox").friends).toEqual([]);
+      denyPair(mika, lea);
+      sql(`insert into csl_private.dm_pilot values ('${lea}'),('${noel}')`);
+      expect(rpc(mika, "history", lea).rows[0].text).toBe(original.text);
+      expect(
+        rpc(mika, "customize", lea, {
+          theme: "sunset",
+          nickname: "Study",
+          member: lea,
+        }).invalid,
+      ).toBe(true);
+      expect(
+        rpc(mika, "customize", lea, { theme: "photo", nickname: "Study" })
+          .invalid,
+      ).toBe(true);
+      expect(
+        rpc(mika, "react", lea, { cursor: original.id, reaction: "bulb" })
+          .invalid,
+      ).toBe(true);
+      expect(
+        rpc(mika, "send", lea, { request: randomUUID(), text: "Unscreened" })
+          .invalid,
+      ).toBe(true);
+      expect(
+        rpc(mika, "send", lea, {
+          request: randomUUID(),
+          kind: "photo",
+          text: null,
+          photo: "AAAA",
+        }).invalid,
+      ).toBe(true);
+      const draft = {
+        request: randomUUID(),
+        text: null,
+        kind: "cells",
+        reply: original.id,
+      };
+      const sent = rpc(mika, "send", lea, draft).row;
+      expect(sent.reply.text).toBe(original.text);
+      expect(rpc(mika, "send", lea, draft).row.id).toBe(sent.id);
+      await page.reload();
+      await friend(page, lea).click();
+      await btn(page, "Conversation settings").click();
+      await page.getByText("Nickname and theme", { exact: true }).click();
+      const field = page.getByLabel("Private nickname", { exact: true });
+      await field.fill("Fern");
+      await page.setViewportSize({ width: 320, height: 375 });
+      await expect(field).toBeFocused();
+      await page
+        .getByLabel("Chat theme", { exact: true })
+        .selectOption("sunset");
+      await context.setOffline(true);
+      await btn(page, "Save for me").click();
+      await expect(
+        page.getByText(/Couldn’t save. Check your connection/),
+      ).toBeVisible();
+      await expect(field).toHaveValue("Fern");
+      await context.setOffline(false);
+      await page.setViewportSize({ width: 320, height: 640 });
+      await btn(page, "Save for me").click();
+      await expect(page.getByText("Saved for you in this chat.")).toBeVisible();
+      await page.screenshot({ path: info.outputPath("appearance.png") });
+      await page.keyboard.press("Escape");
+      await expect(page.locator(".contact-name")).toHaveText("Fern");
+      await expect(page.locator(".thread")).toHaveAttribute(
+        "data-paper",
+        "sunset",
+      );
+      const style = (id: string, peer: string) =>
+        rpc(id, "inbox").friends.find((f: { key: string }) => f.key === peer);
+      expect(style(mika, lea)).toMatchObject({
+        nickname: "Fern",
+        theme: "sunset",
+      });
+      for (const f of [style(lea, mika), style(mika, noel)])
+        expect(f).toMatchObject({ nickname: null, theme: "meadow" });
+      expect(JSON.stringify(rpc(lea, "history", mika))).not.toContain("Fern");
+      await page.reload();
+      await expect(page.locator(".contact-name")).toHaveText("Fern");
+      await page.screenshot({ path: info.outputPath("sunset.png") });
+      await btn(page, "Conversation settings").click();
+      await page.getByText("Nickname and theme", { exact: true }).click();
+      await btn(page, "Reset").click();
+      await btn(page, "Save for me").click();
+      await expect(page.getByText("Saved for you in this chat.")).toBeVisible();
+      expect(style(mika, lea)).toMatchObject({
+        nickname: null,
+        theme: "meadow",
+      });
+      await page.keyboard.press("Escape");
+      sql(`delete from csl_private.dm_pilot where account='${mika}'`);
+      await expect(page.getByText(/Sharing is paused/)).toBeVisible({
+        timeout: 9500,
+      });
+      await expect(page.locator(".letter-feed")).toHaveCount(0);
       denyPair(lea, mika);
     } finally {
       docker(["rm", "--force", db]);

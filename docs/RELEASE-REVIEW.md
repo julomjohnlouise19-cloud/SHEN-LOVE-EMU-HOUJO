@@ -4,6 +4,8 @@
 
 The baseline is b7b93dff3ac4580eb5b2aeab5effd86e722c0d78 on main. The last successful Pages run identified was 50578826363 for that baseline. The candidate is local on release/study-flow-polish. No candidate CI result, push, hosted database access or deployment was used.
 
+This is the archived baseline review for 53c6fb2. See [the current handoff](RELEASE-HANDOFF.md) for the direct migration and the later pilot.
+
 ## Coverage by route
 
 A pass covers the actions named in that row. Local browser accounts and simulated hosted Auth use fictional identities. Database tests run separately on isolated PostgreSQL. Messages exercises the actual SQL through a local fixture. Screen sizes and input tests use Chromium.
@@ -82,7 +84,4 @@ The following are medians of three cold Chromium runs per build at 390 × 844 wi
 
 ## Migration and recovery
 
-1. Keep publication paused. Confirm the target, version and retention job. Back up messages, reports, profiles and learning records. Rehearse restoration in isolation. Follow docs/MESSAGES.md and supabase/messages-classroom-v3.sql only after authorization.
-2. For v2, apply v3. For an earlier install, compose the missing classroom stages in one reviewed transaction, with no exposed intermediate endpoint. Check the v3 status, one active job, unchanged row counts, denied direct table grants, two approved testers and a denied third account. Exercise the browser and RPC separately.
-3. Ordinary messages expire 30 days after sending. Only reported evidence lasts up to 90 days from the original send. In the local scheduler test the 29-day message survived, a 31-day message was removed, a 31-day report remained and a 91-day report was removed. The project owner reviews reports and escalates safety concerns to school staff.
-4. If a rollout fails, suspend execution of the classroom RPC as described in docs/MESSAGES.md. Keep v3 restrictions and cleanup in place, restore the prior static assets only with access paused and check offline resume. Preserve browser storage, learning keys, accounts, friendships, reports and reward ledgers. Do not rerun fresh setup over existing data.
+Use the current [owner instructions](MESSAGES.md) for the direct migration and rollback. The original 30-day message and 90-day evidence windows still apply.

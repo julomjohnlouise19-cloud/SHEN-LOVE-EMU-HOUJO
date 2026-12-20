@@ -8,6 +8,9 @@ begin
     or to_regprocedure('public.csl_messages(uuid,text,uuid,jsonb)') is not null then
     raise exception 'The classroom inbox and test inbox must use separate projects.';
   end if;
+  if to_regprocedure('csl_private.dm_require_postcard()') is not null then
+    raise exception 'Cannot downgrade the classroom safety hold.';
+  end if;
   if to_regprocedure('csl_private.dm_webp(bytea)') is not null then
     raise exception 'Messages v2 is already installed. Use the v2 upgrade to refresh it.';
   end if;
@@ -263,6 +266,9 @@ create or replace function public.csl_backend_status() returns jsonb language sq
  'profile_styles',case when to_regprocedure('public.csl_profile_styles(uuid[])') is null then 0 else 1 end,
  'credit_rankings',case when to_regprocedure('public.csl_credit_leaderboard(text,integer,integer)') is null then 0 else 1 end,
  'daily_calendar',case when to_regprocedure('public.csl_daily_calendar()') is null then 0 else 1 end,
+ 'postcard_guard',to_regclass('csl_private.dm_pilot') is not null
+   and exists(select from pg_catalog.pg_trigger where tgrelid=to_regclass('csl_private.dm_messages')
+     and tgname='dm_require_postcard' and tgenabled='O'),
  'message_tools',case when to_regprocedure('csl_private.dm_require_postcard()') is not null then 3
    when to_regprocedure('csl_private.dm_webp(bytea)') is not null then 2 else 0 end,
  'classroom_messages',case when to_regprocedure('public.csl_classroom_messages(uuid,text,uuid,jsonb)') is null then 0 else 1 end,

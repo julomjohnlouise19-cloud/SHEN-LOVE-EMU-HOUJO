@@ -1,26 +1,26 @@
 # Private Messages for Science friends
 
-## Candidate scope
+## General release and optional pilot
 
-This build assumes an activity-only school inbox. Accepted, unblocked, verified student friends can exchange Discovery Postcards, reply with another activity, react, mute, report and unsend. Older history uses the existing retention limits. There are no rooms. Guests and teachers have no student inbox.
+The general website works with classroom delivery paused. The published school project currently reports an installed classroom endpoint without the v3 guard. A browser update cannot close that older endpoint. Before releasing the school build, apply the reviewed [direct v3 migration](../supabase/messages-classroom-v3.sql) as one transaction. This file accepts an existing classroom v1 installation. No intermediate installer, service key, storage bucket or client upload is needed.
 
-**Free text and photo exchange are on hold.** The existing English and Filipino patterns are a limited display filter. They cannot reliably screen multilingual messages. A bounded WebP is a file format check only. There is no approved image review service. The candidate blocks new text and photo delivery and photo retrieval. Existing text can still appear in history. Approved, private conversation backgrounds, nicknames and chat themes are outside this release. Account-level profile sharing choices are separate.
+The default pilot roster is empty. The authenticated RPC refuses every account outside that roster, including on a restored tab. Both participants must be admitted, verified, visible, unblocked student friends. There is no automatic enrollment. The general release requires no pilot accounts. A later, separately authorized pilot should use only designated fictional accounts on an isolated project. Site access alone grants no pilot permissions.
 
-The school UI hides those controls even against v1 and v2. **The old RPC can still accept direct requests from older clients.** The site change alone cannot enforce the hold. Do not release against an older school RPC. A verified v3 migration and an authorized hosted smoke test are required before a school rollout.
+Only named activities may be sent. Free text, attachment delivery and image retrieval are disabled by the server. The older English and Filipino patterns are a limited display filter. Historical text can still appear until it expires. A future background photo must be private to its owner and the selected conversation. Uploads and image review are outside this release. No photo is sent as a chat attachment. Existing profile sharing is separate.
 
-## Migration rehearsal and approval
+## Installation and validation
 
-Use a disposable database with fictional data. Do not run these steps on the live school project during review.
+Use the school project qevqgbuyboeudxlhfiik. Preserve a restorable backup before changing the database. Rehearse in isolation. The migration checks platform 3, community 2, the classroom schema, private table RLS and grants, and an active hourly cleanup job. It refuses the test inbox. It does not change the learning schema or alter the cleanup schedule.
 
-1. Confirm the project, back up messages, reports and learning records, and verify a restore in isolation. Check the current classroom version and active retention job. The tester inbox belongs to a different project.
-2. On a fresh local schema use the generated setup, then the classroom [v1](../supabase/messages-classroom-v1.sql), [v2](../supabase/messages-classroom-v2.sql) and [v3](../supabase/messages-classroom-v3.sql) scripts in order. A v2 installation needs only v3. For v1, stage v2 and v3 in one transaction with a single outer BEGIN and COMMIT. The individual scripts contain their own transaction boundaries. Exclude their intermediate COMMIT, BEGIN and result queries when composing the transaction. Do not leave an intermediate v2 endpoint available. Roll back on any failure.
-3. Verify messages_version 3, retention_scheduled true, the backed-up row counts, one active cleanup job and no direct student table grants. Only the server-authorized pair can see history, poll changes or write approved cards. Verify text and photo rejection using the RPC as well as the browser.
-4. With two authorized friends and an unrelated student, check reconnect, idempotent retry, hidden profile fields, report, block and expiry. Keep the service paused if any permission check fails. Real student access and uploads require explicit separate approval.
+In Supabase SQL Editor use only the complete messages-classroom-v3.sql from this candidate. The expected first result is messages_version 3, retention_scheduled true, delivery_paused true and postcard_guard true. Rerunning preserves any existing pilot roster. Check Cron after the next scheduled run. An unexpected result is a stop condition. Keep school delivery paused. If a prerequisite fails inside the transaction, roll back the failed transaction and inspect the exception. Never rebuild the school database to fix a failed check.
 
-## Using Messages
+The public status function exposes only a version and the existence of the guard. The release check refuses an installed older school service. Verify actual restrictions separately using authorized isolated accounts. Test denial for a third account, a blocked pair, new text and photos. Test a quoted postcard, retry, mute, report, unsend, private preferences, logout and re-entry. No production enrollment is performed by the migration or by the release workflow.
+
+## Using Messages in an authorized pilot
 
 - In **Science friends**, accept an invitation. Open **Together → Messages** and select a friend. Tap their name for shared details.
 - Use **Add postcard** to choose Cells, Atoms, Forces or Solar System. **Try it** opens an activity. Back returns to the thread. Scores and answers remain private.
+- **Conversation settings → Nickname and theme** stores a private nickname and Meadow, Aurora or Sunset for your side of one conversation. Reset and save to restore the shared name and default paper.
 - Use **Message options** for Haha, Heart, Like, Wow, Reply, Report or Unsend. Repeating the selected reaction removes it. Older reactions remain readable. Removing an original also clears its quoted preview on sync. Unsend cannot remove a recipient's own copy or previously filed evidence.
 
 ## Privacy and owner review

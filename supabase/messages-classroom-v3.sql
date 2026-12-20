@@ -1,14 +1,58 @@
--- Classroom safety hold. Apply after v2 in a reviewed migration window only.
--- Preserve original messages, evidence, preferences and the existing cleanup job.
+-- The Cozy Science Lab | Direct classroom v1 -> v3. Also accepts an existing v2 or v3.
+-- Owner only. Run the whole file. No attachment endpoint is installed, even temporarily.
+-- Starts with zero admitted accounts. A rerun preserves an existing pilot roster.
 begin;
-do $$ begin
-  if to_regprocedure('csl_private.dm_webp(bytea)') is null
+set local lock_timeout = '5s';
+do $$
+declare s jsonb := public.csl_backend_status();
+begin
+  if s->>'platform' is distinct from '3' or s->>'community' is distinct from '2'
+     or s->>'classroom_messages' is distinct from '1'
+     or coalesce((s->>'message_tools')::int,0) not in (0,2,3)
+     or to_regprocedure('public.csl_classroom_messages(uuid,text,uuid,jsonb)') is null
+     or to_regprocedure('public.csl_messages(uuid,text,uuid,jsonb)') is not null
      or to_regclass('csl_private.dm_testers') is not null
-     or not exists(select from cron.job where jobname='cozy-messages-retention-v1' and active)
-  then raise exception 'Classroom v2 and active retention are required.'; end if;
+     or to_regprocedure('csl_private.dm_available(uuid,uuid)') is null
+     or to_regprocedure('csl_private.purge_classroom_messages()') is null
+  then raise exception 'Expected the school classroom v1, v2 or v3 schema. No changes applied.'; end if;
+  if (select count(*) from cron.job where jobname='cozy-messages-retention-v1' and active
+      and schedule='7 * * * *' and command='select csl_private.purge_classroom_messages()')<>1
+  then raise exception 'Expected the active hourly classroom retention job.'; end if;
+  if (select count(*) from pg_catalog.pg_class where relnamespace='csl_private'::regnamespace
+      and relname in ('dm_pairs','dm_messages','dm_reports','dm_member_state')
+      and relrowsecurity and not has_table_privilege('anon',oid,'SELECT,INSERT,UPDATE,DELETE')
+      and not has_table_privilege('authenticated',oid,'SELECT,INSERT,UPDATE,DELETE'))<>4
+  then raise exception 'Stop and review classroom table grants and RLS.'; end if;
 end $$;
 
+-- Keep existing pairs, history, evidence and the cleanup schedule. Only a project
+-- owner may admit fictional testers. Both endpoints of a pair must be listed.
+create table if not exists csl_private.dm_pilot (
+  account uuid primary key references public.csl_profiles(user_id) on delete cascade
+);
+alter table csl_private.dm_pilot enable row level security;
+revoke all on csl_private.dm_pilot from public,anon,authenticated;
+alter table csl_private.dm_member_state
+  add column if not exists nickname text check (char_length(nickname) between 1 and 32),
+  add column if not exists theme text not null default 'meadow' check (theme in ('meadow','aurora','sunset'));
+alter table csl_private.dm_pairs add column if not exists revision bigint not null default 0;
+-- Photo columns only preserve prior v2 evidence. The RPC never returns image bytes.
+alter table csl_private.dm_reports add column if not exists photo bytea;
 alter table csl_private.dm_messages
+  add column if not exists photo bytea,
+  add column if not exists reply_to bigint,
+  add column if not exists reaction_low text,
+  add column if not exists reaction_high text,
+  add column if not exists revision bigint not null default 0,
+  drop constraint if exists dm_messages_kind_check,
+  drop constraint if exists dm_messages_check1,
+  drop constraint if exists dm_payload_v2,
+  drop constraint if exists dm_payload_v3,
+  add constraint dm_payload_v3 check (
+    (kind='text' and body is not null and body ~ '[^[:space:]]' and char_length(body)<=1200 and photo is null)
+    or (kind in ('cells','atoms','forces','solar','removed') and body is null and photo is null)
+    or (kind='photo' and body is null and photo is not null and octet_length(photo) between 32 and 110000)
+  ),
   drop constraint if exists dm_messages_reaction_low_check,
   drop constraint if exists dm_messages_reaction_high_check,
   add constraint dm_messages_reaction_low_check check(reaction_low in ('heart','bulb','star','seedling','haha','like','wow')),
@@ -26,6 +70,22 @@ end $$;
 revoke all on function csl_private.dm_require_postcard() from public,anon,authenticated;
 create or replace trigger dm_require_postcard before insert on csl_private.dm_messages
   for each row execute function csl_private.dm_require_postcard();
+
+create or replace function csl_private.dm_letter(m csl_private.dm_messages) returns jsonb
+language sql stable security invoker set search_path='' as $$
+  select jsonb_build_object('id',m.id,'sender',m.sender,'request',m.request_id,
+    'text',m.body,'kind',m.kind,
+    'mine',case when auth.uid()=m.user_low then m.reaction_low else m.reaction_high end,
+    'theirs',case when auth.uid()=m.user_low then m.reaction_high else m.reaction_low end,
+    'replyId',m.reply_to,
+    'reply',(select jsonb_build_object('id',r.id,'sender',r.sender,'text',left(r.body,120),'kind',r.kind,
+        'sent',floor(extract(epoch from r.sent_at)*1000))
+      from csl_private.dm_messages r where r.id=m.reply_to and r.user_low=m.user_low and r.user_high=m.user_high
+        and r.kind<>'removed' and r.sent_at>now()-interval '30 days'),
+    'sent',floor(extract(epoch from m.sent_at)*1000))
+$$;
+revoke all on function csl_private.dm_available(uuid,uuid),
+  csl_private.dm_letter(csl_private.dm_messages) from public,anon,authenticated;
 
 -- One authenticated endpoint. p_owner only detects stale tabs. The session determines
 -- the sender. This function never accepts a user-supplied queue of IDs or an activity URL.
@@ -53,6 +113,12 @@ begin
      or not csl_private.dm_available(uid,uid) then
     return '{"denied":true,"account":true}'::jsonb;
   end if;
+  if not exists(select from csl_private.dm_pilot where account=uid) then
+    return '{"denied":true,"paused":true}'::jsonb;
+  end if;
+  if p_peer is not null and not exists(select from csl_private.dm_pilot where account=p_peer) then
+    return denied;
+  end if;
   if p_data is null or jsonb_typeof(p_data)<>'object' or p_action is null then
     return invalid;
   end if;
@@ -66,6 +132,7 @@ begin
     select coalesce(jsonb_agg(jsonb_build_object(
         'key',f.peer,'name',p.display_name,'revision',coalesce(pair.revision,0),
         'photo_path',case when sp.share_photo then p.photo_path end,'avatar',get_byte(uuid_send(f.peer),15)%8,
+        'nickname',st.nickname,'theme',coalesce(st.theme,'meadow'),
         'muted',coalesce(st.muted,false),'unread',unread.total,
         'last',case when latest.id is not null then jsonb_build_object(
           'id',latest.id,'sent',floor(extract(epoch from latest.sent_at)*1000),
@@ -86,14 +153,15 @@ begin
       where m.kind<>'removed' and m.sent_at>now()-interval '30 days' and m.user_low=f.user_low and m.user_high=f.user_high and m.sender=f.peer
         and m.id>coalesce(st.last_seen_id,0)
     ) unread
-    where csl_private.dm_available(f.peer,uid);
+    where csl_private.dm_available(f.peer,uid)
+      and exists(select from csl_private.dm_pilot where account=f.peer);
     return jsonb_build_object('actor',uid,'features',3,'friends',people,'retainedSince',floor(extract(epoch from (now()-interval '30 days'))*1000));
   end if;
 
   if p_peer is null or p_peer=uid then return denied; end if;
   -- Match the lock order of csl_social_action. It also serializes concurrent sends
   -- from one student so retries and the per-minute limit cannot race each other.
-  if p_action in ('send','seen','mute','report','block','react','unsend') then
+  if p_action in ('send','seen','customize','mute','report','block','react','unsend') then
     perform 1 from public.csl_profiles where user_id in (lo,hi) order by user_id for update;
     perform pg_advisory_xact_lock(hashtextextended(lo::text||'/'||hi::text,2));
   end if;
@@ -104,6 +172,19 @@ begin
   end if;
   -- Never disclose unscreened image bytes, even to a prior recipient.
   if p_action='photo' then return invalid; end if;
+  if p_action='customize' then
+    if p_data-array['nickname','theme']<>'{}'::jsonb
+       or jsonb_typeof(p_data->'nickname') is distinct from 'string'
+       or char_length(p_data->>'nickname')>32
+       or (p_data->>'nickname') ~ U&'[[:cntrl:]\202A-\202E\2066-\2069]'
+       or coalesce(p_data->>'theme','') not in ('meadow','aurora','sunset')
+    then return invalid; end if;
+    insert into csl_private.dm_pairs(user_low,user_high) values(lo,hi) on conflict do nothing;
+    insert into csl_private.dm_member_state(user_low,user_high,member,nickname,theme)
+      values(lo,hi,uid,nullif(btrim(p_data->>'nickname'),''),p_data->>'theme')
+      on conflict(user_low,user_high,member) do update set nickname=excluded.nickname,theme=excluded.theme;
+    return '{"ok":true}'::jsonb;
+  end if;
   if p_action in ('since','seen','report','changes','react','unsend') or (p_action='history' and p_data?'cursor') then
     if ((case when p_action='react' then p_data-'reaction' else p_data end)-'cursor')<>'{}'::jsonb or jsonb_typeof(p_data->'cursor') is distinct from 'number'
       or (p_data->>'cursor') !~ '^[0-9]{1,16}$' then return invalid; end if;
@@ -128,7 +209,7 @@ begin
     else
       stamp:=p_data->>'reaction';
       if msg.kind='removed' or not(p_data?'reaction') or
-         (stamp is not null and stamp not in ('heart','star','bulb','seedling','haha','like','wow')) then return invalid; end if;
+         (stamp is not null and stamp not in ('haha','heart','like','wow')) then return invalid; end if;
       if stamp is not distinct from (case when uid=lo then msg.reaction_low else msg.reaction_high end)
         then return '{"ok":true}'; end if;
     end if;
@@ -234,6 +315,9 @@ create or replace function public.csl_backend_status() returns jsonb language sq
  'profile_styles',case when to_regprocedure('public.csl_profile_styles(uuid[])') is null then 0 else 1 end,
  'credit_rankings',case when to_regprocedure('public.csl_credit_leaderboard(text,integer,integer)') is null then 0 else 1 end,
  'daily_calendar',case when to_regprocedure('public.csl_daily_calendar()') is null then 0 else 1 end,
+ 'postcard_guard',to_regclass('csl_private.dm_pilot') is not null
+   and exists(select from pg_catalog.pg_trigger where tgrelid=to_regclass('csl_private.dm_messages')
+     and tgname='dm_require_postcard' and tgenabled='O'),
  'message_tools',case when to_regprocedure('csl_private.dm_require_postcard()') is not null then 3
    when to_regprocedure('csl_private.dm_webp(bytea)') is not null then 2 else 0 end,
  'classroom_messages',case when to_regprocedure('public.csl_classroom_messages(uuid,text,uuid,jsonb)') is null then 0 else 1 end,
@@ -243,4 +327,8 @@ revoke all on function public.csl_backend_status() from public;
 grant execute on function public.csl_backend_status() to anon,authenticated;
 notify pgrst,'reload schema';
 commit;
-select public.csl_backend_status()->>'message_tools' as messages_version, exists(select 1 from cron.job where jobname='cozy-messages-retention-v1' and active) as retention_scheduled;
+select (public.csl_backend_status()->>'message_tools')::int as messages_version,
+  exists(select from cron.job where jobname='cozy-messages-retention-v1' and active) as retention_scheduled,
+  not exists(select from csl_private.dm_pilot) as delivery_paused,
+  exists(select from pg_trigger where tgrelid='csl_private.dm_messages'::regclass
+    and tgname='dm_require_postcard' and tgenabled='O') as postcard_guard;

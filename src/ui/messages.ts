@@ -47,6 +47,7 @@ type Action =
   | "history"
   | "since"
   | "send"
+  | "customize"
   | "mute"
   | "seen"
   | "report"
@@ -63,6 +64,8 @@ class DeliveryIssue extends Error {
 type Friend = {
   key: string;
   name: string;
+  nickname?: string | null;
+  theme?: string;
   avatar: number;
   revision?: number;
   photo_path?: string | null;
@@ -315,7 +318,9 @@ export function messagesPage() {
   const observer = new MutationObserver(() => {
     if (!valid()) dispose();
   });
-  function denied(reason: "account" | "missing" | "session" = "account") {
+  function denied(
+    reason: "paused" | "account" | "missing" | "session" = "account",
+  ) {
     if (!valid()) return;
     dispose();
     const title = h(
@@ -324,6 +329,8 @@ export function messagesPage() {
       cloudInbox ? "Messages unavailable" : "This preview is private",
     );
     const detail = {
+      paused:
+        "Sharing is paused while your school verifies private postcards. You can still visit Science friends and study together offline.",
       missing: classroomInbox
         ? "Messaging is unavailable at your school. You can still open Science friends."
         : "This project can’t find Messages. Check the test project URL and run the Messages setup in Supabase.",
@@ -348,7 +355,7 @@ export function messagesPage() {
             ? detail[reason]
             : "Open a fictional profile link from the preview launcher.",
         ),
-        cloudInbox && reason === "account"
+        cloudInbox && (reason === "account" || reason === "paused")
           ? h(
               "a",
               { href: "#/friends", class: "letter-main" },
@@ -383,6 +390,17 @@ export function messagesPage() {
         .abortSignal(signal);
       if (!valid()) throw Error("Account changed");
       const result = response.data;
+      if (
+        result?.paused ||
+        (classroomInbox &&
+          !fixture &&
+          action === "inbox" &&
+          result?.actor &&
+          result.features !== 3)
+      ) {
+        denied("paused");
+        throw Error("Sharing paused");
+      }
       if (
         result?.denied ||
         response.status === 401 ||
@@ -479,7 +497,8 @@ export function messagesPage() {
     const query = search.value.trim().toLowerCase();
     const matches = friends.filter(
       (f) =>
-        f.name.toLowerCase().includes(query) &&
+        (f.name.toLowerCase().includes(query) ||
+          f.nickname?.toLowerCase().includes(query)) &&
         (pendingSetup || chooser || query || f.last),
     );
     list.replaceChildren(
@@ -497,7 +516,7 @@ export function messagesPage() {
             h(
               "span",
               { class: "letter-snippet" },
-              h("strong", null, f.name),
+              h("strong", null, f.nickname || f.name),
               h("span", null, text),
             ),
             h(
@@ -619,6 +638,7 @@ export function messagesPage() {
       notify();
     }
     peer = "";
+    delete thread.dataset.paper;
     turn++;
     rows = [];
     root.classList.remove("in-thread");
@@ -1228,13 +1248,7 @@ export function messagesPage() {
         )
           void loadPortraits();
         const open = friends.find((f) => f.key === peer);
-        if (open) {
-          const name = thread.querySelector<HTMLElement>(".contact-name");
-          if (name && name.textContent !== open.name) {
-            name.textContent = open.name;
-            thread.querySelector("h2")?.setAttribute("aria-label", open.name);
-          }
-        }
+        if (open) applyAppearance(open);
         for (const key of new Set([
           ...drafts.keys(),
           ...attempts.keys(),
@@ -1346,6 +1360,98 @@ export function messagesPage() {
       loading = false;
     }
   }
+  function applyAppearance(f: Friend) {
+    const label = f.nickname || f.name;
+    thread.dataset.paper = f.theme || "meadow";
+    const name = thread.querySelector<HTMLElement>(".contact-name");
+    if (name && name.textContent !== label) {
+      name.textContent = label;
+      thread.querySelector("h2")?.setAttribute("aria-label", label);
+    }
+  }
+
+  function appearance(f: Friend) {
+    const nickname = h("input", {
+      type: "text",
+      value: f.nickname || "",
+      maxLength: 32,
+      autocomplete: "off",
+      placeholder: f.name,
+      enterKeyHint: "done",
+    });
+    const theme = h(
+      "select",
+      { "aria-label": "Chat theme" },
+      ...["Meadow", "Aurora", "Sunset"].map((label) =>
+        h("option", { value: label.toLowerCase() }, label),
+      ),
+    );
+    theme.value = f.theme || "meadow";
+    const status = h("p", { role: "status" });
+    const save = button(
+      "Save for me",
+      async () => {
+        const value = nickname.value.trim();
+        const paper = theme.value;
+        status.textContent = "Saving…";
+        nickname.disabled = theme.disabled = reset.disabled = true;
+        try {
+          await api("customize", f.key, { nickname: value, theme: paper });
+          if (!active(f.key)) return;
+          const current = friends.find((friend) => friend.key === f.key);
+          if (!current) return;
+          inboxRevision++;
+          lastInbox = "";
+          current.nickname = value;
+          current.theme = paper;
+          applyAppearance(current);
+          renderList();
+          nickname.value = value;
+          status.textContent = "Saved for you in this chat.";
+        } catch {
+          status.textContent =
+            "Couldn’t save. Check your connection and try again.";
+        } finally {
+          nickname.disabled = theme.disabled = reset.disabled = false;
+        }
+      },
+      "letter-main",
+    );
+    const reset = button(
+      "Reset",
+      () => {
+        nickname.value = "";
+        theme.value = "meadow";
+        status.textContent =
+          "Choose Save for me to restore the original name and theme.";
+      },
+      "button outline",
+    );
+    const section = h(
+      "details",
+      { class: "private-appearance" },
+      h("summary", null, "Nickname and theme"),
+      h(
+        "p",
+        null,
+        "Only you see these choices in this conversation. Your friend’s profile stays the same.",
+      ),
+      h("label", null, "Private nickname", nickname),
+      h("label", null, "Chat theme", theme),
+      h("div", null, save, reset),
+      status,
+    );
+    section.addEventListener("input", () => {
+      status.textContent = "";
+    });
+    nickname.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.isComposing) {
+        e.preventDefault();
+        save.click();
+      }
+    });
+    return section;
+  }
   function safety() {
     const target = peer,
       f = friends.find((x) => x.key === target)!;
@@ -1400,6 +1506,7 @@ export function messagesPage() {
     const { dialog, close } = modal(
       "Conversation settings",
       [
+        modernReactions ? appearance(f) : null,
         h(
           "p",
           null,
@@ -1509,6 +1616,7 @@ export function messagesPage() {
       quote,
       composer,
     );
+    applyAppearance(f);
     title.focus({ preventScroll: true });
     feed.replaceChildren("Loading messages…");
     newest.hidden = true;

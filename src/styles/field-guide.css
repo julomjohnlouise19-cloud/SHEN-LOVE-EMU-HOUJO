@@ -228,7 +228,7 @@
       animation: none;
     }
     & .auth-dialog .auth-fields {
-      animation: guide-form var(--panel) var(--enter);
+      animation: guide-form 150ms var(--enter);
     }
     & .auth-dialog .auth-fields.has-edited {
       animation: none;
@@ -578,4 +578,24 @@
     word-break: normal;
     text-wrap: balance;
   }
+}
+
+/* Keep the phone form anchored when the visible viewport changes. */
+@media (max-width: 760px) {
+  :root .auth-dialog .auth-fields:not(.has-edited) {
+    animation-name: guide-fade;
+  }
+  :root .auth-dialog .auth-fields :is(input, select) {
+    scroll-margin-block: 16px;
+  }
+}
+:root :is(.auth-dialog, .sample-dialog, .letter-dialog) .dialog-close .icon,
+:root .return-link > .icon {
+  flex: none;
+  align-self: center;
+}
+:root .auth-dialog :is(.form-error, .auth-keyboard-hint),
+:root .sample-dialog .sample-feedback {
+  overflow-wrap: anywhere;
+  line-height: 1.5;
 }

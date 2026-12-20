@@ -55,7 +55,6 @@ import {
   logout,
 } from "./store";
 import { h, toast, button, download, modal } from "./ui/dom";
-import { shell, empty, resetNavigation } from "./ui/shell";
 import { jerryLauncher } from "./ui/tools";
 import { mountDiscovery } from "./ui/discovery";
 import { welcomeHub } from "./ui/welcome";
@@ -89,6 +88,7 @@ app.replaceChildren(
     h("p", null, "A little wonder is on its way."),
   ),
 );
+let labLayout: typeof import("./ui/shell") | undefined;
 let renderId = 0,
   scheduled = false,
   initialized = false;
@@ -140,7 +140,7 @@ async function render() {
           document.documentElement.dataset.theme = value.theme;
       });
     if (user) void loadProfileDesign(user.id).catch(() => undefined);
-    resetNavigation();
+    labLayout?.resetNavigation();
     if (renderedUserId) {
       document.querySelector("#toasts")?.replaceChildren();
       document
@@ -184,6 +184,31 @@ async function render() {
     app.querySelector(".message-desk")
   )
     return;
+  // Signed-out students can take the three-question preview without fetching
+  // the class navigation, rewards and guide. The worker still caches every route.
+  if (!labLayout) {
+    try {
+      labLayout = await import("./ui/shell");
+    } catch {
+      if (id !== renderId || currentUser()?.id !== user.id) return;
+      app.replaceChildren(
+        h(
+          "main",
+          { id: "main", class: "loading-screen" },
+          h("h1", null, "Couldn’t load My lab"),
+          h(
+            "p",
+            { role: "status" },
+            "Check your connection and try again. Retrying won’t clear your progress.",
+          ),
+          button("Try again", () => location.reload(), "button primary"),
+        ),
+      );
+      return;
+    }
+    if (id !== renderId || currentUser()?.id !== user.id) return;
+  }
+  const { shell, empty } = labLayout;
   let page: HTMLElement;
   let restoreIsland: ((page: HTMLElement) => void) | undefined;
   try {
@@ -457,7 +482,7 @@ window.addEventListener("hashchange", (event) => {
     (from.startsWith("#/branch/") ||
       from.startsWith("#/island/activities") ||
       from.startsWith("#/play/"));
-  resetNavigation();
+  labLayout?.resetNavigation();
   window.scrollTo({ top: 0 });
   schedule();
 });

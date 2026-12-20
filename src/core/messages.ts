@@ -34,8 +34,8 @@ export const postcards = {
 } as const;
 export type Postcard = keyof typeof postcards;
 export const reactions = {
-  heart: "Heart",
   haha: "Haha",
+  heart: "Heart",
   like: "Like",
   wow: "Wow",
   bulb: "Great idea",

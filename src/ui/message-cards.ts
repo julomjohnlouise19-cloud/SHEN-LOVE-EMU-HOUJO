@@ -340,7 +340,7 @@ export function letterMenu(
       ...Object.entries(reactions)
         .filter(([shape]) =>
           modernReactions
-            ? ["haha", "heart", "like", "wow", row.mine].includes(shape)
+            ? ["haha", "heart", "like", "wow"].includes(shape)
             : ["heart", "bulb", "star", "seedling"].includes(shape),
         )
         .map(([shape, label]) =>
@@ -357,6 +357,17 @@ export function letterMenu(
           ),
         ),
     ),
+    ...(modernReactions &&
+    row.mine &&
+    ["star", "bulb", "seedling"].includes(row.mine)
+      ? [
+          button(
+            "Remove previous reaction",
+            () => run("react", null),
+            "button outline",
+          ),
+        ]
+      : []),
     button(
       h("span", null, icon("undo", 18), "Reply"),
       () => {

@@ -8,6 +8,9 @@ begin
     or to_regprocedure('public.csl_messages(uuid,text,uuid,jsonb)') is not null then
     raise exception 'The classroom inbox and test inbox must use separate projects.';
   end if;
+  if to_regprocedure('csl_private.dm_require_postcard()') is not null then
+    raise exception 'Cannot downgrade the classroom safety hold.';
+  end if;
   if to_regprocedure('csl_private.dm_webp(bytea)') is not null then
     raise exception 'Messages v2 is already installed. Use the v2 upgrade to refresh it.';
   end if;

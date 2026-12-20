@@ -742,3 +742,11 @@ Application commit 857acff0e42d0dbe3982219eb1cd1af852bc47e0 is published. [Run 4
 - [x] Measure the cold phone start, check 200% zoom and retest the phone header, Study Room and My Lab.
 - [x] Complete local gates and record the review in docs/RELEASE-REVIEW.md. 143 unit tests and 260 Playwright checks passed. Hosted rollout remains blocked.
 - [ ] Separately authorize and verify hosted email, classroom migration and school exchange before publication. Keep moderation holds in place.
+
+### Two-stage release after 53c6fb2
+
+- [x] Check public project metadata without reading student records. Rehearse direct classroom v1 to v3 on isolated PostgreSQL with active pg_cron.
+- [x] Protect both ends of each thread. Test per-member nicknames, themes, four reactions, expired originals, denied sends and removing a pilot account.
+- [x] Defer account navigation on Welcome and stabilize phone login. Compare the same throttled quiz path.
+- [ ] Confirm the hosted v3 result, scheduled cleanup and both owner test emails. Keep main unchanged until the general deployment gates pass.
+- [ ] Separately verify an authorized hosted pilot before admitting anyone. Chat uploads and free text remain off.

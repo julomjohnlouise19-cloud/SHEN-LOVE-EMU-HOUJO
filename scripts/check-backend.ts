@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import { readCloudConfig } from "../src/core/cloud-config";
+import { classroomOrigin, readCloudConfig } from "../src/core/cloud-config";
 import { emailReadiness } from "./connected-services";
 
 function report(title: string, message: string, warning = false) {
@@ -45,6 +45,15 @@ try {
     if (data?.version !== 1 || data?.questions !== 972)
       throw new Error(
         "Cloud deployment blocked: run the complete supabase/setup.sql in this project's SQL Editor. The installed backend must report version 1 and 972 questions.",
+      );
+    if (
+      process.argv.includes("--require-cloud") &&
+      new URL(config.url).origin === classroomOrigin &&
+      data.classroom_messages === 1 &&
+      (data.message_tools !== 3 || data.postcard_guard !== true)
+    )
+      throw new Error(
+        "School Messages still needs the reviewed supabase/messages-classroom-v3.sql safety hold. Check the guard and retention before releasing the site.",
       );
     const installedPlatform = data?.platform;
     if (!Number.isInteger(installedPlatform) || installedPlatform < 2)
@@ -139,7 +148,9 @@ try {
     report(
       "Private Messages",
       data.classroom_messages === 1
-        ? "The school Messages service is installed. Student access is verified separately."
+        ? data.message_tools === 3 && data.postcard_guard === true
+          ? "Postcard guard installed. Verify access separately."
+          : "The school needs the v3 safety hold before release."
         : "The optional school Messages service is not installed.",
     );
   }
