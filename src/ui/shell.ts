@@ -22,7 +22,8 @@ import { learningGrowth } from "../core/growth";
 import { h, button, modal, progress } from "./dom";
 import { icon, mascot } from "./svg";
 import { act, go } from "./actions";
-import { authModal, profileModal, logoutModal } from "./auth";
+import { authModal } from "./auth";
+import { profileModal, logoutModal } from "./account-settings";
 import { brandLink } from "./branding";
 import { connectionNotice } from "./connectivity";
 import { pageNavigation } from "./navigation";
@@ -74,14 +75,30 @@ export function shell(
   const mobile = window.matchMedia("(max-width: 760px)");
   const user = currentUser(),
     s = getState();
+  const previous = document.querySelector<HTMLElement>("#lab-sidebar");
   const today = dayKey({ now: () => Date.now() }, s.rules.timezone),
-    due = user?.review.filter((c) => c.due <= today).length ?? 0;
+    due =
+      user?.review.filter((c) => c.due <= today && c.lastReviewed !== today)
+        .length ?? 0;
   const level = user ? levelOf(user, s.rules) : 1;
   const teacherMode =
     cloudEnabled &&
     user?.role === "admin" &&
     (route === "/admin" || route.startsWith("/teacher"));
-  const activeRoute = route === "/admin" ? "/teacher" : route;
+  const sidebarY =
+    previous &&
+    !mobile.matches &&
+    previous.classList.contains("teacher-sidebar") === teacherMode
+      ? previous.scrollTop
+      : 0;
+  const activeRoute =
+    route === "/admin"
+      ? "/teacher"
+      : route.startsWith("/branch/") ||
+          route.startsWith("/island/") ||
+          route.startsWith("/play/")
+        ? "/island"
+        : route;
   const connected = cloudEnabled && user?.id !== "guest" && hasPlatform();
   const navigation = h(
     "nav",
@@ -102,7 +119,7 @@ export function shell(
           "a",
           {
             href: `#${path}`,
-            class: `nav-link ${activeRoute === path || (path === "/island" && route.startsWith("/branch")) ? "active" : ""}`,
+            class: `nav-link ${activeRoute === path ? "active" : ""}`,
             "aria-current": activeRoute === path ? "page" : undefined,
             onClick: closeNavigation,
           },
@@ -143,7 +160,7 @@ export function shell(
         cloudEnabled ? "Teacher studio" : "Mission control",
       ),
     );
-  if (!teacherMode && route !== "/")
+  if (!teacherMode)
     navigation.prepend(
       button(
         h("span", null, icon("search", 18), "Search & tools"),
@@ -493,6 +510,7 @@ export function shell(
   };
   syncNavigation();
   queueMicrotask(() => {
+    if (aside.isConnected && sidebarY) aside.scrollTop = sidebarY;
     refreshNotificationBadges();
     void refreshWheelReminder().then(refreshNotificationBadges);
     if (

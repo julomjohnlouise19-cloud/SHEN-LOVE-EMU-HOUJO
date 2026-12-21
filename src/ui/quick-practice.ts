@@ -1,3 +1,4 @@
+import { sampleIds } from "../core/sample-cards";
 import { seededRng, shuffle } from "../core/random";
 import { isCorrect } from "../core/rules";
 import type { Question } from "../core/types";
@@ -7,8 +8,11 @@ import { icon } from "./svg";
 
 // Signed-out previews read only published cards. Never read classroom edits,
 // start a session, or submit answers to the learner's notebook.
+// Vite extracts only these reviewed preview cards from the canonical bank.
+// A cold first tap does not need a second network trip to start the quiz.
+declare const __CELLS_SAMPLE__: Question[];
 const samples = {
-  "life.cells": () => import("../data/questions/life/cells.json"),
+  "life.cells": async () => ({ default: __CELLS_SAMPLE__ }),
   "chemistry.atoms": () => import("../data/questions/chemistry/atoms.json"),
   "physics.forces": () => import("../data/questions/physics/forces.json"),
   "earth.solar": () => import("../data/questions/earth/solar.json"),
@@ -165,7 +169,7 @@ function preview(
       const questions = (await samples[id]()).default as Question[];
       if (!dialog.open) return;
       // These three reviewed items per deck cover different concepts.
-      const previewIds = ["002", "003", "006"].map((n) => id + ".e." + n);
+      const previewIds = sampleIds(id);
       const cards = questions.filter(
         (q) =>
           q.reviewed &&

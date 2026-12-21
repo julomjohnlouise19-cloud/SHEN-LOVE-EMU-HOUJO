@@ -111,21 +111,33 @@
   min-width: 18px;
   height: 18px;
 }
-:root .quiz-advance:not(:has([hidden])) {
+:root .play-page .quiz-advance {
   display: grid;
   align-items: center;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   gap: 8px;
 }
 :root .play-page .feedback-jump {
-  font-size: 0.875rem;
+  font-size: var(--guide-label);
+  min-width: 0;
+  padding-inline: 4px;
+  justify-self: start;
+  overflow-wrap: anywhere;
   min-height: 44px;
   max-width: 8em;
   color: var(--lab-brand-deep);
   white-space: normal;
 }
-:root .feedback-jump[hidden] {
-  display: none;
+@media (max-height: 32em) {
+  :root .play-page .quiz-advance {
+    position: static;
+  }
+}
+@media (max-width: 18em) {
+  :root .play-page .quiz-advance {
+    position: static;
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 :root .play-page .quiz-advance .button {
   min-width: 0;
@@ -134,6 +146,7 @@
 :root .play-page .quiz-advance .button span {
   justify-content: center;
   white-space: normal;
+  overflow-wrap: anywhere;
 }
 :root .play-page .answer-option > span > .icon {
   flex: none;
@@ -504,6 +517,9 @@
   .main
   :is(
     .page-subtitle,
+    .review-intro p,
+    .review-deck p,
+    .boss-card p:not(.eyebrow),
     .deck-card-body p,
     .my-lab-introduction,
     .reading-grid .reference-card p,
@@ -524,6 +540,9 @@
     .reading-count,
     .reading-grid .reference-card .study-card-meta,
     .deck-meta,
+    .review-deck small,
+    .play-counter,
+    .play-context .pill,
     .garden-note
   ) {
   font-size: var(--guide-label);
@@ -536,7 +555,7 @@
 }
 :root .topbar .logout-button {
   min-height: 44px;
-  font-size: 0.875rem;
+  font-size: var(--guide-label);
   overflow-wrap: anywhere;
 }
 
@@ -598,4 +617,55 @@
 :root .sample-dialog .sample-feedback {
   overflow-wrap: anywhere;
   line-height: 1.5;
+}
+
+:root .main .page-heading h1 {
+  font: 565 clamp(1.875rem, 3vw, 2.75rem) / 1.16 var(--guide-title);
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+:root .main .page-heading .eyebrow,
+:root .page-navigation .breadcrumbs,
+:root .sidebar .nav-caption {
+  font-size: 0.875rem;
+  line-height: 1.45;
+  letter-spacing: 0.035em;
+  overflow-wrap: anywhere;
+}
+:root .topic-evidence {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  font-size: var(--guide-label);
+  line-height: 1.45;
+  color: var(--lab-muted);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.topic-evidence strong {
+  color: var(--lab-ink);
+}
+.topic-evidence .recall-evidence {
+  flex: 1 0 100%;
+  color: var(--lab-brand-deep);
+}
+.deck-card-body .topic-evidence {
+  border-top: 1px solid var(--lab-line);
+  padding-top: 8px;
+  margin-block: 8px 16px;
+}
+.topic-evidence small {
+  margin-top: 8px;
+}
+:root .main :is(.review-intro, .review-deck, .boss-card) .button {
+  grid-column: 1 / -1;
+  min-height: 48px;
+  min-width: 0;
+  margin-top: 8px;
+  font-size: 1rem;
+  padding: 8px 16px;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }

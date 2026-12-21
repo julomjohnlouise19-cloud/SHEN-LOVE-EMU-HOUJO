@@ -1,8 +1,8 @@
 # The Cozy Science Lab · Release handoff
 
-The deployed general site is 01f04a69981aa46c8c681544af653e5887182d8c, Pages run 50622838129. The public project reported 972 questions and the v3 postcard guard. The owner confirmed signup, password recovery, paused delivery and scheduled retention. This evidence applies to the previous deployment only.
+The deployed baseline is 019c446123054481aa02cea2839a882b1556cb3f, [Pages run 50654852201](https://github.com/julomjohnlouise19-cloud/SHEN-LOVE-EMU-HOUJO/actions/runs/50654852201). The owner confirmed version 4 with paused delivery, text and personal photos off, Realtime publication and the postcard guard on. The earlier signup, reset and retention confirmations came from the owner. No school pilot, processor approval or hosted screening is inferred.
 
-The v4 candidate is separate. Follow [the launch checklist](MESSAGES-LAUNCH.md) once. Leave school delivery paused pending authorized hosted verification. Never run an old attachment installer. Local tests use fictional users, isolated PostgreSQL, a scheduler fixture and simulated processor results. Realtime publication and recipient policies are tested separately from hosted socket delivery.
+The study flow branch changes presentation and local recall evidence. No storage, account, schema, message or reward migration is required. To roll back, serve the previous verified build through normal release checks. Preserve offline work and allow pending sync before updating. Do not clear browser storage. Use [the pilot checklist](MESSAGES-LAUNCH.md#2-verify-the-website-and-test-only-an-authorized-pair) before any school delivery. A website rollback leaves the independent database switches unchanged.
 
 ## Earlier release history
 

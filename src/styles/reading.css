@@ -73,8 +73,11 @@
   white-space: normal;
 }
 .study-document {
-  font-size: 14px;
-  line-height: 1.95;
+  max-width: 65ch;
+  margin-inline: auto;
+  overflow-wrap: anywhere;
+  font-size: var(--guide-reading);
+  line-height: 1.65;
 }
 .study-document h3 {
   font-family: "Fredoka", sans-serif;
@@ -676,9 +679,6 @@
   }
   .handbook-actions .button {
     flex: 1 1 150px;
-  }
-  .study-document {
-    font-size: 14px;
   }
   .study-document h3 {
     font-size: 23px;

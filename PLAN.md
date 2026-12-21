@@ -758,3 +758,10 @@ Application commit 857acff0e42d0dbe3982219eb1cd1af852bc47e0 is published. [Run 4
 - [ ] Verify the hosted fictional pilot, provider policy, live moderation, Realtime and scheduled cleanup before any school activation.
 - [x] Rehearse owner steps and scheduled expiry with isolated pg_cron. Inspect logical replication output for content. Verify the browser socket hint and polling after disconnection.
 - [x] Upgrade affected development tools and compare the local build to the previous candidate. Keep the notebook on structured data and track the upstream low-severity Quill HTML-export advisory.
+
+### Study flow and island refinement
+- [x] Confirm the deployed v4 baseline and owner-reported paused configuration. Record cold phone timing and student routes before edits.
+- [x] Replace topic percentages with counts and repeat recall from individual rounds, preserve an unfinished round on deck entry, and prioritize due cards.
+- [x] Link the five illustrated landmarks to the existing keyboard-accessible branch controls. Preserve island return and sidebar position.
+- [x] Stabilize the quiz toolbar, split account settings after entry, and make the three Cells preview cards available on first tap.
+- [ ] Hold publication for candidate checks. Hosted pilot and school screening approval are independent.

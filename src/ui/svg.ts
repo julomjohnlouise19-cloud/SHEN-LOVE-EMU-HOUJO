@@ -387,6 +387,7 @@ const propagationRack = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32
   <path stroke="#cc9741" stroke-width="2" d="m44 17-4-4m25-4V3m21 15 5-4M39 33h-7m15 17-4 5"/>
   <path d="M3 111Q66 21 173 84Q253 14 321 105L318 120H10Z" fill="var(--lab-brand)" opacity=".12"/>
   <path stroke="var(--lab-brand)" stroke-width="2" d="M174 19v13m-6-6h12m64 7v9m-4-5h8m-123-7v8m-4-4h8" />
+  <ellipse cx="162" cy="134" rx="158" ry="6" fill="#452a12" opacity=".18"/>
   <g stroke="#79542f" stroke-width="2">
     <rect x="10" y="78" width="304" height="18" rx="4" fill="#b5804b"/>
     <path d="M14 92v38h12V92m272 0v38h12V92" fill="#ddb475"/>
@@ -397,12 +398,15 @@ const propagationRack = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32
     <g transform="translate(${36 + i * 36} 69)">
       <path d="M-10 2v41a10 10 0 0 0 20 0V2" fill="#f7fffc" stroke="#34685a" stroke-width="2"/>
       <path d="M-8 24q4-4 8-2t8-1v22a8 8 0 0 1-16 0Z" fill="#7fcbbb"/>
-      <path d="M-6 5v35" stroke="white" stroke-width="2"/>
+      <path d="M-8 24q4-4 8-2t8-1" stroke="#357968" opacity=".65"/>
+      <path d="M6 26v16q0 4-4 6" stroke="#317669" stroke-width="3" opacity=".32"/>
+      <path d="M-6 5v35m0 4 1 2" stroke="white" stroke-width="2"/>
       <rect x="-13" y="-3" width="26" height="7" rx="3" fill="#d6f0e2" stroke="#34685a" stroke-width="2"/>
       <path d="M0 9q-6 12-1 19t-1 17m0-18 5 6m-4 3-4 4" stroke="#9e7640" stroke-width="1.5"/>
       <path d="M0 11V-14" stroke="#427444" stroke-width="3"/>
       <path d="M0-11q-14 2-15-14Q-2-25 0-11Z" fill="#93bc5b" stroke="#417438" stroke-width="1.6"/>
       <path d="M0-7Q1-22 16-21Q14-6 0-7Z" fill="#619354" stroke="#386540" stroke-width="1.6"/>
+      <path d="M-1-12l-10-9m12 13 10-9" stroke="#fff7b7" opacity=".72" stroke-width="1.3"/>
       <g class="flower">
         <path d="M0-10Q4-19 0-${height}" stroke="#386540" stroke-width="3"/>
         <g transform="translate(0 -${height})" stroke="#975929" stroke-width="1.5">

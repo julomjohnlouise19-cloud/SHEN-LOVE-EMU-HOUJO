@@ -3,7 +3,7 @@ import { hasSeenGuide, finishGuide } from "../store/guide";
 import { h, button, modal, progress } from "./dom";
 import { mascot } from "./svg";
 import { go } from "./actions";
-import { profileModal } from "./auth";
+import { profileModal } from "./account-settings";
 function guide(done: () => void) {
   const user = currentUser()!;
   const steps =

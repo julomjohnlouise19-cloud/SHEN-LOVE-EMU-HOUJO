@@ -26,13 +26,37 @@ export async function reviewPage() {
     today = dayKey(clock, getState().rules.timezone),
     due = u.review.filter((c) => c.due <= today && c.lastReviewed !== today);
   const groups = [...new Set(u.review.map((c) => c.deckId))];
+  // Preserve the daily challenge seed even when the student reviews a card.
+  const challenge = groups.length
+    ? groups[hashSeed(today) % groups.length]
+    : undefined;
+  const challengeSize = Math.min(
+    8,
+    u.review.filter((card) => card.deckId === challenge).length,
+  );
+  const byTopic = new Map<string, typeof due>();
+  for (const card of due) {
+    if (!byTopic.has(card.deckId)) byTopic.set(card.deckId, []);
+    byTopic.get(card.deckId)!.push(card);
+  }
+  const dueByTopic = (id: string) => byTopic.get(id) ?? [];
+  const ordered = [...groups].sort(
+    (a, b) => dueByTopic(b).length - dueByTopic(a).length,
+  );
+  const first = ordered[0];
+  const suggested = first && deckById(first)?.name;
+  const nextDue = u.review.map((c) => c.due).sort()[0];
   return h(
     "div",
     { class: "page-enter" },
     pageHeading(
-      "LITTLE REMINDERS. LASTING CONNECTIONS.",
+      "SPACED PRACTICE",
       "Your Review Box",
-      "A mix-up today can be an a-ha tomorrow.",
+      due.length && suggested
+        ? `Start with ${suggested}. You have ${dueByTopic(first).length} to review there today.`
+        : nextDue
+          ? `Your next review is due on ${nextDue}.`
+          : "Questions you miss in a quiz appear here.",
     ),
     h(
       "div",
@@ -45,42 +69,39 @@ export async function reviewPage() {
           "h2",
           null,
           due.length
-            ? `${due.length} little ${due.length === 1 ? "idea is" : "ideas are"} ready to grow.`
+            ? `${due.length} ${due.length === 1 ? "question is" : "questions are"} ready today.`
             : "Your ideas are settling in.",
         ),
         h(
           "p",
           null,
-          "A little spaced practice helps science stick. Correct answers move to a later box; tricky ideas come back sooner.",
+          "A correct answer moves a card to the next box. A missed card comes back sooner.",
         ),
-        h(
-          "div",
-          { class: "leitner-boxes" },
-          ...Array.from({ length: 6 }, (_, i) =>
-            h(
-              "span",
-              null,
-              icon("box", 18),
-              h("strong", null, u.review.filter((c) => c.box === i).length),
-              h("small", null, `Box ${i + 1}`),
-            ),
-          ),
-        ),
+        groups.length
+          ? h(
+              "div",
+              { class: "leitner-boxes" },
+              ...Array.from({ length: 6 }, (_, i) =>
+                h(
+                  "span",
+                  null,
+                  icon("box", 18),
+                  h("strong", null, u.review.filter((c) => c.box === i).length),
+                  h("small", null, `Box ${i + 1}`),
+                ),
+              ),
+            )
+          : button("Discover a deck", () => go("/island"), "button primary"),
       ),
     ),
     !groups.length
-      ? empty(
-          "cat",
-          "Room for a little growth.",
-          "Play a deck. Any mix-ups will find a home here, with explanations and a gentle review schedule.",
-          button("Discover a deck", () => go("/island"), "button primary"),
-        )
+      ? null
       : h(
           "div",
           { class: "review-grid" },
-          ...groups.map((id) => {
+          ...ordered.map((id) => {
             const cards = u.review.filter((c) => c.deckId === id),
-              ready = due.filter((c) => c.deckId === id);
+              ready = dueByTopic(id);
             return h(
               "article",
               { class: "paper review-deck" },
@@ -89,12 +110,12 @@ export async function reviewPage() {
               h(
                 "p",
                 { class: "muted" },
-                `${cards.length} saved ideas · ${ready.length} ready today`,
+                `${cards.length} saved · ${ready.length} ready today`,
               ),
               button(
                 ready.length
-                  ? `Review ${Math.min(8, ready.length)} little ideas`
-                  : "All tucked in for now",
+                  ? `Review ${Math.min(8, ready.length)} ${ready.length === 1 ? "question" : "questions"}`
+                  : "Up to date",
                 act(() =>
                   startDeck(
                     id,
@@ -117,7 +138,7 @@ export async function reviewPage() {
             );
           }),
         ),
-    u.review.length
+    challenge
       ? h(
           "section",
           { class: "boss-card lilac" },
@@ -130,13 +151,13 @@ export async function reviewPage() {
             h(
               "p",
               null,
-              "Face eight saved mix-ups with Tabby. Each explanation helps untangle a science myth.",
+              `Try ${challengeSize} saved ${challengeSize === 1 ? "question" : "questions"} from ${deckById(challenge)?.name} with Tabby.`,
             ),
           ),
           button(
             "Meet my mix-up monster",
             act(() => {
-              const id = groups[hashSeed(today) % groups.length];
+              const id = challenge;
               return startDeck(
                 id,
                 "hard",

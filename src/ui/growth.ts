@@ -70,7 +70,7 @@ export function growthPage() {
   );
 
   async function arrangeShelf() {
-    (await import("./auth")).profileModal({ showBadges: true });
+    (await import("./account-settings")).profileModal({ showBadges: true });
   }
   function practiceFor(badge: LearningBadge) {
     if (badge.action && "route" in badge.action) go(badge.action.route);

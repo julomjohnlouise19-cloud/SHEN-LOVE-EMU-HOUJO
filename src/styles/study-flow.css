@@ -117,11 +117,6 @@
 #main .guide-host:not(:empty):last-child {
   margin-block-start: 24px;
 }
-/* Keep a second sticky bar from covering the answer on short screens. */
-.main[data-page-route^="/play/"] .page-navigation {
-  position: static;
-  flex-wrap: nowrap;
-}
 .play-page .play-topline .text-button,
 .results-page .result-actions .text-button {
   padding: 8px;

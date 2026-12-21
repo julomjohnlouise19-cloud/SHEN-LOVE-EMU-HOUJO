@@ -41,6 +41,7 @@ import "./styles/profile-photo.css";
 import "./styles/tools.css";
 import "./styles/study-flow.css";
 import "./styles/field-guide.css";
+import "./styles/island.css";
 import { loadExperience, applyExperience } from "./store/experience";
 import { loadColorMode, loadDeviceColorMode } from "./store/color-mode";
 import { loadProfileDesign } from "./store/profile-design";
@@ -96,16 +97,6 @@ let renderedUserId: string | undefined;
 let returningToIsland = false;
 let arriving = false;
 let activeRoute = "";
-function updateFeedbackJump() {
-  const feedback = app.querySelector<HTMLElement>(".answer-feedback > h3");
-  const jump = app.querySelector<HTMLButtonElement>(".feedback-jump");
-  if (!jump || !feedback) return;
-  const bottom = jump.parentElement!.getBoundingClientRect().top;
-  const rect = feedback.getBoundingClientRect();
-  jump.hidden = rect.top >= 64 && rect.bottom + 48 <= bottom;
-}
-window.addEventListener("resize", updateFeedbackJump);
-window.addEventListener("scroll", updateFeedbackJump, { passive: true });
 async function render() {
   const id = ++renderId;
   const path = location.hash.slice(1).split("?")[0] || "/";
@@ -415,7 +406,6 @@ async function render() {
     heading?.focus({ preventScroll: true });
     if (feedback) {
       window.scrollTo({ top: quizY, behavior: "instant" });
-      updateFeedbackJump();
     } else if (stepChanged) {
       window.scrollTo({ top: 0, behavior: "instant" });
     }
@@ -596,8 +586,8 @@ try {
     (r) => r.userId === currentUser()?.id && !r.completed,
   );
   if (run && !location.hash.includes("/play/"))
-    toast("Your last little discovery is saved.", {
-      text: "Keep exploring",
+    toast("Your unfinished round is saved on this device.", {
+      text: "Resume round",
       run: () => go(`/play/${run.id}`),
     });
 } catch (e) {

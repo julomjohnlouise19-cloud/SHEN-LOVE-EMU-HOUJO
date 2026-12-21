@@ -170,7 +170,6 @@ html.navigation-open {
     padding-bottom: max(20px, env(safe-area-inset-bottom));
   }
   .page-navigation {
-    top: var(--mobile-header-height);
     scroll-margin-top: var(--mobile-header-height);
   }
   .main :is(h1, h2, h3, p),
@@ -384,9 +383,6 @@ html.navigation-open {
 }
 
 @media (max-height: 500px) and (max-width: 1000px) {
-  .page-navigation {
-    position: static;
-  }
   .modal,
   .modal.auth-dialog,
   .modal.profile-dialog {

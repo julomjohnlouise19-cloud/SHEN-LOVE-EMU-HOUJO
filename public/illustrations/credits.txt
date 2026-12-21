@@ -41,3 +41,7 @@ Original AI-assisted illustrations of the journal, island and garden.
 The diagrams are illustrations, not images obtained with a microscope.
 Fraunces by Undercase Type, SIL Open Font License (fonts/Fraunces-LICENSE.txt).
 The local Messages preview uses an original AI-assisted slide illustration and animal portraits.
+
+Science Island is an original AI-assisted diorama of a fictional island school.
+Its greenhouse, chemistry lab, waterwheel workshop, observatory and field station
+illustrate the five branches. It is not an aerial survey or a scientific diagram.

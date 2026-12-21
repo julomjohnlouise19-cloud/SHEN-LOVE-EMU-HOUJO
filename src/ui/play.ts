@@ -1,3 +1,4 @@
+import { topicProgress } from "./topic-progress";
 import type { Answer } from "../core/types";
 import { currentUser, dispatch, getState, loadDeck } from "../store";
 import { answerLabel, levelOf } from "../core/rules";
@@ -58,6 +59,10 @@ export async function playPage(runId: string) {
       ),
     );
   const result = revealing ? run.answers[index] : undefined;
+  const rationale =
+    result && !result.correct
+      ? incorrectChoiceRationale(q, result.value)
+      : undefined;
   const cardKey = `${run.userId}:${runId}:${index}`;
   let value: Answer = result?.value ?? selectedAnswers.get(cardKey) ?? "";
   const answerArea = h("div", { class: "answer-area" });
@@ -461,12 +466,8 @@ export async function playPage(runId: string) {
                 icon(result.correct ? "check" : "sprout", 21),
                 result.correct ? "That’s right!" : "Answer: " + answerLabel(q),
               ),
-              !result.correct && incorrectChoiceRationale(q, result.value)
-                ? h(
-                    "p",
-                    { class: "choice-rationale" },
-                    incorrectChoiceRationale(q, result.value)!,
-                  )
+              rationale
+                ? h("p", { class: "choice-rationale" }, rationale)
                 : null,
               h("p", null, q.explanation),
               sourceButton(q.deckId, q),
@@ -512,7 +513,6 @@ export async function playPage(runId: string) {
                   });
                 },
                 "text-button feedback-jump",
-                { hidden: true },
               ),
               button(
                 h(
@@ -699,20 +699,12 @@ function resultPage(runId: string) {
     h(
       "div",
       { class: "result-mastery paper" },
-      h("span", null, `Your ${d.name.toLowerCase()} understanding`),
-      h(
-        "strong",
-        null,
-        `${Math.round((u.mastery[d.id].correct / u.mastery[d.id].attempts) * 100)}%`,
-      ),
-      progress(
-        (u.mastery[d.id].correct / u.mastery[d.id].attempts) * 100,
-        "Mastery",
-      ),
+      h("h2", null, `${d.name} practice on this device`),
+      topicProgress(u, d.id, s.runs, true),
       h(
         "small",
         { class: "muted" },
-        `Level ${levelOf(u, s.rules)} · ${learningGrowth(u, s.rules).title.name} · Your understanding grows every time you try.`,
+        `Level ${levelOf(u, s.rules)} · ${learningGrowth(u, s.rules).title.name}`,
       ),
     ),
     growthCelebration(run.id),

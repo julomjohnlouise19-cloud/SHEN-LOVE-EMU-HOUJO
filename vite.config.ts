@@ -1,3 +1,5 @@
+import { sampleIds } from "./src/core/sample-cards";
+import cells from "./src/data/questions/life/cells.json" with { type: "json" };
 import { defineConfig } from "vitest/config";
 import { loadEnv } from "vite";
 import { inboxBuild, readCloudConfig } from "./src/core/cloud-config";
@@ -22,6 +24,9 @@ export default defineConfig(({ mode }) => {
     // The isolated launcher's Auth storage stays separate. A connected build
     // always uses the server for messages and can never use the local simulator.
     define: {
+      __CELLS_SAMPLE__: JSON.stringify(
+        cells.filter((q) => sampleIds("life.cells").includes(q.id)),
+      ),
       "import.meta.env.VITE_CLASSROOM_INBOX": JSON.stringify(inbox),
       "import.meta.env.VITE_MESSAGES_STAGING": JSON.stringify(
         inbox === "test" && process.env.VITE_MESSAGES_STAGING === "true"

@@ -16,80 +16,11 @@
 .subject-art[data-subject="earth"] {
   background-position: 100% 100%;
 }
-.island-inner .subject-art {
-  display: grid;
-  place-items: center;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: var(--lab-surface);
-  color: var(--lab-brand-deep);
-  width: min(80px, 88%);
-  border: 1px solid var(--lab-line);
-}
-.island-inner .subject-art .icon {
-  max-width: 68%;
-  max-height: 68%;
-  stroke-width: 1.35;
-}
-.island-4 .subject-art {
-  width: 64px;
-}
-:root .island-map .map-island {
-  box-shadow: none;
-  border: 2px solid color-mix(in srgb, var(--lab-ink) 18%, transparent);
-  padding: 8px;
-}
-:root .island-inner > span:not(.subject-art, .island-go) {
-  font-size: 13px;
-  line-height: 1.25;
-  text-wrap: balance;
-}
-:root .island-inner strong {
-  font-weight: 500;
-}
-:root .map-island .island-go {
-  top: 8px;
-  right: 8px;
-  background: var(--lab-surface);
-  border: 1px solid var(--lab-line);
-  color: var(--lab-brand-deep);
-}
-:root .island-map .map-island:is(:hover, :focus-visible) {
-  transform: none;
-  border-color: var(--lab-brand);
-}
-:root .map-island:focus-visible {
-  outline: 3px solid var(--lab-brand);
-  outline-offset: 4px;
-}
-@media (max-width: 1000px) {
-  .island-inner > .subject-art {
-    width: 72px;
-  }
-  .island-4 .subject-art {
-    width: 48px;
-  }
-  .island-inner {
-    gap: 4px;
-  }
-}
-@media (max-width: 430px) {
-  .island-inner > .subject-art {
-    width: 56px;
-  }
-  .island-4 .subject-art {
-    width: 40px;
-  }
-  :root .map-island .island-go {
-    right: 0;
-    top: 0;
-  }
-}
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-motion="reduce"])
     .map-island:is(:hover, :focus-visible)
     .subject-art {
-    animation: var(--arrival) 360ms var(--lab-ease) backwards;
+    animation: var(--arrival) 180ms var(--lab-ease) backwards;
   }
 }
 
@@ -127,7 +58,9 @@
 }
 .deck-filters .button {
   min-height: 44px;
-  font-size: 14px;
+  font-size: var(--guide-label);
+  white-space: normal;
+  overflow-wrap: anywhere;
   padding: 8px 16px;
   border-color: transparent;
   background: transparent;
@@ -139,7 +72,7 @@
   border-color: var(--lab-brand);
 }
 .branch-toolbar .deck-count {
-  font-size: 14px;
+  font-size: var(--guide-label);
   margin-right: auto;
   color: var(--lab-muted);
 }
@@ -200,17 +133,9 @@
   gap: 16px;
   flex-wrap: wrap;
 }
-.branch-page .deck-card .deck-meta > span,
-.branch-page .mastery-label {
-  font-size: 13px;
+.branch-page .deck-card .deck-meta > span {
+  font-size: var(--guide-label);
 }
-.branch-page .mastery-label {
-  margin: 16px 0 8px;
-}
-.branch-page .deck-card .progress {
-  margin-bottom: 16px;
-}
-:root .island-map .map-island[data-branch],
 :root .branch-page .deck-art,
 :root .deck-sheet-art[data-branch],
 :root .play-page .answer-option.selected:not(.incorrect, .correct) {
@@ -282,9 +207,6 @@
   }
   :root .branch-page .branch-toolbar {
     gap: 8px;
-  }
-  .branch-toolbar .deck-count {
-    font-size: 13px;
   }
 }
 @media (max-width: 480px) {
@@ -362,7 +284,7 @@
         .deck-sheet-art .science-diagram,
         .sample-dialog .sample-body h3
       ) {
-      animation: var(--arrival) 360ms var(--lab-ease) backwards;
+      animation: var(--arrival) 180ms var(--lab-ease) backwards;
     }
     & .branch-page .deck-card:nth-child(2) .science-diagram {
       animation-delay: 48ms;

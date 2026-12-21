@@ -1,3 +1,4 @@
+import { topicProgress } from "./topic-progress";
 import { studyGuideModal } from "./study-library";
 import { lessonIndex } from "../core/tutor";
 import { studyTools, quickPreferences } from "./tools";
@@ -10,7 +11,7 @@ import { dayKey } from "../core/time";
 import { hashSeed, seededRng } from "../core/random";
 import { levelOf, recommendDifficulty } from "../core/rules";
 import type { Difficulty, Run } from "../core/types";
-import { h, button, modal, progress, toast, input, field } from "./dom";
+import { h, button, modal, toast, input, field } from "./dom";
 import { icon, mascot, diagram } from "./svg";
 import { act, go } from "./actions";
 import { pageHeading } from "./shell";
@@ -40,7 +41,7 @@ function topicFinder(beforeOpen?: () => void) {
     rules = getState().rules;
   const search = input(
     "topic-search",
-    beforeOpen ? "Lessons and notes…" : "Try cells, atoms, forces or climate…",
+    beforeOpen ? "Lessons and notes…" : "Try cells or atoms…",
     topicQueries.get(user.id) ?? "",
     "search",
   );
@@ -104,7 +105,9 @@ function topicFinder(beforeOpen?: () => void) {
     results.hidden = !query;
     if (!query) {
       results.replaceChildren();
-      status.textContent = `${decks.length} science decks across five branches. Try a topic below.`;
+      status.textContent = beforeOpen
+        ? `${decks.length} science decks across five branches. Try a topic below.`
+        : "";
       return;
     }
     const words = query.split(/\s+/);
@@ -244,7 +247,7 @@ function topicFinder(beforeOpen?: () => void) {
     beforeOpen
       ? { class: "topic-finder picker", "aria-label": "Topics" }
       : {
-          class: "topic-finder paper",
+          class: "topic-finder",
           "aria-label": "Topics",
         },
     h(
@@ -286,18 +289,91 @@ export function restoreIslandStop(page: HTMLElement) {
   marker.focus({ preventScroll: true });
 }
 
+const landmarks = {
+  life: "Greenhouse",
+  chemistry: "Chemistry lab",
+  physics: "Workshop",
+  earth: "Observatory",
+  skills: "Field station",
+};
+
 export function islandPage() {
   const u = currentUser()!,
     r = getState().rules;
   const island = h(
     "div",
     { class: "page-enter science-island" },
-    pageHeading(
-      "SCIENCE ISLAND",
-      "What do you want to explore?",
-      "Search for a topic or choose a branch on the map.",
+    h(
+      "header",
+      { class: "island-title" },
+      h("h1", null, "Science Island"),
+      h("p", null, "Choose a landmark or search for a topic."),
     ),
     topicFinder(),
+    h(
+      "section",
+      { class: "island-map paper", "aria-label": "Science Island branch map" },
+      h(
+        "div",
+        { class: "island-landscape" },
+        h("img", {
+          src: import.meta.env.BASE_URL + "illustrations/island-view.webp",
+          width: 936,
+          height: 624,
+          decoding: "async",
+          alt: "Illustrated island with a greenhouse, chemistry lab, waterwheel workshop, hilltop observatory and a central field station.",
+        }),
+      ),
+      h(
+        "div",
+        { class: "landmark-index" },
+        ...branches.map((b, i) => {
+          const locked = b.id === "skills" && levelOf(u, r) < r.skillsLevel;
+          const topics = decks.filter((d) => d.branch === b.id);
+          const completed = topics.filter(
+            (d) => u.mastery[d.id]?.completed,
+          ).length;
+          const underway = topics.some((d) => u.mastery[d.id]?.attempts);
+          const state = locked
+            ? `Opens at Level ${r.skillsLevel}`
+            : completed === topics.length
+              ? "All decks complete"
+              : underway
+                ? `In progress · ${completed} of ${topics.length} done`
+                : `${topics.length} decks`;
+          return button(
+            h(
+              "span",
+              { class: "island-inner" },
+              h("span", { class: "landmark-pin", "aria-hidden": true }, i + 1),
+              subjectArt(b.id),
+              h(
+                "span",
+                { class: "landmark-text" },
+                h("strong", null, b.name),
+                h("span", null, landmarks[b.id], " · ", state),
+              ),
+              icon(
+                locked
+                  ? "lock"
+                  : completed === topics.length
+                    ? "check"
+                    : "arrow",
+                20,
+              ),
+            ),
+            () =>
+              locked
+                ? toast(
+                    `The Science Skills Lab opens at Level ${r.skillsLevel}. You’re Level ${levelOf(u, r)}.`,
+                  )
+                : go(`/branch/${b.id}`),
+            `map-island${locked ? " island-locked" : ""}`,
+            { "data-branch": b.id },
+          );
+        }),
+      ),
+    ),
     h(
       "section",
       { class: "island-activity-entry", "aria-label": "Discovery Activities" },
@@ -334,66 +410,6 @@ export function islandPage() {
         "Explore activities",
         icon("arrow", 17),
       ),
-    ),
-    h(
-      "section",
-      { class: "island-map paper", "aria-label": "Science Island branch map" },
-      h("div", { class: "map-cloud cloud-one" }),
-      h("div", { class: "map-cloud cloud-two" }),
-      h(
-        "span",
-        { class: "map-compass" },
-        icon("island", 25),
-        "YOUR CURIOSITY GOES HERE",
-      ),
-      ...branches.map((b, i) => {
-        const locked = b.id === "skills" && levelOf(u, r) < r.skillsLevel;
-        const topics = decks.filter((deck) => deck.branch === b.id);
-        const completed = topics.filter(
-          (deck) => u.mastery[deck.id]?.completed,
-        ).length;
-        return button(
-          h(
-            "span",
-            { class: "island-inner" },
-            subjectArt(b.id),
-            h("strong", null, b.name),
-            h(
-              "span",
-              null,
-              locked
-                ? `Opens at Level ${r.skillsLevel}`
-                : completed
-                  ? `${completed} of ${topics.length} decks completed`
-                  : `${topics.length} decks to discover`,
-            ),
-            h(
-              "span",
-              { class: "island-go" },
-              icon(locked ? "lock" : "arrow", 18),
-            ),
-          ),
-          () =>
-            locked
-              ? toast(
-                  `Keep growing! The Science Skills Lab opens at Level ${r.skillsLevel}. You’re Level ${levelOf(u, r)}.`,
-                )
-              : go(`/branch/${b.id}`),
-          `map-island island-${i} ${b.color} ${locked ? "island-locked" : ""}`,
-          { "data-branch": b.id },
-        );
-      }),
-      h(
-        "span",
-        { class: "map-caption" },
-        "one little question can take you anywhere.",
-      ),
-    ),
-    h(
-      "div",
-      { class: "island-footnote" },
-      icon("sprout", 17),
-      "Your grade helps us recommend a starting point. Explore any branch, at your own pace.",
     ),
   );
   island.addEventListener(
@@ -485,8 +501,7 @@ export function branchPage(id: string) {
     summary.textContent = `${filtered.length} of ${topics.length} decks`;
     list.replaceChildren(
       ...filtered.map((d) => {
-        const m = u.mastery[d.id],
-          mastery = m ? (m.correct / Math.max(1, m.attempts)) * 100 : 0;
+        const m = u.mastery[d.id];
         return h(
           "article",
           { class: "deck-card paper" },
@@ -519,13 +534,7 @@ export function branchPage(id: string) {
               h("span", null, icon("box", 14), "36 cards"),
               h("span", null, icon("clock", 14), "5 min / run"),
             ),
-            h(
-              "div",
-              { class: "mastery-label" },
-              h("span", null, "Your understanding"),
-              h("strong", null, `${Math.round(mastery)}%`),
-            ),
-            progress(mastery, `${d.name} mastery`),
+            topicProgress(u, d.id, getState().runs),
             button(
               h(
                 "span",
@@ -573,7 +582,7 @@ export function branchPage(id: string) {
   return h(
     "div",
     { class: "page-enter branch-page", "data-branch": b.id },
-    pageHeading("Science Island", b.name, b.description),
+    pageHeading(landmarks[b.id], b.name, b.description, subjectArt(b.id)),
     h(
       "div",
       { class: "branch-toolbar" },
@@ -595,7 +604,29 @@ export function openDeck(id: string, defaultLevel?: Difficulty) {
     m = currentUser()?.mastery[id];
   let level: Difficulty = defaultLevel ?? recommendDifficulty(m);
   const levels = h("div", { class: "difficulty-options" });
+  const pending = getState().runs.find(
+    (run) => run.userId === currentUser()?.id && !run.completed,
+  );
   const { close } = modal(d.name, [
+    pending && pending.answers.length
+      ? h(
+          "div",
+          { class: "pending-round" },
+          button(
+            `Resume ${deckById(pending.deckId)?.name ?? "quiz"} · ${pending.answers.length} of ${pending.ids.length}`,
+            () => {
+              close();
+              go("/play/" + pending.id);
+            },
+            "button primary full",
+          ),
+          h(
+            "p",
+            { class: "muted" },
+            "Starting a new round replaces this unfinished round. Your earned points stay.",
+          ),
+        )
+      : null,
     h(
       "div",
       { class: `deck-sheet-art ${b.color}`, "data-branch": b.id },
@@ -699,8 +730,10 @@ export async function startDeck(
   seed?: number,
   selectedIds?: string[],
 ) {
+  const owner = currentUser()?.id;
   const bank = await loadDeck(id),
     u = currentUser();
+  if (owner !== u?.id) return;
   if (!u) throw new Error("Please sign in or explore as a guest.");
   const rng = seededRng(seed ?? crypto.getRandomValues(new Uint32Array(1))[0]);
   const pool = selectedIds

@@ -18,6 +18,6 @@ export function subjectArt(subject: BranchId) {
       "data-subject": subject,
       "aria-hidden": true,
     },
-    icon(symbols[subject], 48),
+    icon(symbols[subject], 24),
   );
 }

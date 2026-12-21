@@ -469,7 +469,6 @@
   }
   :root .sidebar .lab-label {
     margin: 16px 0;
-    font-size: 10px;
     letter-spacing: 0;
   }
   body:has(.sidebar) .jerry-launcher {

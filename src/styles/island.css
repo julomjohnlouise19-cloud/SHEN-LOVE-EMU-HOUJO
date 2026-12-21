@@ -1,0 +1,276 @@
+/* Each pin belongs to the same button as its corresponding index entry.
+   Coordinates follow the 3:2 image, independently of the index height. */
+.science-island {
+  container: atlas / inline-size;
+}
+.island-title h1 {
+  font: 565 clamp(2rem, 3vw, 2.75rem)/1.15 var(--guide-title);
+  letter-spacing: -0.035em;
+  margin: 0;
+}
+.island-title p {
+  font-size: var(--guide-reading);
+  color: var(--lab-muted);
+  margin: 8px 0 0;
+}
+:root .science-island .topic-finder {
+  padding: 0;
+  margin: 16px 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 16px;
+  align-items: center;
+}
+.science-island .topic-search-label {
+  grid-column: 1/-1;
+  margin: 0;
+  font-size: var(--guide-label);
+}
+.science-island .topic-finder .topic-suggestions {
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+}
+.science-island .topic-suggestions .button {
+  font-size: var(--guide-label);
+  padding: 8px;
+  min-height: 44px;
+}
+.science-island .topic-finder .topic-status:not(:empty),
+.science-island .topic-results,
+.science-island .topic-search-controls:has(.topic-clear:not([hidden])) {
+  grid-column: 1/-1;
+  margin: 0;
+  font-size: var(--guide-label);
+}
+.science-island .topic-status:empty {
+  display: none;
+}
+.science-island .topic-search-controls {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.science-island .topic-search-field {
+  flex-basis: 12rem;
+}
+.science-island .topic-clear {
+  white-space: normal;
+}
+.science-island .island-map {
+  --art: 62%;
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--art) minmax(0, 1fr);
+  margin: 0 0 24px;
+  align-items: stretch;
+  padding: 0;
+  overflow: clip;
+  background: var(--lab-surface);
+  border: 1px solid var(--lab-line);
+  border-radius: var(--panel-radius);
+}
+.island-landscape {
+  align-self: center;
+  width: 100%;
+  aspect-ratio: 3/2;
+  background: var(--lab-soft);
+}
+.island-landscape img {
+  display: block;
+  height: auto;
+  width: 100%;
+  aspect-ratio: 3/2;
+}
+[data-color-mode="dark"] .island-landscape img {
+  filter: brightness(0.8) saturate(0.86);
+}
+.landmark-index {
+  display: grid;
+  grid-template-rows: repeat(5, auto);
+  min-width: 0;
+}
+:root .landmark-index .map-island {
+  display: block;
+  min-width: 0;
+  width: 100%;
+  min-height: 64px;
+  margin: 0;
+  text-align: left;
+  color: var(--lab-ink);
+  background: var(--lab-surface);
+  border: 0;
+  border-radius: 0;
+  padding: 8px 16px;
+  /* A transform here would move the pin's containing block off the map. */
+  position: static;
+  transform: none;
+  overflow: visible;
+}
+:root .landmark-index .map-island + .map-island {
+  border-top: 1px solid var(--lab-line);
+}
+.island-inner {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 40px minmax(0, 1fr) 20px;
+  gap: 16px;
+}
+:root .map-island .subject-art,
+.branch-page .page-heading .subject-art {
+  display: grid;
+  place-items: center;
+  background: var(--subject-paper);
+  color: var(--lab-ink);
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  aspect-ratio: 1;
+}
+:root :is(.map-island, .branch-page .page-heading) .subject-art svg {
+  width: 24px;
+  height: 24px;
+  stroke-width: 1.75;
+}
+:root .main .branch-page .page-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 40px;
+  align-items: start;
+  gap: 8px;
+}
+:root .branch-page .page-heading > div {
+  display: contents;
+}
+.branch-page .page-heading .subject-art {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  align-self: center;
+}
+.branch-page .page-heading .page-subtitle {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.island-inner > .icon {
+  color: var(--lab-brand-deep);
+}
+.landmark-text {
+  display: grid;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+.landmark-text strong {
+  font:
+    500 1.1875rem/1.2 "Fredoka",
+    sans-serif;
+}
+:root .map-island .landmark-text > span {
+  color: var(--lab-muted);
+  font-size: var(--guide-label);
+  line-height: 1.35;
+}
+.map-island[data-branch="life"] {
+  --x: 0.23;
+  --y: 0.71;
+}
+.map-island[data-branch="chemistry"] {
+  --x: 0.26;
+  --y: 0.32;
+}
+.map-island[data-branch="physics"] {
+  --x: 0.77;
+  --y: 0.68;
+}
+.map-island[data-branch="earth"] {
+  --x: 0.765;
+  --y: 0.255;
+}
+.map-island[data-branch="skills"] {
+  --x: 0.51;
+  --y: 0.49;
+}
+:root .map-island .landmark-pin {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--x) * var(--art));
+  margin-top: calc((var(--y) - 0.5) * var(--art) * 2 / 3);
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  background: #fff9e9;
+  color: #173c31;
+  border: 2px solid #1c4539;
+  border-radius: 50%;
+  box-shadow: 0 2px 0 #19312875;
+  font:
+    600 1.125rem/1 "Fredoka",
+    sans-serif;
+}
+.landmark-index {
+  counter-reset: branch;
+}
+.map-island {
+  counter-increment: branch;
+}
+.map-island strong:before {
+  content: counter(branch) "  /  ";
+  color: var(--lab-brand-deep);
+  font:
+    600 var(--guide-label)/1.35 "DM Sans",
+    sans-serif;
+}
+:root .landmark-index .map-island:is(:hover, :focus-visible, :active) {
+  background: var(--lab-soft);
+}
+:root .landmark-index .map-island:focus-visible {
+  outline: 3px solid var(--lab-brand-deep);
+  outline-offset: -4px;
+}
+:root .map-island:is(:hover, :focus-visible, :active) .landmark-pin {
+  background: #ffda88;
+  box-shadow: 0 0 0 4px #fff9e9;
+}
+@container atlas (width < 56rem) {
+  .science-island .island-map {
+    --art: 100%;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :root .map-island .landmark-pin {
+    top: 0;
+    margin-top: calc(var(--y) * var(--art) * 2 / 3);
+  }
+  :root .science-island .topic-finder {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .science-island .topic-suggestions .button {
+    padding-inline: 8px;
+  }
+}
+@container atlas (width < 28rem) {
+  :root .landmark-index .map-island {
+    padding: 16px 8px;
+  }
+  .island-inner {
+    gap: 8px;
+  }
+  .island-title p {
+    display: none;
+  }
+  .science-island .topic-suggestions .button {
+    min-width: 0;
+    flex: auto;
+  }
+  .science-island .island-map {
+    border-radius: 16px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduce"]) .landmark-pin {
+    transition:
+      background-color var(--press),
+      box-shadow var(--change);
+  }
+  :root:not([data-motion="reduce"]) .branch-page .page-heading .subject-art {
+    animation: var(--arrival) var(--handoff) var(--enter);
+  }
+}

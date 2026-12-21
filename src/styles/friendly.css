@@ -1,7 +1,6 @@
+/* The app header stays anchored. Long page trails scroll with the
+   document so they cannot obscure a focused control or a lesson. */
 .page-navigation {
-  position: sticky;
-  top: 80px;
-  z-index: 12;
   padding: 12px;
   border: 1px solid var(--lab-line);
   border-radius: 16px;
@@ -372,7 +371,6 @@
 }
 @media (max-width: 700px) {
   .page-navigation {
-    top: 64px;
     gap: 10px;
     padding: 10px;
   }

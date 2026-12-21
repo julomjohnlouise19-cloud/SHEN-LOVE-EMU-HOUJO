@@ -274,14 +274,22 @@
   text-wrap: balance;
 }
 :root .sidebar .lab-label {
-  font-size: 10px;
-  letter-spacing: 0.06em;
+  font-size: 0.8125rem;
+  letter-spacing: 0.04em;
   margin: 16px 0 24px;
   padding: 0;
   text-align: center;
 }
+:root .sidebar .nav-link .icon {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
 :root .sidebar .nav-link {
-  font-size: 14px;
+  font-size: 1rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  white-space: normal;
   min-height: 48px;
   padding: 8px 16px;
   gap: 8px;
@@ -407,7 +415,7 @@
 }
 :root .search-field input:not([type="checkbox"]) {
   color: var(--lab-ink);
-  font-size: 16px;
+  font-size: max(16px, 1rem);
   min-width: 0;
   background: transparent;
   padding: 8px 0;
@@ -418,6 +426,7 @@
 }
 :root .search-field input::placeholder {
   color: var(--lab-muted);
+  font-size: inherit;
 }
 .topic-search-field input::-webkit-search-cancel-button {
   display: none;
