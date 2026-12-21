@@ -31,7 +31,6 @@ export function welcomeHub() {
       "main",
       { id: "main", class: "welcome-main", tabIndex: -1 },
       connectionNotice(),
-      cloudNotice(),
       notice === "logged-out" || notice === "storage"
         ? h(
             "p",
@@ -83,14 +82,7 @@ export function welcomeHub() {
               "text-button welcome-register",
             ),
           ),
-          h(
-            "p",
-            { class: "welcome-storage" },
-            icon("lock", 14),
-            cloudEnabled
-              ? "Quiz previews aren’t saved. Full guest practice stays on this device."
-              : "Quiz previews aren’t saved. Full guest practice stays in this browser.",
-          ),
+          cloudNotice("welcome"),
         ),
         h(
           "div",

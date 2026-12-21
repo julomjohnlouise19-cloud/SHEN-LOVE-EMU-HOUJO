@@ -1,10 +1,23 @@
 import { currentUser } from "../store";
 import { cloudEnabled, cloudStatus, flushCloud } from "../store/cloud";
 import { button, h } from "./dom";
+import { icon } from "./svg";
 
-function contents() {
+function contents(welcome = false) {
   const user = currentUser();
   const { pending, syncing, message } = cloudStatus();
+  if (welcome)
+    return [
+      icon("lock", 16),
+      h(
+        "span",
+        null,
+        cloudEnabled
+          ? "Quiz previews aren’t saved. Guest practice stays on this device."
+          : "Quiz previews aren’t saved. Full guest practice stays in this browser.",
+        message ? h("strong", { class: "welcome-service" }, message) : null,
+      ),
+    ];
   if (!user || user.id === "guest")
     return [
       h(
@@ -32,17 +45,18 @@ function contents() {
       : null,
   ];
 }
-export function cloudNotice() {
-  if (!cloudEnabled) return null;
+export function cloudNotice(place?: "welcome") {
+  const welcome = place === "welcome";
+  if (!cloudEnabled && !welcome) return null;
   return h(
     "div",
     {
-      class: "cloud-notice",
-      "data-cloud-notice": true,
+      class: welcome ? "welcome-storage" : "cloud-notice",
+      "data-cloud-notice": welcome ? "welcome" : true,
       role: "status",
       "aria-live": "polite",
     },
-    ...contents(),
+    ...contents(welcome),
   );
 }
 export function updateCloudNotices() {
@@ -50,7 +64,9 @@ export function updateCloudNotices() {
     .querySelectorAll<HTMLElement>("[data-cloud-notice]")
     .forEach((node) => {
       node.replaceChildren(
-        ...contents().filter((c): c is HTMLElement => c !== null),
+        ...contents(node.dataset.cloudNotice === "welcome").filter(
+          (c): c is HTMLElement => c !== null,
+        ),
       );
     });
 }

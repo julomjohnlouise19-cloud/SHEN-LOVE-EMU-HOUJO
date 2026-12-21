@@ -315,8 +315,12 @@
 .word-board-footer .text-button {
   font-size: 12px;
 }
+.answer-feedback .choice-rationale strong {
+  display: block;
+  margin-bottom: 4px;
+}
 .answer-feedback .choice-rationale {
-  padding: 15px 18px;
+  padding: 8px 16px;
   border-left: 4px solid #b68c56;
   border-radius: 0 12px 12px 0;
   background: #fff4df;

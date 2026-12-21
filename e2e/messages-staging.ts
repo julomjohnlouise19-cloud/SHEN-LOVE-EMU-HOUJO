@@ -610,6 +610,12 @@ test("private Cells thread uses the signed-in Supabase RPC and survives reconnec
         }
         await page.setViewportSize({ width: 390, height: 844 });
         await btn(page, "New message").press("Enter");
+        await page.getByRole("searchbox").press("Escape");
+        await expect(btn(page, "Message a friend")).toBeVisible();
+        await btn(page, "New message").press("Enter");
+        await btn(page, "Clear friend search").click();
+        await expect(btn(page, "Message a friend")).toBeVisible();
+        await btn(page, "New message").press("Enter");
         await page.getByRole("searchbox").fill("Noel");
         await btn(page, "Clear search").press("Enter");
         await expect(page.getByRole("searchbox")).toBeFocused();
@@ -1768,9 +1774,43 @@ if (classroom)
       await expect(page.locator(".letter")).toHaveCount(1);
       await expect.poll(() => !!emit).toBe(true);
       if (!emit || !disconnect) throw Error("Missing realtime handshake");
+      const options = btn(page, "Message options").first();
+      await page.keyboard.press("Tab");
+      await options.focus();
+      await expect(page.getByText("Postcards only")).toBeVisible();
+      await expect(input(page)).toHaveCount(0);
+      const first = await page.locator(".letter").first().elementHandle();
+      await page.screenshot({
+        path: test.info().outputPath("pilot-before-arrival.png"),
+      });
       incoming();
       emit();
       await expect(page.locator(".letter")).toHaveCount(2, { timeout: 2400 });
+      await expect(options).toBeFocused({ timeout: 1000 });
+      expect(await first.evaluate((node) => node.isConnected)).toBe(true);
+      await expect(options).toBeInViewport();
+      await expect(btn(page, "New messages")).toBeVisible();
+      await page.screenshot({
+        path: test.info().outputPath("pilot-new-message.png"),
+      });
+      const firstId = rpc(mika, "history", lea).rows[0].id;
+      expect(
+        rpc(lea, "react", mika, { cursor: firstId, reaction: "heart" }).ok,
+      ).toBe(true);
+      emit();
+      await expect(page.getByLabel("Friend reacted with Heart")).toBeVisible();
+      await expect(options).toBeFocused();
+      await btn(page, "New messages").press("Enter");
+      await expect(page.locator(".letter-feed")).toBeFocused();
+      await page.setViewportSize({ width: 320, height: 610 });
+      await page.evaluate(() => {
+        document.documentElement.dataset.colorMode = "dark";
+      });
+      await expect(btn(page, "Add postcard")).toBeInViewport({ ratio: 1 });
+      await expect(btn(page, "Try it").last()).toBeInViewport({ ratio: 1 });
+      await page.screenshot({
+        path: test.info().outputPath("pilot-phone.png"),
+      });
       disconnect();
       incoming();
       await expect(page.locator(".letter")).toHaveCount(3, { timeout: 6500 });

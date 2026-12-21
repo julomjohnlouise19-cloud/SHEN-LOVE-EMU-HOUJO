@@ -230,6 +230,13 @@ test("an eight-card discovery works with touch controls and retains its result",
       );
       await expect(notice).toBeVisible();
       expect((await notice.boundingBox())!.height).toBeLessThan(160);
+      await page
+        .getByRole("button", { name: "Read feedback", exact: true })
+        .tap();
+      await expect(notice).toHaveCount(0);
+      const heading = page.locator(".answer-feedback > h3");
+      await expect(heading).toBeFocused();
+      await expect(heading).toBeInViewport({ ratio: 1 });
     }
     expect(
       await page.evaluate(

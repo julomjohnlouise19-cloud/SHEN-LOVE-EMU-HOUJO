@@ -29,6 +29,13 @@ import {
 } from "../core/learning-support";
 import { reasoningCheck } from "./reasoning-check";
 const hints = new Set<string>();
+// Keep saved badges in the garden and notifications. Only the temporary
+// announcement should leave when the learner reads feedback or moves on.
+function clearBadgeNotice() {
+  document
+    .querySelectorAll("#toasts .toast:has(.achievement-toast-copy)")
+    .forEach((node) => node.remove());
+}
 const selectedAnswers = new Map<string, Answer>();
 export async function playPage(runId: string) {
   const run = getState().runs.find(
@@ -466,10 +473,16 @@ export async function playPage(runId: string) {
                 icon(result.correct ? "check" : "sprout", 21),
                 result.correct ? "That’s right!" : "Answer: " + answerLabel(q),
               ),
-              rationale
-                ? h("p", { class: "choice-rationale" }, rationale)
-                : null,
               h("p", null, q.explanation),
+              rationale
+                ? h(
+                    "p",
+                    { class: "choice-rationale" },
+                    h("strong", null, "How your choice differs"),
+                    " ",
+                    rationale,
+                  )
+                : null,
               sourceButton(q.deckId, q),
               button(
                 "Suggest a card improvement",
@@ -503,6 +516,7 @@ export async function playPage(runId: string) {
               button(
                 "Read feedback",
                 () => {
+                  clearBadgeNotice();
                   const heading = document.querySelector<HTMLElement>(
                     ".answer-feedback > h3",
                   );
@@ -522,13 +536,7 @@ export async function playPage(runId: string) {
                   icon("arrow", 18),
                 ),
                 () => {
-                  // The full achievement stays in the garden and notifications.
-                  // Do not carry a badge popup over the next question or the result.
-                  document
-                    .querySelectorAll(
-                      "#toasts .toast:has(.achievement-toast-copy)",
-                    )
-                    .forEach((node) => node.remove());
+                  clearBadgeNotice();
                   hints.delete(cardKey);
                   setFeedback(run.userId, runId, 0);
                   refresh();

@@ -8,21 +8,23 @@ export interface Draft {
   content: PageOp[];
   expectedRevision: number;
 }
-const key = (owner: string) => "csl:writing:" + owner;
-// A per-tab safety copy covers reloads before the autosave transaction commits.
-export function saveDraft(owner: string, draft?: Draft) {
+// One recovery slot per editor. The unsuffixed slot belongs to the previous
+// release. Never consume it when saving or discarding an unrelated page.
+const key = (owner: string, slot: string) =>
+  "csl:writing:" + owner + (slot ? ":" + slot : "");
+export function saveDraft(owner: string, slot: string, draft?: Draft) {
   if (currentUser()?.id !== owner) return;
   try {
-    if (draft) sessionStorage.setItem(key(owner), JSON.stringify(draft));
-    else sessionStorage.removeItem(key(owner));
+    if (draft) sessionStorage.setItem(key(owner, slot), JSON.stringify(draft));
+    else sessionStorage.removeItem(key(owner, slot));
   } catch {
     /* The main transaction still reports errors and supports export. */
   }
 }
-export function readDraft(owner: string): Draft | undefined {
+export function readDraft(owner: string, slot: string): Draft | undefined {
   if (currentUser()?.id !== owner) return;
   try {
-    const d = JSON.parse(sessionStorage.getItem(key(owner)) ?? "null");
+    const d = JSON.parse(sessionStorage.getItem(key(owner, slot)) ?? "null");
     if (
       d &&
       validPage(d.content) &&
@@ -34,4 +36,32 @@ export function readDraft(owner: string): Draft | undefined {
   } catch {
     /* An invalid draft must never replace a saved page. */
   }
+}
+
+export function unfinishedPages(owner: string) {
+  const pages: (Pick<Draft, "title" | "notebookId" | "id"> & {
+    slot: string;
+  })[] = [];
+  if (currentUser()?.id !== owner) return pages;
+  const legacy = key(owner, "");
+  try {
+    for (let i = 0; i < sessionStorage.length; i++) {
+      const name = sessionStorage.key(i);
+      if (!name || (name !== legacy && !name.startsWith(legacy + ":")))
+        continue;
+      const slot = name.slice(legacy.length + 1);
+      if (name !== legacy && !/^[a-f0-9-]{36}$/.test(slot)) continue;
+      const draft = readDraft(owner, slot);
+      if (draft)
+        pages.push({
+          slot,
+          title: draft.title,
+          notebookId: draft.notebookId,
+          id: draft.id,
+        });
+    }
+  } catch {
+    // The main notebook can still be read when a browser blocks tab storage.
+  }
+  return pages;
 }

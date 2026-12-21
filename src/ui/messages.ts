@@ -96,13 +96,16 @@ type Draft = Pick<Letter, "text" | "request" | "kind"> & {
   revise?: boolean;
 };
 type HistoryPage = { rows: Letter[]; more: boolean };
-const day = (ts: number) =>
-  new Date(ts).toLocaleDateString("en-PH", { month: "short", day: "numeric" });
-const clock = (ts: number) =>
-  new Date(ts).toLocaleTimeString("en-PH", {
-    hour: "numeric",
-    minute: "2-digit",
-  });
+const dateFormat = new Intl.DateTimeFormat("en-PH", {
+  month: "short",
+  day: "numeric",
+});
+const timeFormat = new Intl.DateTimeFormat("en-PH", {
+  hour: "numeric",
+  minute: "2-digit",
+});
+const day = (ts: number) => dateFormat.format(ts);
+const clock = (ts: number) => timeFormat.format(ts);
 const portrait = (f: Friend) => {
   const node = h("span", {
     "data-portrait": f.key,
@@ -179,6 +182,12 @@ export function messagesPage() {
     icon("search"),
     search,
   );
+  const clearSearch = tool("Clear friend search", "close", () => {
+    resetSearch();
+    search.focus();
+  });
+  clearSearch.hidden = true;
+  searchBar.append(clearSearch);
   const list = h("div", { class: "letter-list" });
   const newMessage = button(
     h("span", null, icon("pencil", 17), "New message"),
@@ -567,9 +576,16 @@ export function messagesPage() {
     }
     renderList();
   }
+  function resetSearch() {
+    search.value = "";
+    chooser = false;
+    list.scrollTop = 0;
+    renderList();
+  }
   function compose() {
     chooser = true;
     search.value = "";
+    list.scrollTop = 0;
     renderList();
     search.focus();
   }
@@ -584,6 +600,10 @@ export function messagesPage() {
       search.value = "";
       chooser = false;
     }
+    clearSearch.hidden = !chooser && !search.value;
+    search.placeholder = chooser
+      ? "Choose a Science friend"
+      : "Search friends by name";
     const y = list.scrollTop;
     const contact = (document.activeElement as HTMLElement)?.dataset.contact;
     const key = (document.activeElement as HTMLElement)?.closest<HTMLElement>(
@@ -720,8 +740,12 @@ export function messagesPage() {
         .querySelector<HTMLElement>('[data-friend="' + CSS.escape(key) + '"]')
         ?.focus({ preventScroll: true });
   }
+  search.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || event.isComposing) return;
+    event.preventDefault();
+    resetSearch();
+  });
   search.addEventListener("input", () => {
-    chooser = false;
     list.scrollTop = 0;
     renderList();
   });
@@ -795,11 +819,7 @@ export function messagesPage() {
     });
   });
   photo.hidden = true;
-  const hold = h(
-    "span",
-    { class: "letter-hold" },
-    "Text and photos are paused pending safety screening.",
-  );
+  const hold = h("span", { class: "letter-hold" });
   const composer = h("div", { class: "letter-compose" });
   const notice = h(
     "small",
@@ -818,9 +838,16 @@ export function messagesPage() {
       composer.replaceChildren(add, input, send);
       return;
     }
-    hold.textContent = privatePaper
-      ? "Text is paused. Photos are private backgrounds only."
-      : "Text and photos are paused pending safety screening.";
+    hold.replaceChildren(
+      h("strong", null, "Postcards only"),
+      h(
+        "span",
+        null,
+        privatePaper
+          ? "Text is paused. Photos are private backgrounds only."
+          : "Text and photo backgrounds await safety screening.",
+      ),
+    );
     if (restricted) {
       add.replaceChildren(icon("cardMail", 20), "Add postcard");
       add.className = "letter-main";
@@ -956,8 +983,12 @@ export function messagesPage() {
   async function deliver(id: string, draft: Draft) {
     if (draft.sending || !active(id)) return;
     if (restricted && (draft.text !== null || draft.photo)) return;
-    draft.reply ??= replies.get(id)?.id;
-    replies.delete(id);
+    // A retry must keep the same recipient, request and quoted message.
+    // A new reply selected in the meantime belongs to the next draft.
+    if (!attempts.has(id)) {
+      draft.reply = replies.get(id)?.id;
+      replies.delete(id);
+    }
     draft.sending = true;
     attempts.set(id, draft);
     syncComposer();
@@ -986,7 +1017,7 @@ export function messagesPage() {
         notify();
         syncComposer();
         merge([data.row]);
-        void refresh();
+        wake();
       }
     } catch (error) {
       // Polling may have already confirmed a send whose response was lost.
@@ -1041,12 +1072,16 @@ export function messagesPage() {
     const next = updateLetters(rows, changes, cutoff);
     if (next.length === rows.length && next.every((row, i) => row === rows[i]))
       return;
-    const follow = atBottom();
-    const anchor = [...feed.querySelectorAll<HTMLElement>(".letter")].find(
-      (el) =>
-        el.getBoundingClientRect().bottom > feed.getBoundingClientRect().top &&
-        next.some((r) => String(r.id) === el.dataset.id),
-    );
+    const follow = followsLatest();
+    const top = feed.getBoundingClientRect().top;
+    const retained = new Set(next.map((row) => String(row.id)));
+    const anchor = follow
+      ? undefined
+      : [...feed.querySelectorAll<HTMLElement>(".letter")].find(
+          (el) =>
+            el.getBoundingClientRect().bottom > top &&
+            retained.has(el.dataset.id!),
+        );
     const y = anchor?.getBoundingClientRect().top;
     rows = next;
     if (!rows.length && more) {
@@ -1110,9 +1145,11 @@ export function messagesPage() {
   }
   function draw() {
     const last = feed.scrollTop;
-    const focused = (
-      document.activeElement as HTMLElement
-    )?.closest<HTMLElement>(".letter[data-id]")?.dataset.id;
+    const control = document.activeElement;
+    const focused = control?.closest<HTMLElement>(".letter[data-id]");
+    const index = focused
+      ? [...focused.querySelectorAll("button")].findIndex((b) => b === control)
+      : -1;
     feed.replaceChildren();
     if (more) feed.append(older);
     if (!rows.length)
@@ -1120,11 +1157,33 @@ export function messagesPage() {
         h(
           "div",
           { class: "letter-empty" },
-          icon("letters", 32),
-          "Send the first message.",
+          icon(restricted ? "cardMail" : "letters", 32),
+          ...(restricted
+            ? [
+                h("h2", null, "Send your first postcard"),
+                h(
+                  "p",
+                  null,
+                  "Choose an activity to try together. Your answers and score stay private.",
+                ),
+              ]
+            : ["Send the first message."]),
         ),
       );
-    for (const [i, row] of rows.entries()) {
+    appendLetters(0);
+    feed.scrollTop = last;
+    if (focused && index >= 0) {
+      const replacement = feed.querySelector(
+        '[data-id="' + CSS.escape(focused.dataset.id!) + '"]',
+      );
+      (replacement?.querySelectorAll("button")[index] ?? feed).focus({
+        preventScroll: true,
+      });
+    }
+  }
+  function appendLetters(from: number) {
+    for (let i = from; i < rows.length; i++) {
+      const row = rows[i];
       const startDay = !i || day(row.sent) !== day(rows[i - 1].sent);
       if (startDay)
         feed.append(
@@ -1198,20 +1257,24 @@ export function messagesPage() {
       );
       feed.append(node);
     }
-    feed.scrollTop = last;
-    if (focused)
-      feed
-        .querySelector<HTMLElement>(
-          '[data-id="' + CSS.escape(focused) + '"] button',
-        )
-        ?.focus({ preventScroll: true });
+  }
+  // A narrower viewport can rewrap a postcard before the viewport event.
+  // Remember the reader's position from the last scroll, before that reflow.
+  let following = true;
+  function followsLatest(resizing = false) {
+    return (
+      (resizing ? following : atBottom()) &&
+      newest.hidden &&
+      !feed.contains(document.activeElement?.closest(".letter") ?? null)
+    );
   }
   function atBottom() {
     return feed.scrollHeight - feed.clientHeight - feed.scrollTop <= 32;
   }
   function markRead() {
     const end = rows.at(-1)?.id,
-      id = peer;
+      id = peer,
+      generation = turn;
     if (
       !id ||
       !end ||
@@ -1225,20 +1288,31 @@ export function messagesPage() {
     newest.hidden = true;
     read = end;
     void api("seen", id, { cursor: end }).catch(() => {
-      if (active(id)) read = 0;
+      if (active(id) && generation === turn && read === end) read = 0;
     });
   }
   function bottom() {
-    feed.scrollTop = feed.scrollHeight;
     newest.hidden = true;
+    feed.scrollTop = feed.scrollHeight;
+    following = true;
     markRead();
   }
-  feed.addEventListener("scroll", markRead);
+  feed.addEventListener("scroll", () => {
+    following = atBottom();
+    markRead();
+  });
   function merge(batch: Letter[]) {
     const id = peer;
-    const incoming = batch.filter((row) => !rows.some((r) => r.id === row.id));
+    const seen = new Set(rows.map((row) => row.id));
+    const incoming = batch
+      .filter((row) => {
+        if (seen.has(row.id)) return false;
+        seen.add(row.id);
+        return true;
+      })
+      .sort((a, b) => a.id - b.id);
     if (!incoming.length) return;
-    const stick = atBottom();
+    const stick = followsLatest();
     const draft = attempts.get(id);
     if (
       draft &&
@@ -1248,15 +1322,25 @@ export function messagesPage() {
       notify();
       syncComposer();
     }
-    rows = [...rows, ...incoming].sort((a, b) => a.id - b.id);
-    draw();
+    const offset = rows.length;
+    if (offset && rows[offset - 1].id < incoming[0].id) {
+      rows.push(...incoming);
+      appendLetters(offset);
+    } else {
+      // A send receipt can precede a lower-id history page.
+      rows = [...rows, ...incoming].sort((a, b) => a.id - b.id);
+      draw();
+    }
     if (stick) {
       if (incoming.at(-1)?.text === null)
         feed.lastElementChild
           ?.querySelector(".letter-postcard")
           ?.classList.add("settle");
       bottom();
-    } else newest.hidden = false;
+    } else {
+      following = false;
+      newest.hidden = false;
+    }
   }
   // Before installation, the existing authenticated directory is the only
   // source of contacts. Never create a local conversation or infer delivery.
@@ -1908,7 +1992,7 @@ export function messagesPage() {
   }
   function fit() {
     const v = window.visualViewport;
-    const follow = atBottom();
+    const follow = followsLatest(true);
     root.style.height = (v?.height ?? innerHeight) + "px";
     root.style.top = (v?.offsetTop ?? 0) + "px";
     if (peer && follow) bottom();
@@ -1936,7 +2020,7 @@ export function messagesPage() {
     },
     options,
   );
-  window.addEventListener("online", refresh, options);
+  window.addEventListener("online", wake, options);
   window.addEventListener(
     "offline",
     () => notify("Offline. Reconnect to send or retry a message."),

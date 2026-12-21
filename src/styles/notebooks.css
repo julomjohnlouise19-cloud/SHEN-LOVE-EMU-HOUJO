@@ -91,6 +91,15 @@
   border-radius: var(--panel-radius);
   overflow-wrap: anywhere;
 }
+.recovered-note {
+  margin-bottom: 16px;
+  border-inline-start: 4px solid var(--lab-brand);
+  padding: 16px;
+}
+.recovered-note strong {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
 .lab-note {
   display: flex;
   flex-direction: column;

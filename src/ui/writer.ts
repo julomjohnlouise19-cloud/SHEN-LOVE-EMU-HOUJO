@@ -25,10 +25,15 @@ const fonts = Quill.import("formats/font") as Parchment.ClassAttributor;
 fonts.whitelist = ["serif", "monospace", "fredoka"];
 Quill.register(fonts, true);
 
-export function writePage(note?: ScienceNote, book?: string, recover = false) {
+export function writePage(note?: ScienceNote, book?: string, recover?: string) {
   const user = currentUser()!,
     owner = user.id;
-  const original = recover ? readDraft(owner) : undefined;
+  const slot = recover ?? crypto.randomUUID();
+  const original = recover !== undefined ? readDraft(owner, slot) : undefined;
+  if (recover !== undefined && !original)
+    throw new Error(
+      "This recovery copy is no longer available. Reopen your notebook.",
+    );
   const data = original ?? note;
   let id = data?.id,
     revision = original?.expectedRevision ?? note?.revision ?? 0;
@@ -94,7 +99,7 @@ export function writePage(note?: ScienceNote, book?: string, recover = false) {
     () => {
       dirty = false;
       clearTimeout(timer);
-      saveDraft(owner);
+      saveDraft(owner, slot);
       close();
     },
     "text-button",
@@ -224,7 +229,7 @@ export function writePage(note?: ScienceNote, book?: string, recover = false) {
         error.textContent = "";
         rescue.hidden = true;
         status.textContent = "Autosave on";
-        saveDraft(owner);
+        saveDraft(owner, slot);
         return true;
       }
       try {
@@ -235,13 +240,13 @@ export function writePage(note?: ScienceNote, book?: string, recover = false) {
         if (!dirty) {
           savedCheck.hidden = false;
           status.textContent = "Saved in this browser";
-          saveDraft(owner);
+          saveDraft(owner, slot);
           error.textContent = "";
           rescue.hidden = true;
         }
       } catch (e) {
         dirty = true;
-        saveDraft(owner, snapshot());
+        saveDraft(owner, slot, snapshot());
         savedCheck.hidden = true;
         status.textContent = "Changes not saved";
         error.textContent =
@@ -264,7 +269,7 @@ export function writePage(note?: ScienceNote, book?: string, recover = false) {
     }));
   }
   const preserve = () => {
-    if (dirty || saving) saveDraft(owner, snapshot());
+    if (dirty || saving) saveDraft(owner, slot, snapshot());
   };
   const hidden = () => {
     if (document.hidden) {

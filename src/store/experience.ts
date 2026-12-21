@@ -1,6 +1,5 @@
 import { currentUser } from ".";
 import { LocalStorageAdapter } from "./adapter";
-import { activityAction, loadActivities } from "./activities";
 import { defaultSoundVolume, isSoundVolume } from "../core/sound-cues";
 
 export type MotionStyle = "system" | "reduce";
@@ -28,6 +27,17 @@ export function applyExperience() {
 }
 media.addEventListener("change", applyExperience);
 
+// Reading saved sound settings requires the discovery passport validator,
+// which also imports the science term banks. Keep it off the Welcome path.
+async function readSound(id: string) {
+  const { loadActivities } = await import("./activities");
+  if (currentUser()?.id !== id) return;
+  const progress = await loadActivities(id);
+  if (currentUser()?.id !== id) return;
+  sounds.set(id, progress.sound);
+  applyExperience();
+}
+
 export async function loadExperience(id: string) {
   if (currentUser()?.id !== id) return;
   if (!watched.has(id)) {
@@ -43,36 +53,31 @@ export async function loadExperience(id: string) {
     });
   }
   const revision = volumeRevision.get(id) ?? 0;
-  const [raw, progress, volume] = await Promise.all([
+  const [raw, volume] = await Promise.all([
     adapter.get<unknown>(key(id)),
-    loadActivities(id),
     adapter.get<unknown>(volumeKey(id)),
   ]);
   if (currentUser()?.id !== id) return;
   if (raw !== undefined && raw !== "reduce" && raw !== "system")
     adapter.quarantine(raw);
   motion.set(id, raw === "reduce" ? "reduce" : "system");
-  sounds.set(id, progress.sound);
   if (volume !== undefined && !isSoundVolume(volume))
     adapter.quarantine(volume);
   if ((volumeRevision.get(id) ?? 0) === revision)
     volumes.set(id, isSoundVolume(volume) ? volume : defaultSoundVolume);
   applyExperience();
+  await readSound(id);
 }
 window.addEventListener("csl:activities", (event) => {
   const id = (event as CustomEvent<string>).detail;
   if (currentUser()?.id !== id) return;
-  void loadActivities(id)
-    .then((progress) => {
-      if (currentUser()?.id !== id) return;
-      sounds.set(id, progress.sound);
-      applyExperience();
-    })
-    .catch(() => undefined);
+  void readSound(id).catch(() => undefined);
 });
 export async function saveSound(id: string, enabled: boolean) {
   if (currentUser()?.id !== id)
     throw new Error("Open your own sound settings again.");
+  const { activityAction } = await import("./activities");
+  if (currentUser()?.id !== id) throw new Error("Reopen your sound settings.");
   await activityAction({ type: "Sound", enabled });
   if (currentUser()?.id !== id) return;
   sounds.set(id, enabled);

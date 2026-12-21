@@ -44,6 +44,12 @@ test("incorrect cell choices explain the confusion and medium evidence checks le
   await page
     .getByRole("button", { name: "Check my answer", exact: true })
     .click();
+  await expect(page.locator(".answer-feedback > h3 + p")).toHaveText(
+    question.explanation,
+  );
+  await expect(page.locator(".choice-rationale > strong")).toHaveText(
+    "How your choice differs",
+  );
   await expect(page.locator(".choice-rationale")).toContainText(
     "Mitochondria release usable energy through cellular respiration",
   );

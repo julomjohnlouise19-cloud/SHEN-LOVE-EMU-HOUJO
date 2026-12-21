@@ -24,6 +24,31 @@
   font-weight: 565;
   letter-spacing: -0.035em;
 }
+/* One identity in the fixed header. The mobile drawer retains its home link. */
+@media (min-width: 761px) {
+  :root .sidebar > .brand.school-brand {
+    display: none;
+  }
+  :root body .sidebar {
+    padding-top: 16px;
+  }
+  :root .sidebar .nav-search {
+    margin-bottom: 16px;
+    font-size: 1rem;
+    padding-block: 8px;
+  }
+}
+@media (max-width: 760px) {
+  :root .sidebar > .brand.school-brand {
+    margin-block-end: 16px;
+  }
+}
+:root .welcome-hub .welcome-service {
+  display: block;
+  margin-top: 8px;
+  color: var(--lab-ink);
+  text-wrap: pretty;
+}
 .welcome-header .brand-title,
 .welcome-copy #welcome-title {
   text-wrap: balance;

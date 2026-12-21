@@ -1,8 +1,8 @@
 # Messages launch · owner checklist
 
-The published school project is qevqgbuyboeudxlhfiik. Its public status already returned platform 3, community 2, 972 questions, message tools 3 and the postcard guard. The owner confirmed hourly retention, paused delivery, signup and reset. Leave Auth, email settings, the v3 installer, GitHub variables and storage buckets alone. Never run v2. No Node installation or database password is needed.
+**For the current school, skip the installer and enrollment SQL.** Public status shows 972 questions, message tools 3 and the postcard guard. The owner confirmed v4, scheduled retention, email signup and reset, and most recently two eligible friends in the pilot, no other testers and a sent Cells postcard. Text and photo backgrounds remain off. The message tools version intentionally stays at 3. No Node installation, credentials or database changes are needed to continue the pilot.
 
-**The school owner has already confirmed version 4, paused, false, false, true, true. Skip installer steps for this school.** Verify the latest cleanup result and the owner status, then start at step 2. The migration adds delivery version 4 beside the existing v3 postcard protocol. The public message_tools field intentionally stays 3 for older clients. Only the owner query below shows the private delivery configuration. Use the first two steps for postcards. Only the optional third step needs an external processor. Leave all school delivery paused until the checks below pass.
+**Next check for this pair** — Open [Messages](https://julomjohnlouise19-cloud.github.io/SHEN-LOVE-EMU-HOUJO/#/messages) in a separate browser with the second test account. Check the unread count and open the postcard. Try it, go Back, reply with another postcard and reopen both accounts. Continue the checks at the end of step 2. Leave wider delivery off pending verification. If the audience or roster has changed, stop and verify the owner status in step 1.
 
 ## 1. Confirm the target and install once, paused
 
@@ -31,9 +31,9 @@ from csl_private.dm_launch;
 
 ## 2. Verify the website and test only an authorized pair
 
-Use the tested build with the matching v4 UI. The last verified v4 release is 019c446, [Pages run 50654852201](https://github.com/julomjohnlouise19-cloud/SHEN-LOVE-EMU-HOUJO/actions/runs/50654852201). In [GitHub Actions](https://github.com/julomjohnlouise19-cloud/SHEN-LOVE-EMU-HOUJO/actions) open Deploy The Cozy Science Lab and match the commit. Check both jobs including Verify the live homepage and assets. Stop if either fails. Do not dispatch a second deployment. With the owner query still showing paused, sign in with a fictional student. Together → Messages should say sharing is paused.
+Use the tested build with the matching v4 UI. The previous v4 baseline was 019c446, [Pages run 50654852201](https://github.com/julomjohnlouise19-cloud/SHEN-LOVE-EMU-HOUJO/actions/runs/50654852201). In [GitHub Actions](https://github.com/julomjohnlouise19-cloud/SHEN-LOVE-EMU-HOUJO/actions) open Deploy The Cozy Science Lab and match the commit. Check both jobs including Verify the live homepage and assets. Stop if either fails. Do not dispatch a second deployment. Only on a new installation that is still paused, sign in with a fictional student. Together → Messages should say sharing is paused.
 
-In an approved isolated rehearsal or explicitly authorized hosted pilot, use only fictional, email-confirmed student profiles. In Science friends → Sharing choices make both listed. Send and accept a friend invitation. In Supabase → Authentication → Users copy the two User UIDs privately. Replace only the two quoted placeholders below in SQL Editor. The transaction refuses an unexpected roster and school-wide access.
+**Only for a fresh, paused installation in an approved rehearsal or explicitly authorized pilot**, use only fictional, email-confirmed student profiles. In Science friends → Sharing choices make both listed. Send and accept a friend invitation. In Supabase → Authentication → Users copy the two User UIDs privately. Replace only the two quoted placeholders below in SQL Editor. The transaction refuses an unexpected roster and school-wide access.
 
 ```sql
 begin;

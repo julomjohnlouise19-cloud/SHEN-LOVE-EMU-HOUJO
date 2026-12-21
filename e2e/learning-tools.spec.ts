@@ -333,3 +333,81 @@ test("storage failure keeps the edited page and never shows a saved check until 
     "Hydrilla releases oxygen in sunlight.",
   );
 });
+
+test("saving a separate page cannot erase an unfinished notebook recovery copy", async ({
+  page,
+}) => {
+  await exploreAsGuest(page, "/#/notebook");
+  await press(page, "A fresh little page");
+  const title = page.getByLabel("Give your thought a title");
+  const body = page.getByLabel("Your science note");
+  await page.evaluate(() => {
+    const set = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (this === localStorage && key === "csl:state")
+        throw new DOMException("Storage limit reached", "QuotaExceededError");
+      return set.call(this, key, value);
+    };
+  });
+  await title.fill("Root hair cells");
+  await body.fill(
+    "Long extensions increase surface area for water absorption.",
+  );
+  await expect(page.locator(".writer-status")).toContainText(
+    "Changes not saved",
+  );
+  await page.reload();
+  const pending = page
+    .locator(".recovered-note")
+    .filter({ hasText: "Root hair cells" });
+  await expect(pending).toBeVisible();
+  await press(page, "A fresh little page");
+  await title.fill("Leaf epidermis");
+  await body.fill("Guard cells control stomatal openings.");
+  await press(page, "Keep this thought");
+  await page.reload();
+  await expect(pending).toBeVisible();
+  await page.screenshot({
+    path: test.info().outputPath("preserved-draft.png"),
+  });
+  await pending.getByRole("button", { name: "Recover changes" }).click();
+  await expect(body).toContainText("surface area");
+  await press(page, "Keep this thought");
+  await page.reload();
+  await expect(page.locator(".lab-note")).toHaveCount(2);
+  await expect(pending).toHaveCount(0);
+});
+
+test("a draft from the previous release is visible only to its owner and recovers once", async ({
+  page,
+}) => {
+  await exploreAsGuest(page, "/#/notebook");
+  await page.evaluate(() => {
+    const draft = {
+      title: "Leaf veins",
+      topic: "Cells",
+      notebookId: "general",
+      expectedRevision: 0,
+      content: [{ insert: "Xylem transports water.\n" }],
+    };
+    sessionStorage.setItem("csl:writing:guest", JSON.stringify(draft));
+    sessionStorage.setItem(
+      "csl:writing:other",
+      JSON.stringify({ ...draft, title: "Private note" }),
+    );
+  });
+  await page.reload();
+  await expect(page.locator(".recovered-note")).toHaveCount(1);
+  await expect(page.locator(".book-home")).not.toContainText("Private note");
+  await press(page, "Recover changes");
+  await expect(page.getByLabel("Your science note")).toContainText(
+    "Xylem transports water.",
+  );
+  await press(page, "Keep this thought");
+  await page.reload();
+  await expect(page.locator(".lab-note")).toHaveCount(1);
+  await expect(page.locator(".recovered-note")).toHaveCount(0);
+  expect(
+    await page.evaluate(() => sessionStorage.getItem("csl:writing:other")),
+  ).toContain("Private note");
+});

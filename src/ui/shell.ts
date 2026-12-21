@@ -113,7 +113,7 @@ export function shell(
         path === "/friends"
           ? h("p", { class: "nav-caption" }, "Together")
           : !teacherMode && path === "/shop"
-            ? h("p", { class: "nav-caption" }, "A LITTLE EXTRA")
+            ? h("p", { class: "nav-caption" }, "Rewards & more")
             : null,
         h(
           "a",
@@ -193,11 +193,7 @@ export function shell(
       { "aria-label": "Close menu" },
     ),
     sidebarBrand,
-    h(
-      "span",
-      { class: "lab-label" },
-      teacherMode ? "YOUR CLASSROOM WORKSPACE" : "A HAPPY PLACE TO GET CURIOUS",
-    ),
+    teacherMode ? h("span", { class: "lab-label" }, "Teacher studio") : null,
     navigation,
     h(
       "div",
@@ -227,20 +223,6 @@ export function shell(
     h(
       "div",
       { class: "sidebar-bottom" },
-      h(
-        "div",
-        { class: "sidebar-note" },
-        h("span", { class: "tape" }),
-        mascot("cat"),
-        h("strong", null, "A little progress, every day."),
-        h(
-          "p",
-          null,
-          "You don’t have to know it all.",
-          h("br"),
-          "Just stay curious.",
-        ),
-      ),
       button(
         h(
           "span",
@@ -262,7 +244,7 @@ export function shell(
               "small",
               null,
               user?.id === "guest"
-                ? "Guest explorer · Grade 7"
+                ? "Guest · This device"
                 : user
                   ? `Grade ${user.grade} · Level ${level}`
                   : "Make yourself at home",

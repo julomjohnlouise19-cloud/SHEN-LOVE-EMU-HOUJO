@@ -5,14 +5,14 @@ import { h, button, modal, input, field, download, toast } from "./dom";
 import { icon } from "./svg";
 import { go } from "./actions";
 import { pageHeading } from "./shell";
-import { readDraft } from "../store/writing";
+import { unfinishedPages } from "../store/writing";
 import "../styles/notebooks.css";
 
 let pageRequest = 0;
 export async function openPage(
   note?: ScienceNote,
   book?: string,
-  recover = false,
+  recover?: string,
 ) {
   const owner = currentUser()?.id;
   const route = location.hash;
@@ -221,7 +221,7 @@ export async function notebookPage(query = "") {
       user.review.some((c) => c.questionId === q.id && c.misconception),
     )
     .slice(0, 3);
-  const draft = readDraft(user.id);
+  const drafts = unfinishedPages(user.id);
   return h(
     "div",
     { class: "book-home page-enter" },
@@ -235,23 +235,23 @@ export async function notebookPage(query = "") {
         "button primary",
       ),
     ),
-    draft
-      ? h(
-          "div",
-          { class: "book-row recovered-note" },
-          h("strong", null, "Unfinished page · " + draft.title),
-          button(
-            "Recover changes",
-            () =>
-              openPage(
-                pages.find((n) => n.id === draft.id),
-                draft.notebookId,
-                true,
-              ),
-            "button outline",
-          ),
-        )
-      : null,
+    ...drafts.map((draft) =>
+      h(
+        "div",
+        { class: "book-row recovered-note" },
+        h("strong", null, "Unfinished page · " + draft.title),
+        button(
+          "Recover changes",
+          () =>
+            openPage(
+              pages.find((n) => n.id === draft.id),
+              draft.notebookId,
+              draft.slot,
+            ),
+          "button outline",
+        ),
+      ),
+    ),
     h(
       "div",
       { class: "book-row book-actions" },

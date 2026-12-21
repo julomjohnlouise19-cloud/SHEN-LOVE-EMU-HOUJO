@@ -764,4 +764,11 @@ Application commit 857acff0e42d0dbe3982219eb1cd1af852bc47e0 is published. [Run 4
 - [x] Replace topic percentages with counts and repeat recall from individual rounds, preserve an unfinished round on deck entry, and prioritize due cards.
 - [x] Link the five illustrated landmarks to the existing keyboard-accessible branch controls. Preserve island return and sidebar position.
 - [x] Stabilize the quiz toolbar, split account settings after entry, and make the three Cells preview cards available on first tap.
-- [ ] Hold publication for candidate checks. Hosted pilot and school screening approval are independent.
+- [x] Check 8220351 locally before the follow-up release. Hosted pilot and school screening approval are independent.
+
+### Classroom release after 8220351
+- [x] Reproduce an unrelated save deleting an unfinished page. Isolate recovery copies, including those from the previous release, and retest across reloads.
+- [x] Reproduce focus moving off the active postcard. Verify append, reaction, phone resize, interrupted delivery and blocking against fictional accounts.
+- [x] Align the shared navigation, consolidate guest storage guidance and defer the discovery term banks until a learner enters.
+- [x] Rehearse retention and logical change signals in isolated PostgreSQL. Preserve the owner-confirmed two-person pilot. Gate general publication on the complete candidate checks.
+- [x] Put the correct explanation immediately after its answer and label the comparison with a missed choice.
