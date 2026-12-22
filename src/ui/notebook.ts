@@ -5,7 +5,7 @@ import { h, button, modal, input, field, download, toast } from "./dom";
 import { icon } from "./svg";
 import { go } from "./actions";
 import { pageHeading } from "./shell";
-import { unfinishedPages } from "../store/writing";
+import { resumeKeptPages, unfinishedPages } from "../store/writing";
 import "../styles/notebooks.css";
 
 let pageRequest = 0;
@@ -87,8 +87,11 @@ function removePage(note: ScienceNote) {
   ]);
 }
 export async function notebookPage(query = "") {
-  const user = currentUser()!,
-    books = notebooks(user);
+  const owner = currentUser()!.id;
+  await resumeKeptPages(owner);
+  const user = currentUser();
+  if (!user || user.id !== owner) return h("div");
+  const books = notebooks(user);
   const chosen = new URLSearchParams(location.hash.split("?")[1]).get("book");
   const book = books.find((b) => b.id === chosen);
   const pages = [...user.notes].reverse();

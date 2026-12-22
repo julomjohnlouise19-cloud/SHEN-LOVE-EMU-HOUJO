@@ -411,3 +411,86 @@ test("a draft from the previous release is visible only to its owner and recover
     await page.evaluate(() => sessionStorage.getItem("csl:writing:other")),
   ).toContain("Private note");
 });
+
+test("Keep survives reload while another writer holds the save lock, exactly once", async ({
+  page,
+}) => {
+  await exploreAsGuest(page, "/#/notebook");
+  await press(page, "A fresh little page");
+  // Hold a real Web Lock until this document unloads. A slow CI runner can
+  // otherwise leave the save waiting when the learner reloads immediately.
+  await page.evaluate(
+    () =>
+      new Promise<void>((locked) => {
+        void navigator.locks.request("csl:tx", () => {
+          locked();
+          return new Promise<void>(() => {});
+        });
+      }),
+  );
+  await page.getByLabel("Give your thought a title").fill("Root hair cells");
+  await page
+    .getByLabel("Your science note")
+    .fill("More surface for absorption.");
+  await press(page, "Keep this thought");
+  await expect(page.locator(".writer-status")).toContainText("Saving");
+  await page.reload();
+  const saved = page.locator(".lab-note");
+  await expect(saved).toHaveCount(1);
+  await expect(saved).toContainText("More surface for absorption.");
+  await expect(page.locator(".recovered-note")).toHaveCount(0);
+  await page.reload();
+  await expect(saved).toHaveCount(1);
+  await expect(saved).toContainText("Root hair cells");
+  await expect(page.locator(".recovered-note")).toHaveCount(0);
+});
+
+test("a pending save cannot overwrite a newer revision and can be kept as a copy", async ({
+  page,
+}) => {
+  await exploreAsGuest(page, "/#/notebook");
+  await press(page, "A fresh little page");
+  await page.getByLabel("Give your thought a title").fill("Cell structures");
+  await page
+    .getByLabel("Your science note")
+    .fill("Chloroplasts capture light.");
+  await press(page, "Keep this thought");
+  const pages = page.locator(".lab-note");
+  await expect(pages).toContainText("Chloroplasts capture light.");
+  await page.evaluate(() => {
+    const state = JSON.parse(localStorage.getItem("csl:state")!);
+    const note = state.users.find((u: { id: string }) => u.id === "guest")
+      .notes[0];
+    sessionStorage.setItem(
+      "csl:writing:guest:" + crypto.randomUUID(),
+      JSON.stringify({
+        id: note.id,
+        title: note.title,
+        topic: note.topic,
+        notebookId: note.notebookId,
+        expectedRevision: note.revision - 1,
+        content: [{ insert: "Cell walls give support.\n" }],
+        pendingKeep: true,
+      }),
+    );
+  });
+  await page.reload();
+  await expect(pages).toHaveCount(1);
+  await expect(pages).toContainText("Chloroplasts capture light.");
+  await press(page, "Recover changes");
+  await expect(page.locator(".writer-error")).toContainText("another tab");
+  await press(page, "Save a copy");
+  await expect(page.locator(".writer-status")).toContainText(
+    "Saved in this browser",
+  );
+  await press(page, "Keep this thought");
+  await page.reload();
+  await expect(pages).toHaveCount(2);
+  await expect(
+    pages.filter({ hasText: "Chloroplasts capture light." }),
+  ).toHaveCount(1);
+  await expect(
+    pages.filter({ hasText: "Cell walls give support." }),
+  ).toHaveCount(1);
+  await expect(page.locator(".recovered-note")).toHaveCount(0);
+});

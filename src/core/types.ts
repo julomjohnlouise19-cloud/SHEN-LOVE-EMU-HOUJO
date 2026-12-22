@@ -240,6 +240,7 @@ export type Command =
     }
   | {
       type: "SaveNote";
+      createId?: string;
       notebookId?: string;
       content?: import("./notebooks").PageOp[];
       expectedRevision?: number;

@@ -389,6 +389,13 @@ export function execute(
     case "SaveNote": {
       const existing = user.notes.find((n) => n.id === command.id);
       if (command.id) requireThat(existing, "That note no longer exists.");
+      if (command.createId !== undefined)
+        requireThat(
+          !command.id &&
+            /^note-[a-f0-9-]{36}$/.test(command.createId) &&
+            !user.notes.some((n) => n.id === command.createId),
+          "This page already exists. Check your notebook before saving a copy.",
+        );
       requireThat(
         command.expectedRevision === undefined ||
           command.expectedRevision === (existing?.revision ?? 0),
@@ -420,7 +427,7 @@ export function execute(
         "Add a title and a note.",
       );
       const note = {
-        id: existing?.id ?? `note-${state.rev + 1}`,
+        id: existing?.id ?? command.createId ?? `note-${state.rev + 1}`,
         title: command.title.trim(),
         text,
         notebookId,

@@ -772,3 +772,4 @@ Application commit 857acff0e42d0dbe3982219eb1cd1af852bc47e0 is published. [Run 4
 - [x] Align the shared navigation, consolidate guest storage guidance and defer the discovery term banks until a learner enters.
 - [x] Rehearse retention and logical change signals in isolated PostgreSQL. Preserve the owner-confirmed two-person pilot. Gate general publication on the complete candidate checks.
 - [x] Put the correct explanation immediately after its answer and label the comparison with a missed choice.
+- [x] Reproduce a reload during Keep with a held browser lock. Verify a single completed page, recovery from a stale edit and the option to save a separate copy.

@@ -35,6 +35,8 @@ export function writePage(note?: ScienceNote, book?: string, recover?: string) {
       "This recovery copy is no longer available. Reopen your notebook.",
     );
   const data = original ?? note;
+  let createId = original?.createId ?? "note-" + crypto.randomUUID();
+  let keeping = false;
   let id = data?.id,
     revision = original?.expectedRevision ?? note?.revision ?? 0;
   const title = h("input", {
@@ -88,6 +90,7 @@ export function writePage(note?: ScienceNote, book?: string, recover?: string) {
     "Save a copy",
     () => {
       id = undefined;
+      createId = "note-" + crypto.randomUUID();
       revision = 0;
       dirty = true;
       return flush().then(() => {});
@@ -118,7 +121,14 @@ export function writePage(note?: ScienceNote, book?: string, recover?: string) {
     copy,
     discard,
   );
-  const done = button("Keep this thought", () => close(), "button primary");
+  const done = button(
+    "Keep this thought",
+    () => {
+      keeping = true;
+      close();
+    },
+    "button primary",
+  );
   const toggle = button(
     icon("resize", 18),
     () => {
@@ -160,10 +170,13 @@ export function writePage(note?: ScienceNote, book?: string, recover?: string) {
     undefined,
     async () => {
       if (uploading) {
+        keeping = false;
         error.textContent = "Wait for your picture to finish.";
         return false;
       }
-      if (!(await flush())) return false;
+      const saved = await flush();
+      keeping = false;
+      if (!saved) return false;
       if (
         id &&
         location.hash.startsWith("#/notebook?book=") &&
@@ -200,6 +213,7 @@ export function writePage(note?: ScienceNote, book?: string, recover?: string) {
   function snapshot(): Draft {
     return {
       id,
+      createId: id ? undefined : createId,
       title: title.value.trim() || "Untitled page",
       topic: topic.value,
       notebookId: category.value,
@@ -256,7 +270,8 @@ export function writePage(note?: ScienceNote, book?: string, recover?: string) {
               : e.message
             : "Could not save. Download a copy before closing.";
         rescue.hidden = false;
-        copy.hidden = !id;
+        copy.hidden =
+          !id && !currentUser()?.notes.some((n) => n.id === createId);
         return false;
       }
     }
@@ -269,7 +284,8 @@ export function writePage(note?: ScienceNote, book?: string, recover?: string) {
     }));
   }
   const preserve = () => {
-    if (dirty || saving) saveDraft(owner, slot, snapshot());
+    if (dirty || saving)
+      saveDraft(owner, slot, { ...snapshot(), pendingKeep: keeping });
   };
   const hidden = () => {
     if (document.hidden) {

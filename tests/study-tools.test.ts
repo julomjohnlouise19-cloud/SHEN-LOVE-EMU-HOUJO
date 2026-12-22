@@ -291,6 +291,31 @@ it("validates rich content, preserves original text notes and rejects stale writ
     "Revised",
   );
 });
+it("a repeated page creation cannot duplicate or overwrite an existing note", () => {
+  const state = initialState("hash", "salt", 0);
+  const ctx = {
+    clock: { now: () => 10 },
+    rng: seededRng(2),
+    rules: state.rules,
+  };
+  const save = {
+    type: "SaveNote" as const,
+    title: "Rice roots",
+    text: "Root hairs absorb water.",
+    topic: "Cells",
+    createId: "note-10000000-0000-4000-8000-000000000001",
+    expectedRevision: 0,
+  };
+  const first = execute(state, "guest", save, ctx);
+  const next = applyResult(state, "guest", save, first, ctx);
+  expect(() => execute(next, "guest", save, ctx)).toThrow(/already exists/);
+  expect(() =>
+    execute(next, "guest", { ...save, text: "Different" }, ctx),
+  ).toThrow(/already exists/);
+  expect(next.users.find((u) => u.id === "guest")?.notes).toMatchObject([
+    { id: save.createId, title: save.title, text: save.text },
+  ]);
+});
 it("filters harmful and disguised terms without hiding science words", () => {
   for (const text of [
     "G@GO!",

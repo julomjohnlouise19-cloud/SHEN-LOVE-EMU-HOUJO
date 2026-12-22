@@ -1,6 +1,8 @@
 import { validPage, type PageOp } from "../core/notebooks";
-import { currentUser } from ".";
+import { currentUser, dispatch } from ".";
 export interface Draft {
+  createId?: string;
+  pendingKeep?: boolean;
   id?: string;
   title: string;
   topic: string;
@@ -30,7 +32,11 @@ export function readDraft(owner: string, slot: string): Draft | undefined {
       validPage(d.content) &&
       [d.title, d.topic, d.notebookId].every((v) => typeof v === "string") &&
       Number.isSafeInteger(d.expectedRevision) &&
-      (d.id === undefined || typeof d.id === "string")
+      (d.id === undefined || (typeof d.id === "string" && !!d.id)) &&
+      (d.createId === undefined ||
+        (!d.id &&
+          typeof d.createId === "string" &&
+          /^note-[a-f0-9-]{36}$/.test(d.createId)))
     )
       return d;
   } catch {
@@ -64,4 +70,56 @@ export function unfinishedPages(owner: string) {
     // The main notebook can still be read when a browser blocks tab storage.
   }
   return pages;
+}
+
+// A refresh can interrupt Keep while the browser waits for another tab's
+// transaction. Only resume explicit requests. Ordinary drafts stay manual.
+const resuming = new Map<string, Promise<void>>();
+export function resumeKeptPages(owner: string) {
+  const active = resuming.get(owner);
+  if (active) return active;
+  const work = finishInterrupted(owner).finally(() => resuming.delete(owner));
+  resuming.set(owner, work);
+  return work;
+}
+async function finishInterrupted(owner: string) {
+  for (const { slot } of unfinishedPages(owner)) {
+    const d = readDraft(owner, slot);
+    if (d?.pendingKeep !== true || (!d.id && !d.createId)) continue;
+    const {
+      id,
+      createId,
+      title,
+      topic,
+      notebookId,
+      expectedRevision,
+      content,
+    } = d;
+    const saved = currentUser()?.notes.find((n) => n.id === (id ?? createId));
+    try {
+      // The write may already have committed before the tab was replaced.
+      if (
+        !saved ||
+        saved.title !== title ||
+        saved.topic !== topic ||
+        saved.notebookId !== notebookId ||
+        JSON.stringify(saved.content) !== JSON.stringify(content)
+      )
+        await dispatch({
+          type: "SaveNote",
+          id,
+          createId,
+          title,
+          topic,
+          notebookId,
+          expectedRevision,
+          content,
+          text: "",
+        });
+      saveDraft(owner, slot);
+    } catch {
+      // Quota errors and revision conflicts still require a user's decision.
+      saveDraft(owner, slot, { ...d, pendingKeep: false });
+    }
+  }
 }
