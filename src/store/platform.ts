@@ -13,6 +13,7 @@ import type { Question } from "../core/types";
 let owner: string | undefined;
 let snapshot: LabSnapshot | undefined;
 let loadedAt = 0;
+let revision = 0;
 let loading: Promise<LabSnapshot> | undefined;
 export const getLabSnapshot = () =>
   owner === cloudUserId() ? snapshot : undefined;
@@ -53,21 +54,30 @@ export async function platformRequest<T>(
 export async function refreshLab(force = false): Promise<LabSnapshot> {
   const actor = cloudUserId();
   if (!actor) throw new Error("Sign in to view your saved lab.");
+  if (owner !== actor) {
+    snapshot = undefined;
+    loadedAt = 0;
+    loading = undefined;
+    owner = actor;
+  }
   if (!force && getLabSnapshot() && Date.now() - loadedAt < 30000)
     return snapshot!;
-  if (loading && owner === actor) return loading;
-  owner = actor;
-  const request = platformRequest<LabSnapshot>("csl_my_lab", {
-    p_user_id: actor,
-  }).then((value) => {
-    if (actor !== cloudUserId())
+  if (loading) return loading;
+  // Receipts arriving during an older read share one follow-up request.
+  async function read(): Promise<LabSnapshot> {
+    const started = revision;
+    const value = await platformRequest<LabSnapshot>("csl_my_lab", {
+      p_user_id: actor,
+    });
+    if (loading !== request || actor !== cloudUserId())
       throw new Error("Your account changed. Please sign in again.");
+    if (started !== revision) return read();
     snapshot = value;
-    owner = actor;
     loadedAt = Date.now();
     window.dispatchEvent(new Event("csl:platform"));
     return value;
-  });
+  }
+  const request = read();
   loading = request;
   try {
     return await request;
@@ -75,9 +85,14 @@ export async function refreshLab(force = false): Promise<LabSnapshot> {
     if (loading === request) loading = undefined;
   }
 }
+export function refreshAfterSave() {
+  revision++;
+  loadedAt = 0;
+  return refreshLab(true);
+}
 window.addEventListener("csl:quiz-saved", () => {
   if (hasPlatform() && cloudUserId())
-    void refreshLab(true).catch(() => undefined);
+    void refreshAfterSave().catch(() => undefined);
 });
 export async function reserveItem(item: LabItem, requestId: string) {
   const result = await platformRequest<LabOrder>("csl_reserve_item", {
@@ -87,12 +102,12 @@ export async function reserveItem(item: LabItem, requestId: string) {
     p_expected_price: item.price,
     p_expected_version: item.version,
   });
-  await refreshLab(true);
+  await refreshAfterSave();
   return result;
 }
 async function refreshSavedEdit() {
   try {
-    await refreshLab(true);
+    await refreshAfterSave();
   } catch {
     loadedAt = 0;
     window.dispatchEvent(new Event("csl:teacher-refresh-needed"));

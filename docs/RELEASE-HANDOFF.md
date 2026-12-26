@@ -1,5 +1,9 @@
 # The Cozy Science Lab · Release handoff
 
+The starting website commit for the database release is `3571c1b795dbf5620b62800f820496bdc64c567d`. The previous owner diagnostic showed a two-account v4 pilot, seven screening requests and zero approved or saved texts. No paid processor is needed for the optional fixed-phrase pilot. Follow the [database guide](DATABASE.md) for the owner-only upgrade and recovery steps. Publishing the compatible frontend leaves hosted configuration unchanged.
+
+## Historical context
+
 The last published baseline at the start of this review was 019c446123054481aa02cea2839a882b1556cb3f, [Pages run 50654852201](https://github.com/julomjohnlouise19-cloud/SHEN-LOVE-EMU-HOUJO/actions/runs/50654852201). Check the exact current release in [Pages runs](https://github.com/julomjohnlouise19-cloud/SHEN-LOVE-EMU-HOUJO/actions) before rolling back. The owner confirmed signup, reset and retention. The latest owner checks show delivery v4 in a two-account pilot with accepted friends and a sent Cells postcard. Recipient verification on the school project is still outstanding. Text and private wallpaper are off. The website does not change the pilot roster or server permissions.
 
 The candidate includes the study and island changes from 8220351, recovery for independent notebook drafts, an incremental conversation view and a lighter Welcome screen. No schema, account, reward or learning data migration is required. Test the classroom pilot from [step 2](MESSAGES-LAUNCH.md#2-verify-the-website-and-test-only-an-authorized-pair), skipping installation and enrollment for the existing pair. Reactions, nicknames and quotes still use the same server checks. Website deployment alone never authorizes wider delivery.

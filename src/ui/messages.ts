@@ -47,6 +47,7 @@ type Action =
   | "react"
   | "changes"
   | "unsend"
+  | "phrases"
   | "inbox"
   | "history"
   | "since"
@@ -82,6 +83,9 @@ type Inbox = {
   features?: number;
   delivery?: number;
   screenedText?: boolean;
+  quickChat?: boolean;
+  tag?: string;
+  unchanged?: boolean;
   privatePaper?: boolean;
   realtime?: boolean;
   retainedSince?: number;
@@ -91,6 +95,7 @@ type Inbox = {
 };
 type Draft = Pick<Letter, "text" | "request" | "kind"> & {
   sending: boolean;
+  quick?: boolean;
   photo?: string;
   reply?: number;
   revise?: boolean;
@@ -133,13 +138,19 @@ export function messagesPage() {
   function privacyNotice() {
     const { dialog, close } = modal("Message privacy", [
       h("p", null, privacy),
-      screened || privatePaper
+      quick
         ? h(
             "p",
             null,
-            "OpenAI checks new text and private backgrounds before they can be used. Keep personal details out of both.",
+            "Quick Chat sends only the phrase you choose. Your search stays on this device.",
           )
-        : null,
+        : screened || privatePaper
+          ? h(
+              "p",
+              null,
+              "OpenAI checks new text and private backgrounds before they can be used. Keep personal details out of both.",
+            )
+          : null,
       h(
         "p",
         null,
@@ -238,6 +249,7 @@ export function messagesPage() {
   let enhanced = false,
     modernReactions = false,
     restricted = classroomInbox && !fixture,
+    quick = false,
     screened = false,
     privatePaper = false,
     serverTime = 0,
@@ -369,6 +381,7 @@ export function messagesPage() {
     document
       .querySelectorAll<HTMLDialogElement>("dialog.letter-dialog[open]")
       .forEach((dialog) => dialog.close());
+    selectedPhrases.clear();
     drafts.clear();
     attempts.clear();
     replies.clear();
@@ -560,6 +573,7 @@ export function messagesPage() {
     inboxRevision++;
     lastInbox = "";
     drafts.delete(id);
+    selectedPhrases.delete(id);
     attempts.delete(id);
     friends = friends.filter((f) => f.key !== id);
     replies.delete(id);
@@ -821,6 +835,93 @@ export function messagesPage() {
   photo.hidden = true;
   const hold = h("span", { class: "letter-hold" });
   const composer = h("div", { class: "letter-compose" });
+  const selectedPhrases = new Map<string, string>();
+  let phrases: string[] | undefined;
+  const pick = button("Choose a message", choosePhrase, "letter-choice", {
+    "aria-haspopup": "dialog",
+  });
+  function focusComposer() {
+    (quick ? pick : restricted ? add : input).focus({ preventScroll: true });
+  }
+  function choosePhrase() {
+    if (!quick || attempts.has(peer)) return;
+    const target = peer;
+    const query = h("input", {
+      type: "search",
+      placeholder: "Find a phrase or topic",
+      autocomplete: "off",
+      spellcheck: "false",
+      "aria-label": "Find a phrase",
+      maxLength: 120,
+    });
+    const choices = h("div", { class: "phrase-list" });
+    const { dialog, close } = modal("Quick Chat", [
+      h("div", { class: "letter-search" }, icon("search"), query),
+      choices,
+    ]);
+    dialog.classList.add("letter-dialog", "quick-chat");
+    function render() {
+      const words = query.value.trim().toLowerCase().split(/\s+/);
+      const matches = phrases!.filter((line) =>
+        words.every((word) => line.toLowerCase().includes(word)),
+      );
+      choices.replaceChildren(
+        ...matches.map((line) =>
+          button(
+            line,
+            () => {
+              if (!quick || !active(target) || attempts.has(target))
+                return close();
+              selectedPhrases.set(target, line);
+              close();
+              syncComposer();
+              send.focus({ preventScroll: true });
+            },
+            "phrase-option",
+          ),
+        ),
+      );
+      choices.scrollTop = 0;
+      if (!matches.length)
+        choices.append(
+          h(
+            "p",
+            { role: "status" },
+            "No matching phrase. Try “cells” or “salamat”.",
+          ),
+        );
+    }
+    async function load() {
+      choices.replaceChildren(h("p", { role: "status" }, "Loading phrases…"));
+      try {
+        const data = await api<{ phrases: string[] }>("phrases");
+        if (!active(target) || !dialog.open || !quick) return;
+        if (
+          !Array.isArray(data.phrases) ||
+          !data.phrases.length ||
+          !data.phrases.every((p) => typeof p === "string")
+        )
+          throw Error();
+        phrases = data.phrases;
+        render();
+      } catch {
+        if (dialog.open)
+          choices.replaceChildren(
+            h(
+              "p",
+              { role: "status" },
+              "Phrases unavailable. Check your connection.",
+            ),
+            button("Retry", load, "letter-main"),
+          );
+      }
+    }
+    query.addEventListener("input", () => {
+      if (phrases) render();
+    });
+    if (phrases) render();
+    else void load();
+  }
   const notice = h(
     "small",
     { class: "screening-notice", hidden: true },
@@ -829,6 +930,14 @@ export function messagesPage() {
   function setComposer() {
     notice.hidden = !screened;
     photo.hidden = restricted || screened || !enhanced;
+    if (quick || screened) {
+      add.replaceChildren(icon("cardMail", 21));
+      add.className = "letter-tool";
+    }
+    if (quick) {
+      composer.replaceChildren(add, pick, send);
+      return;
+    }
     if (screened) {
       input.placeholder = "Write a message";
       input.setAttribute(
@@ -896,7 +1005,12 @@ export function messagesPage() {
   );
   function syncComposer() {
     const draft = attempts.get(peer);
-    send.disabled = !!draft || !input.value.trim();
+    const selected = selectedPhrases.get(peer);
+    if (quick) {
+      pick.textContent = selected ?? "Choose a message";
+      pick.disabled = !!draft;
+    }
+    send.disabled = !!draft || !(quick ? selected : input.value.trim());
     add.disabled = photo.disabled = !!draft;
     const parent = replies.get(peer);
     quote.replaceChildren();
@@ -919,7 +1033,7 @@ export function messagesPage() {
         tool("Cancel reply", "close", () => {
           replies.delete(peer);
           syncComposer();
-          (restricted ? add : input).focus();
+          focusComposer();
         }),
       );
     pending.replaceChildren();
@@ -938,15 +1052,16 @@ export function messagesPage() {
       pending.append(
         draft.revise
           ? button(
-              draft.text === null ? "Dismiss" : "Edit",
+              draft.text === null || draft.quick ? "Dismiss" : "Edit",
               () => {
-                input.value = [draft.text, input.value]
-                  .filter(Boolean)
-                  .join(" ");
+                if (!draft.quick)
+                  input.value = [draft.text, input.value]
+                    .filter(Boolean)
+                    .join(" ");
                 attempts.delete(peer);
                 syncComposer();
                 notify();
-                input.focus();
+                focusComposer();
               },
               "letter-more",
             )
@@ -974,6 +1089,19 @@ export function messagesPage() {
     }
   });
   function sendText() {
+    if (quick) {
+      const text = selectedPhrases.get(peer);
+      if (!text || attempts.has(peer)) return;
+      selectedPhrases.delete(peer);
+      focusComposer();
+      void deliver(peer, {
+        text,
+        quick: true,
+        request: crypto.randomUUID(),
+        sending: false,
+      });
+      return;
+    }
     const text = input.value.trim();
     if (restricted || !text || attempts.has(peer)) return;
     input.value = "";
@@ -982,7 +1110,9 @@ export function messagesPage() {
   }
   async function deliver(id: string, draft: Draft) {
     if (draft.sending || !active(id)) return;
-    if (restricted && (draft.text !== null || draft.photo)) return;
+    if (draft.text !== null && !!draft.quick !== quick) return;
+    if (restricted && !draft.quick && (draft.text !== null || draft.photo))
+      return;
     // A retry must keep the same recipient, request and quoted message.
     // A new reply selected in the meantime belongs to the next draft.
     if (!attempts.has(id)) {
@@ -1002,13 +1132,20 @@ export function messagesPage() {
       const data = await api<{ row: Letter }>(
         checkText ? "screen" : "send",
         id,
-        {
-          text: draft.text,
-          kind: checkText ? "text" : draft.kind,
-          photo: draft.photo,
-          reply: draft.reply,
-          request: draft.request,
-        },
+        draft.quick
+          ? {
+              kind: "quick",
+              phrase: draft.text,
+              reply: draft.reply,
+              request: draft.request,
+            }
+          : {
+              text: draft.text,
+              kind: checkText ? "text" : draft.kind,
+              photo: draft.photo,
+              reply: draft.reply,
+              request: draft.request,
+            },
       );
       if (!data?.row || data.row.request !== draft.request)
         throw Error("Missing receipt");
@@ -1119,7 +1256,7 @@ export function messagesPage() {
           if (active(target)) {
             replies.set(target, row);
             syncComposer();
-            (restricted ? add : input).focus();
+            focusComposer();
           }
         },
         update: async (action, stamp) => {
@@ -1157,17 +1294,19 @@ export function messagesPage() {
         h(
           "div",
           { class: "letter-empty" },
-          icon(restricted ? "cardMail" : "letters", 32),
-          ...(restricted
-            ? [
-                h("h2", null, "Send your first postcard"),
-                h(
-                  "p",
-                  null,
-                  "Choose an activity to try together. Your answers and score stay private.",
-                ),
-              ]
-            : ["Send the first message."]),
+          icon(restricted && !quick ? "cardMail" : "letters", 32),
+          ...(quick
+            ? ["Choose a message or send a postcard."]
+            : restricted
+              ? [
+                  h("h2", null, "Send your first postcard"),
+                  h(
+                    "p",
+                    null,
+                    "Choose an activity to try together. Your answers and score stay private.",
+                  ),
+                ]
+              : ["Send the first message."]),
         ),
       );
     appendLetters(0);
@@ -1301,6 +1440,17 @@ export function messagesPage() {
     following = atBottom();
     markRead();
   });
+  function confirmDelivery(id: string, incoming: Letter[]) {
+    const draft = attempts.get(id);
+    if (
+      draft &&
+      incoming.some((r) => r.sender === actor && r.request === draft.request)
+    ) {
+      attempts.delete(id);
+      notify();
+      syncComposer();
+    }
+  }
   function merge(batch: Letter[]) {
     const id = peer;
     const seen = new Set(rows.map((row) => row.id));
@@ -1313,15 +1463,7 @@ export function messagesPage() {
       .sort((a, b) => a.id - b.id);
     if (!incoming.length) return;
     const stick = followsLatest();
-    const draft = attempts.get(id);
-    if (
-      draft &&
-      incoming.some((r) => r.sender === actor && r.request === draft.request)
-    ) {
-      attempts.delete(id);
-      notify();
-      syncComposer();
-    }
+    confirmDelivery(id, incoming);
     const offset = rows.length;
     if (offset && rows[offset - 1].id < incoming[0].id) {
       rows.push(...incoming);
@@ -1402,7 +1544,13 @@ export function messagesPage() {
         return;
       }
       const revision = inboxRevision;
-      const inboxData = await api<Inbox>("inbox");
+      // Only send an opaque tag advertised by this server. Always reauthorize.
+      const known = /^[a-f0-9]{64}$/.test(lastInbox) ? lastInbox : undefined;
+      const inboxData = await api<Inbox>("inbox", "", known ? { known } : {});
+      if (inboxData.unchanged && (!known || known !== inboxData.tag))
+        throw Error("Missing inbox");
+      if (!inboxData.unchanged && !Array.isArray(inboxData.friends))
+        throw Error("Missing friends");
       if (!valid() || revision !== inboxRevision) return;
       if (
         (actor && actor !== inboxData.actor) ||
@@ -1411,7 +1559,8 @@ export function messagesPage() {
         denied();
         return;
       }
-      const previousHold = restricted;
+      const previousHold = restricted,
+        previousQuick = quick;
       modernReactions = inboxData.features === 3;
       const v4 =
         classroomInbox && inboxData.features === 3 && inboxData.delivery === 4;
@@ -1419,6 +1568,14 @@ export function messagesPage() {
       const previousPaper = privatePaper;
       privatePaper = v4 && inboxData.privatePaper === true;
       screened = v4 && inboxData.screenedText === true;
+      quick = v4 && !screened && !privatePaper && inboxData.quickChat === true;
+      if (previousQuick && !quick) {
+        root.ownerDocument
+          .querySelector<HTMLDialogElement>("dialog.quick-chat[open]")
+          ?.close();
+        selectedPhrases.clear();
+        phrases = undefined;
+      }
       restricted =
         classroomInbox && !screened && (!fixture || inboxData.features === 3);
       if (previousPaper && !privatePaper) clearPaper();
@@ -1430,16 +1587,29 @@ export function messagesPage() {
       if (cutoff > oldCutoff) serverTime = Date.now();
       if (
         !actor ||
+        previousQuick !== quick ||
         previousHold !== restricted ||
         previousPaper !== privatePaper
       ) {
         setComposer();
-        if (previousHold !== restricted && peer) {
-          const draft = attempts.get(peer);
-          if (draft?.text) {
-            input.value = [draft.text, input.value].filter(Boolean).join(" ");
-            attempts.delete(peer);
+        if (previousHold !== restricted || previousQuick !== quick) {
+          // Never migrate a pending custom draft to a different delivery mode.
+          for (const [id, draft] of attempts) {
+            if (!draft.text) continue;
+            if (!draft.quick) {
+              const saved = [
+                draft.text,
+                id === peer ? input.value : drafts.get(id),
+              ]
+                .filter(Boolean)
+                .join(" ");
+              if (id === peer) input.value = saved;
+              else drafts.set(id, saved);
+            }
+            attempts.delete(id);
           }
+        }
+        if ((previousHold !== restricted || previousQuick !== quick) && peer) {
           syncComposer();
           draw();
         }
@@ -1448,9 +1618,10 @@ export function messagesPage() {
       const initialInbox = !actor;
       actor = inboxData.actor;
       if (!cloudInbox) info.textContent = "Preview · " + inboxData.name;
-      const changed = lastInbox !== JSON.stringify(inboxData.friends);
+      const stamp = inboxData.tag ?? JSON.stringify(inboxData.friends);
+      const changed = !inboxData.unchanged && lastInbox !== stamp;
       if (changed) {
-        lastInbox = JSON.stringify(inboxData.friends);
+        lastInbox = stamp;
         const before = friends;
         friends = inboxData.friends;
         for (const f of friends) {
@@ -1473,12 +1644,14 @@ export function messagesPage() {
         const open = friends.find((f) => f.key === peer);
         if (open) applyAppearance(open);
         for (const key of new Set([
+          ...selectedPhrases.keys(),
           ...drafts.keys(),
           ...attempts.keys(),
           ...replies.keys(),
         ])) {
           if (!friends.some((f) => f.key === key)) {
             replies.delete(key);
+            selectedPhrases.delete(key);
             drafts.delete(key);
             attempts.delete(key);
           }
@@ -1563,6 +1736,7 @@ export function messagesPage() {
       }
       if (id) markRead();
     } catch {
+      lastInbox = "";
       if (valid()) {
         if (!actor && !list.querySelector(".letter-retry")) {
           list.replaceChildren(
@@ -1973,6 +2147,7 @@ export function messagesPage() {
     try {
       const data = await api<HistoryPage>("history", id);
       if (!active(id) || generation !== turn) return;
+      confirmDelivery(id, data.rows);
       synced = data.rows.at(-1)?.id ?? 0;
       more = data.more;
       rows = [

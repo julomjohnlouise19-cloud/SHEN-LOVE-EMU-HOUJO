@@ -1,4 +1,5 @@
 // Tests always create and destroy an isolated Docker database; never use a project credential.
+import { verifyClassroomUpgrade } from "./test-classroom-upgrade";
 import { spawn, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
@@ -217,6 +218,7 @@ try {
   verifyCreditRankings(sql);
   await verifyDailyCalendar(sql, concurrentSql);
   await verifyDailyWheel(sql, concurrentSql);
+  await verifyClassroomUpgrade(sql, concurrentSql);
   console.log(
     `PostgreSQL passed: ${questions.length} grading cases + alternatives, Auth profiles, RLS, teacher access, immutable records, retries and setup rerun.`,
   );

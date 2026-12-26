@@ -1,8 +1,6 @@
 # Messages launch · owner checklist
 
-**For the current school, skip the installer and enrollment SQL.** Public status shows 972 questions, message tools 3 and the postcard guard. The owner confirmed v4, scheduled retention, email signup and reset, and most recently two eligible friends in the pilot, no other testers and a sent Cells postcard. Text and photo backgrounds remain off. The message tools version intentionally stays at 3. No Node installation, credentials or database changes are needed to continue the pilot.
-
-**Next check for this pair** — Open [Messages](https://julomjohnlouise19-cloud.github.io/SHEN-LOVE-EMU-HOUJO/#/messages) in a separate browser with the second test account. Check the unread count and open the postcard. Try it, go Back, reply with another postcard and reopen both accounts. Continue the checks at the end of step 2. Leave wider delivery off pending verification. If the audience or roster has changed, stop and verify the owner status in step 1.
+**Current v4 school project** — Use the [v5 upgrade and Quick Chat pilot](DATABASE.md#existing-school-project). Skip the original installer, enrollment and external screening setup below. The older instructions are for new environments or separately approved capabilities only.
 
 ## 1. Confirm the target and install once, paused
 

@@ -1,6 +1,6 @@
 import { currentUser } from ".";
 import { cloudUserId, dailyWheelVersion } from "./cloud";
-import { platformRequest, refreshLab } from "./platform";
+import { platformRequest, refreshAfterSave } from "./platform";
 import { LocalStorageAdapter } from "./adapter";
 import {
   validClassWheel,
@@ -121,7 +121,7 @@ export async function claimClassWheel(wheel: ClassWheel): Promise<WheelResult> {
   await adapter
     .set(markerKey(owner), crypto.randomUUID())
     .catch(() => undefined);
-  void refreshLab(true).catch(() => undefined);
+  void refreshAfterSave().catch(() => undefined);
   updated(owner);
   return result;
 }

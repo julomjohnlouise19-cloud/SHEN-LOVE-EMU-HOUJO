@@ -773,3 +773,9 @@ Application commit 857acff0e42d0dbe3982219eb1cd1af852bc47e0 is published. [Run 4
 - [x] Rehearse retention and logical change signals in isolated PostgreSQL. Preserve the owner-confirmed two-person pilot. Gate general publication on the complete candidate checks.
 - [x] Put the correct explanation immediately after its answer and label the comparison with a missed choice.
 - [x] Reproduce a reload during Keep with a held browser lock. Verify a single completed page, recovery from a stale edit and the option to save a separate copy.
+
+### Database and Quick Chat
+- [x] Measure existing records, rankings, directory, friend and Messages reads on disposable PostgreSQL. Check actual role filters, saving, retention and request IDs.
+- [x] Improve measured reads and bound profile work without changing existing migrations or student visibility.
+- [x] Use the existing thread for a server-selected set of study phrases, without processing custom drafts or pictures. Keep rollout separate from migration.
+- [x] Verify clean installation, repeated upgrades, concurrent requests, rollbacks and the two-friend browser flow. Document one owner path and the schema.

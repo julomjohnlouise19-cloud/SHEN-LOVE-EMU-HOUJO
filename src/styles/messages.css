@@ -1152,3 +1152,64 @@
 .message-desk .letter-compose {
   padding-bottom: max(8px, env(safe-area-inset-bottom));
 }
+
+:root .message-desk .letter-choice {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  justify-content: start;
+  text-align: start;
+  padding-inline: 14px;
+  border: 1px solid var(--note-meta);
+  border-radius: 20px;
+  background: var(--note-page);
+  overflow-wrap: anywhere;
+}
+:root .letter-dialog.quick-chat {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  padding: clamp(12px, 4vw, 24px);
+  max-height: 85dvh;
+}
+:root .quick-chat .letter-search {
+  gap: 4px;
+  flex-shrink: 0;
+  &:focus-within {
+    outline: 2px solid var(--note-fern);
+  }
+  & input {
+    min-width: 0;
+    font: inherit;
+    font-size: max(1rem, 16px);
+    background: transparent;
+    color: var(--note-text);
+    border: 0;
+    padding: 6px;
+    outline: 0;
+    box-shadow: none;
+  }
+}
+.quick-chat .phrase-list {
+  overflow-y: auto;
+  min-height: 0;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 4px;
+}
+:root .letter-dialog .phrase-option {
+  min-height: 44px;
+  border-radius: 18px;
+  padding: 8px 14px;
+  background: var(--note-tint);
+  color: var(--note-text);
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+:root .letter-dialog .phrase-option:is(:focus-visible, :hover) {
+  background: var(--note-fern);
+  color: var(--note-on);
+}

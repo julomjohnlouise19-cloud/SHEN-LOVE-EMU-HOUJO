@@ -288,7 +288,10 @@ function checkMembership() {
 
 async function connect(context: BrowserContext, uid: string) {
   const requests: string[] = [];
-  let lose = false;
+  let lose: "retry" | "sync" | undefined;
+  let lost:
+    | { request: string; untilRetry: Promise<void>; release: () => void }
+    | undefined;
   await context.route(host + "/rest/v1/rpc/*", async (route) => {
     const req = route.request();
     const name = new URL(req.url()).pathname.split("/").at(-1)!;
@@ -306,11 +309,36 @@ async function connect(context: BrowserContext, uid: string) {
     if (name === messagesRPC) expect(body.p_owner).toBe(uid);
     let response = call(subject, body, name);
     if (name === messagesRPC && body.p_action === "send") {
-      requests.push(body.p_data.request);
+      const request = body.p_data.request;
+      requests.push(request);
+      if (lost && lost.request === request) {
+        lost.release();
+        lost = undefined;
+      }
       if (lose) {
-        lose = false;
+        if (lose === "retry") {
+          // The database has saved the row. Delay only this sender's matching
+          // background receipt until the retry reaches PostgreSQL. Otherwise
+          // the normal poll can acknowledge it before the button is clicked.
+          let release!: () => void;
+          const untilRetry = new Promise<void>((resolve) => {
+            release = resolve;
+          });
+          lost = { request, untilRetry, release };
+        }
+        lose = undefined;
         response = null;
       }
+    }
+    if (
+      lost &&
+      name === messagesRPC &&
+      body.p_action === "since" &&
+      response?.rows?.some(
+        (r: { request: string }) => r.request === lost?.request,
+      )
+    ) {
+      await Promise.race([lost.untilRetry, wait(5000)]);
     }
     await route.fulfill({
       json: response,
@@ -319,8 +347,8 @@ async function connect(context: BrowserContext, uid: string) {
   });
   return {
     requests,
-    dropReceipt: () => {
-      lose = true;
+    dropReceipt: (recovery: "retry" | "sync" = "retry") => {
+      lose = recovery;
     },
   };
 }
@@ -1004,8 +1032,11 @@ if (classroom)
         await expect(btn(page, "Send photo")).toBeEnabled();
         await shot(page, "photo");
         first.dropReceipt();
+        const beforePhoto = first.requests.length;
         await btn(page, "Send photo").click();
         await btn(page, "Retry").click();
+        await expect.poll(() => first.requests.length).toBe(beforePhoto + 2);
+        expect(first.requests.at(-1)).toBe(first.requests.at(-2));
         await expect(btn(second, "View photo")).toBeVisible({ timeout: 9500 });
         await btn(second, "View photo").click();
         await expect
@@ -1819,6 +1850,216 @@ if (classroom)
         timeout: 6000,
       });
     } finally {
+      docker(["rm", "--force", db]);
+    }
+  });
+
+if (classroom)
+  test("v5 Quick Chat upgrades the existing pair, keeps text closed and retries a lost response once", async ({
+    page,
+    context,
+    backend,
+    browser,
+    baseURL,
+  }, info) => {
+    startDatabase();
+    const other = await browser.newContext({
+      baseURL,
+      viewport: { width: 1440, height: 840 },
+    });
+    try {
+      await deliverySetup();
+      const upgrade = () => sql(file("supabase/classroom-v5-upgrade.sql"));
+      const startQuick = () => sql(file("supabase/quick-chat-pilot.sql"));
+      const original = rpc(lea, "send", mika, {
+        request: randomUUID(),
+        kind: "cells",
+        text: null,
+      }).row;
+      sql(
+        "select csl_private.dm_configure('pilot',true,false);update cron.job set active=false",
+      );
+      expect(upgrade).toThrow(/active hourly retention/);
+      expect(
+        sql(
+          "select to_regprocedure('csl_private.dm_phrases()') is null and to_regprocedure('csl_private.visible_students(uuid)') is null",
+        ),
+      ).toBe("t");
+      sql("update cron.job set active=true");
+      expect(upgrade()).toBe("5|pilot|f|t|f|t");
+      const note = { kind: "quick", request: randomUUID(), phrase: "Hi!" };
+      expect(rpc(mika, "send", lea, note).invalid).toBe(true);
+      sql("select csl_private.dm_configure('school',false,false)");
+      expect(startQuick).toThrow(/Check pilot/);
+      sql(
+        "select csl_private.dm_configure('pilot',true,false); alter publication supabase_realtime drop table public.csl_mail_signals",
+      );
+      const ticket = rpc(mika, "reserve", lea, {
+        kind: "text",
+        request: randomUUID(),
+        text: "Test",
+      }).ticket;
+      expect(startQuick()).toBe("pilot|t|f|f");
+      expect(approveTicket(ticket)).toBe("f");
+      expect(upgrade()).toBe("5|pilot|t|f|f|t");
+      expect(rpc(mika, "history", lea).rows).toEqual([original]);
+      expect(rpc(noel, "phrases").denied).toBe(true);
+      expect(rpc(teacher, "inbox").denied).toBe(true);
+      expect(rpc(mika, "send", noel, note).denied).toBe(true);
+      expect(rpc(mika, "send", lea, note, lea).denied).toBe(true);
+      for (const invalid of [
+        { phrase: "Hello, my phone is 1234" },
+        { text: "Hello" },
+        { image: "abc" },
+        { phrase: "Hi!\u200b" },
+        { reply: 9999 },
+        { phrase: null },
+      ]) {
+        expect(rpc(mika, "send", lea, { ...note, ...invalid }).invalid).toBe(
+          true,
+        );
+      }
+      for (const kind of ["text", "background"])
+        expect(
+          rpc(mika, "reserve", lea, {
+            kind,
+            request: randomUUID(),
+            ...(kind === "text" ? { text: "Hi!" } : { image: "x" }),
+          }).invalid,
+        ).toBe(true);
+      expect(() =>
+        sql("update csl_private.dm_launch set screened_text=true"),
+      ).toThrow(/check constraint/);
+      expect(
+        sql(
+          "select count(*)=count(distinct p) and bool_and(not csl_private.dm_flagged(p)) from unnest(csl_private.dm_phrases()) p",
+        ),
+      ).toBe("t");
+      expect(() =>
+        sql(`set request.jwt.claim.sub='${mika}';
+        insert into csl_private.dm_messages(user_low,user_high,sender,request_id,kind,body)
+        values(least('${mika}'::uuid,'${lea}'::uuid),greatest('${mika}'::uuid,'${lea}'::uuid),'${mika}',gen_random_uuid(),'text','Not in the catalog')`),
+      ).toThrow(/approved postcards/);
+      const mark = rpc(mika, "inbox").tag;
+      expect(rpc(mika, "inbox", null, { known: mark })).toMatchObject({
+        unchanged: true,
+      });
+      const faults: string[] = [];
+      await installBackend({ context: other }, async (remote) => {
+        backend.messagesReady =
+          remote.messagesReady =
+          backend.communityReady =
+          remote.communityReady =
+            true;
+        const transport = await connect(context, mika);
+        const returning = await connect(other, lea);
+        const receiver = await other.newPage();
+        let lists = 0;
+        await page.setViewportSize({ width: 320, height: 610 });
+        for (const [p, login] of [
+          [page, "student1"],
+          [receiver, "student2"],
+        ] as const) {
+          p.on("pageerror", (e) => faults.push(e.message));
+          p.on("console", (m) => {
+            if (m.type() === "error") faults.push(m.text());
+          });
+          p.on("request", (r) => {
+            if (r.url().includes("functions/v1/"))
+              faults.push("Unexpected Edge Function call");
+            if (r.postData()?.includes("private-search"))
+              faults.push("Search escaped");
+            if (
+              r.url().endsWith(messagesRPC) &&
+              r.postDataJSON()?.p_action === "phrases"
+            )
+              lists++;
+          });
+          await p.goto("./");
+          await signIn(p, login);
+          await p.goto("#/messages");
+        }
+        await friend(page, lea).click();
+        await expect(input(page)).toHaveCount(0);
+        await btn(page, "Message options").first().click();
+        await btn(page, "Reply").click();
+        await btn(page, "Choose a message").click();
+        const find = page.getByRole("searchbox", { name: "Find a phrase" });
+        await find.fill("private-search");
+        await expect(page.getByText(/No matching phrase/)).toBeVisible();
+        await find.fill("cell");
+        await expect(page.locator(".quick-chat .letter-search")).toHaveCSS(
+          "display",
+          "flex",
+        );
+        await page.screenshot({ path: info.outputPath("quick.png") });
+        await page.setViewportSize({ width: 320, height: 358 });
+        await expect(
+          btn(page, "Ano ang function ng cell membrane?"),
+        ).toBeInViewport();
+        await btn(page, "Ano ang function ng cell membrane?").click();
+        await expect(btn(page, "Send")).toBeFocused();
+        await expect(btn(page, "Send")).toBeInViewport();
+        await page.setViewportSize({ width: 390, height: 844 });
+        transport.dropReceipt();
+        await page.keyboard.press("Enter");
+        await btn(page, "Retry").click();
+        await expect(page.locator(".letter.mine")).toHaveCount(1);
+        expect(transport.requests).toHaveLength(2);
+        expect(new Set(transport.requests).size).toBe(1);
+        const reply = rpc(lea, "history", mika).rows.at(-1);
+        expect(reply.reply.id).toBe(original.id);
+        expect(rpc(lea, "inbox").friends[0].unread).toBe(1);
+        await friend(receiver, mika).click();
+        await expect(receiver.locator(".letter-feed")).toContainText(
+          "Ano ang function ng cell membrane?",
+        );
+        await btn(receiver, "Choose a message").click();
+        await btn(receiver, "Salamat!").click();
+        returning.dropReceipt("sync");
+        await btn(receiver, "Send").click();
+        await expect(
+          receiver.locator(".letter.mine").filter({ hasText: "Salamat!" }),
+        ).toHaveCount(1, { timeout: 12000 });
+        await expect(btn(receiver, "Retry")).toHaveCount(0);
+        expect(returning.requests).toHaveLength(1);
+        await expect(page.locator(".letter-feed")).toContainText("Salamat!", {
+          timeout: 12000,
+        });
+        await btn(page, "Choose a message").click();
+        await expect(btn(page, "Hi!")).toBeVisible();
+        expect(lists).toBe(2);
+        await page.keyboard.press("Escape");
+        await page.screenshot({ path: info.outputPath("delivered.png") });
+        await page.reload();
+        await expect(page.locator(".letter.mine")).toHaveCount(1);
+        expect(rpc(mika, "history", lea).rows).toHaveLength(3);
+        expect(
+          rpc(mika, "send", lea, { ...note, request: reply.request }).invalid,
+        ).toBe(true);
+        expect(rpc(lea, "report", mika, { cursor: reply.id }).ok).toBe(true);
+        expect(rpc(lea, "unsend", mika, { cursor: original.id }).ok).toBe(true);
+        expect(rpc(mika, "history", lea).rows[0].reply).toBeNull();
+        expect(
+          rpc(mika, "customize", lea, { nickname: "Fern", theme: "sunset" }).ok,
+        ).toBe(true);
+        expect(
+          rpc(mika, "inbox", null, { known: mark }).friends[0].nickname,
+        ).toBe("Fern");
+        expect(rpc(lea, "inbox").friends[0].nickname).toBeNull();
+        expect(rpc(mika, "mute", lea, { enabled: true }).ok).toBe(true);
+        expect(rpc(lea, "block", mika).ok).toBe(true);
+        expect(rpc(mika, "inbox", null, { known: mark }).friends).toEqual([]);
+        expect(rpc(mika, "send", lea, note).denied).toBe(true);
+        expect(rpc(mika, "history", lea).denied).toBe(true);
+      });
+      expect(faults).toEqual([]);
+      sql("select csl_private.dm_configure('pilot',false,false)");
+      expect(rpc(mika, "inbox").quickChat).toBe(false);
+      expect(sql("select count(*) from csl_private.dm_reports")).toBe("1");
+      expect(sql("select count(*) from csl_private.dm_messages")).toBe("3");
+    } finally {
+      await other.close();
       docker(["rm", "--force", db]);
     }
   });

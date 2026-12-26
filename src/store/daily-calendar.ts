@@ -1,6 +1,6 @@
 import { currentUser } from ".";
 import { cloudEnabled, cloudUserId, dailyCalendarVersion } from "./cloud";
-import { platformRequest, refreshLab } from "./platform";
+import { platformRequest, refreshAfterSave } from "./platform";
 import { LocalStorageAdapter } from "./adapter";
 import {
   validCalendar,
@@ -145,7 +145,7 @@ export async function claimCalendar(calendar: DailyCalendar) {
   await adapter
     .set(markerKey(owner), crypto.randomUUID())
     .catch(() => undefined);
-  void refreshLab(true).catch(() => undefined);
+  void refreshAfterSave().catch(() => undefined);
   window.dispatchEvent(
     new CustomEvent("csl:daily-calendar", { detail: owner }),
   );
