@@ -1,3 +1,4 @@
+import "../styles/profile-badges.css";
 import { badgeShowcaseLimit, emptyBadgeShowcase } from "../core/badge-showcase";
 import { learningBadges } from "../core/growth";
 import { dayKey } from "../core/time";

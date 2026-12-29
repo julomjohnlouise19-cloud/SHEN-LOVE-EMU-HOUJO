@@ -10,11 +10,9 @@ import "./styles/discovery.css";
 import "./styles/friendly.css";
 import "./styles/mobile.css";
 import "./styles/accounts.css";
-import "./styles/reading.css";
 import "./styles/community.css";
 import "./styles/about.css";
 import "./styles/profile-design.css";
-import "./styles/daily-wheel.css";
 import "./styles/activities.css";
 import "./styles/daily-calendar.css";
 import "./styles/readability.css";
@@ -22,16 +20,13 @@ import "./styles/dark-mode.css";
 import "./styles/site-help.css";
 import "./styles/palettes.css";
 import "./styles/profile-setup.css";
-import "./styles/class-wheel.css";
 import "./styles/dark-complete.css";
 import "./styles/growth.css";
 import "./styles/study-discoveries.css";
 import "./styles/diary-art.css";
-import "./styles/learning-calendar.css";
 import "./styles/my-lab.css";
 import "./styles/activities-map.css";
 import "./styles/study-focus.css";
-import "./styles/profile-badges.css";
 import "./styles/account-recovery.css";
 import "./styles/panel-consistency.css";
 import "./styles/welcome.css";
@@ -41,7 +36,6 @@ import "./styles/profile-photo.css";
 import "./styles/tools.css";
 import "./styles/study-flow.css";
 import "./styles/field-guide.css";
-import "./styles/island.css";
 import { loadExperience, applyExperience } from "./store/experience";
 import { loadColorMode, loadDeviceColorMode } from "./store/color-mode";
 import { loadProfileDesign } from "./store/profile-design";
@@ -99,7 +93,12 @@ let arriving = false;
 let activeRoute = "";
 async function render() {
   const id = ++renderId;
-  const path = location.hash.slice(1).split("?")[0] || "/";
+  const route = location.hash;
+  const path = route.slice(1).split("?")[0] || "/";
+  // Activities and Study Room normalize their own query via replaceState.
+  // Discard only obsolete renders or navigation to a different page.
+  const obsolete = () =>
+    id !== renderId || path !== (location.hash.slice(1).split("?")[0] || "/");
   if (
     path === "/arcade" ||
     path.startsWith("/arcade/") ||
@@ -181,7 +180,7 @@ async function render() {
     try {
       labLayout = await import("./ui/shell");
     } catch {
-      if (id !== renderId || currentUser()?.id !== user.id) return;
+      if (obsolete() || currentUser()?.id !== user.id) return;
       app.replaceChildren(
         h(
           "main",
@@ -197,10 +196,11 @@ async function render() {
       );
       return;
     }
-    if (id !== renderId || currentUser()?.id !== user.id) return;
+    if (obsolete() || currentUser()?.id !== user.id) return;
   }
   const { shell, empty } = labLayout;
   let page: HTMLElement;
+  let openReading: (() => void) | undefined;
   let restoreIsland: ((page: HTMLElement) => void) | undefined;
   try {
     if (path === "/") page = (await import("./ui/dashboard")).dashboard();
@@ -226,12 +226,23 @@ async function render() {
         await import("./ui/activities")
       ).activitiesPage(path.split("/")[3] ?? "");
     else if (path.startsWith("/branch/"))
-      page = (await import("./ui/learn")).branchPage(path.split("/")[2]);
+      page = (await import("./ui/learn")).branchPage(
+        path.split("/")[2],
+        !identityChanged && activeRoute === route
+          ? app.querySelector<HTMLElement>(".branch-page")
+          : null,
+      );
     else if (path.startsWith("/play/"))
       page = await (await import("./ui/play")).playPage(path.split("/")[2]);
-    else if (path === "/sources")
-      page = await (await import("./ui/sources")).sourcesPage();
-    else if (path === "/suggestions" || path === "/teacher/suggestions")
+    else if (path === "/sources") {
+      const sources = await import("./ui/sources");
+      page = await sources.sourcesPage();
+      const guide = new URLSearchParams(location.hash.split("?")[1]).get(
+        "guide",
+      );
+      if (guide && activeRoute !== location.hash)
+        openReading = () => sources.studyGuideModal(guide);
+    } else if (path === "/suggestions" || path === "/teacher/suggestions")
       page = await (
         await import("./ui/suggestions")
       ).suggestionsPage(path.startsWith("/teacher"));
@@ -325,7 +336,7 @@ async function render() {
       button("Back to my lab", () => go("/"), "button primary"),
     );
   }
-  if (id !== renderId) return;
+  if (obsolete()) return;
   if (currentUser()?.id !== user.id) {
     schedule();
     return;
@@ -355,10 +366,10 @@ async function render() {
     !routeChanged &&
     !identityChanged &&
     focused instanceof HTMLInputElement &&
-    focused.id === "notebook-search" &&
+    ["notebook-search", "deck-search"].includes(focused.id) &&
     !document.querySelector("dialog[open]")
   ) {
-    const search = page.querySelector<HTMLInputElement>("#notebook-search");
+    const search = page.querySelector<HTMLInputElement>("#" + focused.id);
     search?.focus({ preventScroll: true });
     search?.setSelectionRange(
       focused.selectionStart,
@@ -367,6 +378,7 @@ async function render() {
     );
   }
   mountDiscovery(page);
+  openReading?.();
   if (routeChanged && page.classList.contains("activities-page")) {
     const stop = history.state?.stop;
     const link =

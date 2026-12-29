@@ -1,3 +1,6 @@
+import { guestSession } from "../store";
+import { go } from "./actions";
+import { explainPreview } from "../data/preview-feedback";
 import { sampleIds } from "../core/sample-cards";
 import { seededRng, shuffle } from "../core/random";
 import { isCorrect } from "../core/rules";
@@ -70,11 +73,27 @@ function preview(
         ),
       );
     }
+    if (!postcard) {
+      body.append(
+        button(
+          "Continue learning · " + deck.name,
+          async () => {
+            await guestSession();
+            close();
+            go("/sources?guide=" + encodeURIComponent(id));
+          },
+          missed.length ? "button outline full" : "button primary full",
+        ),
+        h("small", null, "Read the notes as a guest on this device."),
+      );
+    }
     body.append(
       button(
         backLabel,
         close,
-        missed.length ? "button outline full" : "button primary full",
+        postcard && !missed.length
+          ? "button primary full"
+          : "button outline full",
       ),
       h("small", null, "Practice only. Your score isn’t saved."),
     );
@@ -97,6 +116,75 @@ function preview(
     title.focus({ preventScroll: true });
   }
 
+  // All postcard modes work from the same three reviewed questions.
+  // No student state or score travels back into the conversation.
+  function explore(cards: Question[], index: number, flash: boolean) {
+    const card = cards[index];
+    const answer = card.options!.find((o) => isCorrect(card, o.id))!;
+    counter.textContent =
+      (flash ? "Flashcard" : "Discovery") +
+      " · " +
+      (index + 1) +
+      " of " +
+      cards.length;
+    const title = h(
+      "h3",
+      { tabIndex: -1, "aria-describedby": counter.id },
+      card.prompt,
+    );
+    const detail = h("div", { class: "sample-feedback", role: "status" });
+    const last = index === cards.length - 1;
+    const next = button(
+      last ? "Back to quiz" : flash ? "Next card" : "Next discovery",
+      () => (last ? show(cards, 0, []) : explore(cards, index + 1, flash)),
+      "button primary full",
+      { hidden: true },
+    );
+    const reveal = button(
+      flash ? "Show answer" : "Check prediction",
+      () => {
+        reveal.hidden = true;
+        detail.append(
+          h("strong", null, answer.text),
+          h("p", null, card.explanation),
+        );
+        if (!flash)
+          detail.append(
+            h(
+              "p",
+              null,
+              "What evidence would help you explain this to a friend?",
+            ),
+          );
+        next.hidden = false;
+        next.focus({ preventScroll: true });
+        detail.scrollIntoView({ block: "nearest", behavior: "instant" });
+      },
+      "button primary full",
+    );
+    const reader = h(
+      "div",
+      { class: "sample-reader" },
+      h(
+        "small",
+        null,
+        flash
+          ? "Recall the answer before you flip."
+          : "Make a prediction before you check the science.",
+      ),
+      title,
+      reveal,
+      detail,
+      h("small", { class: "sample-source" }, deck.sourceNote),
+    );
+    if (!last)
+      reader.append(
+        button("Back to quiz", () => show(cards, 0, []), "text-button"),
+      );
+    body.replaceChildren(reader, next);
+    body.scrollTop = dialog.scrollTop = 0;
+    title.focus({ preventScroll: true });
+  }
   function show(cards: Question[], index: number, missed: Question[]) {
     const card = cards[index];
     counter.textContent = `Practice · Question ${index + 1} of ${cards.length}`;
@@ -127,17 +215,37 @@ function preview(
         if (el.value === answer.id || el.value === choice) {
           const right = el.value === answer.id;
           el.classList.add(right ? "right" : "miss");
+          el.setAttribute(
+            "aria-label",
+            el.textContent +
+              (right
+                ? correct
+                  ? ", your answer, correct"
+                  : ", correct answer"
+                : ", your answer, incorrect"),
+          );
           el.append(icon(right ? "check" : "close", 20));
         }
       }
       feedback.append(
         h("strong", null, correct ? "That’s right!" : "Answer: " + answer.text),
-        h("p", null, card.explanation),
+        h(
+          "p",
+          null,
+          correct
+            ? card.explanation
+            : explainPreview(
+                card.id,
+                options.find((o) => o.id === choice)!.text,
+                card.explanation,
+              ),
+        ),
       );
+      reader.querySelector("small")?.remove();
       next.hidden = false;
       next.focus({ preventScroll: true });
-      feedback.scrollIntoView({ block: "nearest", behavior: "instant" });
-      next.scrollIntoView({ block: "nearest", behavior: "instant" });
+      // Long answers and enlarged type can leave a scrollable explanation.
+      if (feedback.scrollHeight > feedback.clientHeight) feedback.tabIndex = 0;
     }
     const rng = seededRng(crypto.getRandomValues(new Uint32Array(1))[0]);
     for (const option of shuffle(options, rng)) {
@@ -152,10 +260,21 @@ function preview(
       { class: "sample-reader" },
       title,
       choices,
-      feedback,
       h("small", null, "Practice only. Your answers aren’t saved."),
     );
-    body.replaceChildren(reader, next);
+    if (postcard && !index && cards.length === 3) {
+      const modes = h(
+        "div",
+        { class: "postcard-modes" },
+        button("Flashcards", () => explore(cards, 0, true), "button outline"),
+        button("Discover", () => explore(cards, 0, false), "button outline"),
+      );
+      reader.append(modes);
+      choices.addEventListener("click", () => {
+        modes.hidden = true;
+      });
+    }
+    body.replaceChildren(reader, feedback, next);
     body.scrollTop = 0;
     dialog.scrollTop = 0;
     title.focus({ preventScroll: true });

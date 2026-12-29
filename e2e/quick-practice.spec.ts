@@ -229,6 +229,25 @@ test("grade and unfinished filters work with search, and reset puts focus back i
   expect(forGrade).toBeLessThan(all);
   await page.getByRole("button", { name: "My grade", exact: true }).click();
   await expect(cards).toHaveCount(forGrade);
+  await search.fill("cells");
+  await search.evaluate((el: HTMLInputElement) => el.setSelectionRange(1, 3));
+  const previous = await search.elementHandle();
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect
+    .poll(() => previous!.evaluate((el) => el.isConnected))
+    .toBe(false);
+  await expect(search).toBeFocused();
+  await expect(search).toHaveValue("cells");
+  expect(
+    await search.evaluate((el: HTMLInputElement) => [
+      el.selectionStart,
+      el.selectionEnd,
+    ]),
+  ).toEqual([1, 3]);
+  await expect(
+    page.getByRole("button", { name: "My grade", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(cards).toHaveCount(1);
   await search.fill("not a deck");
   await expect(cards).toHaveCount(0);
   await page.getByRole("button", { name: "Unfinished", exact: true }).click();

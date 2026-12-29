@@ -1,3 +1,4 @@
+import "../styles/daily-wheel.css";
 import { h } from "./dom";
 import { icon } from "./svg";
 

@@ -15,9 +15,13 @@ const words = (s: string) =>
     .split(/\s+/)
     .filter(Boolean);
 export function similarity(a: string, b: string) {
-  const x = new Set(words(a)),
-    y = new Set(words(b));
-  return [...x].filter((w) => y.has(w)).length / new Set([...x, ...y]).size;
+  return overlap(new Set(words(a)), new Set(words(b)));
+}
+
+function overlap(x: ReadonlySet<string>, y: ReadonlySet<string>) {
+  let common = 0;
+  for (const word of x) if (y.has(word)) common++;
+  return common / (x.size + y.size - common);
 }
 const scienceWords = new Set(glossary.readabilityAllowlist);
 function syllables(w: string) {
@@ -113,9 +117,11 @@ export function validateQuestions(
   }
   for (const branch of ["life", "chemistry", "physics", "earth", "skills"]) {
     const group = questions.filter((q) => q.deckId.startsWith(`${branch}.`));
+    // Tokenize each prompt once. The same pairs and 85% threshold still apply.
+    const prompts = group.map((q) => new Set(words(q.prompt)));
     for (let i = 0; i < group.length; i++)
       for (let j = i + 1; j < group.length; j++)
-        if (similarity(group[i].prompt, group[j].prompt) >= 0.85)
+        if (overlap(prompts[i], prompts[j]) >= 0.85)
           errors.push(`${group[i].id} near-duplicates ${group[j].id}`);
   }
   for (const [id, qs] of perDeck) {

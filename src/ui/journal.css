@@ -1,0 +1,297 @@
+/* Keep the page beneath the journal intact. The article owns its scroll. */
+@media screen {
+  :root[data-theme] .modal.study-guide-dialog[open] {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    width: 100%;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    border: 0;
+    padding: 0;
+    border-radius: 0;
+    overflow: hidden;
+    background: var(--lab-surface);
+    color: var(--lab-ink);
+    animation: none;
+  }
+  :root .study-guide-dialog .modal-chrome {
+    position: static;
+    margin: 0;
+    padding: max(8px, env(safe-area-inset-top)) 16px 8px;
+    border-bottom: 1px solid var(--lab-line);
+  }
+  :root .study-guide-dialog .modal-heading {
+    display: flex;
+    align-items: center;
+    margin: 0 auto;
+    padding: 0;
+    max-width: 72rem;
+    gap: 16px;
+    border: 0;
+  }
+  .study-guide-dialog .modal-identity {
+    flex: 1;
+    min-width: 0;
+  }
+  :root .study-guide-dialog .modal-identity h2 {
+    margin: 0;
+    font: 565 1.125rem/1.3 var(--guide-title);
+    overflow-wrap: anywhere;
+  }
+  :root .study-guide-dialog .modal-brand-name {
+    display: none;
+  }
+  :root .study-guide-dialog .dialog-close {
+    width: auto;
+    max-width: none;
+    flex: 0 0 auto;
+    align-self: center;
+    padding: 0 12px;
+    border-radius: var(--control-radius);
+    font-size: 1rem;
+    gap: 6px;
+  }
+  .study-guide-dialog .study-focus-launch {
+    margin: 0;
+    flex: none;
+  }
+  .journal-layout {
+    display: grid;
+    grid-template-columns: minmax(14rem, 19rem) minmax(0, 1fr);
+    min-height: 0;
+    width: min(100%, 74rem);
+    margin: auto;
+    height: 100%;
+  }
+  .journal-contents {
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding: clamp(1rem, 3vw, 2.5rem) 1.5rem;
+    border-inline: 1px solid var(--lab-line);
+    background: color-mix(in srgb, var(--lab-soft) 45%, var(--lab-surface));
+  }
+  .journal-position {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: var(--lab-brand-deep);
+    font-weight: 700;
+    gap: 8px;
+    padding: 0 12px 12px;
+    font-size: 1rem;
+  }
+  .journal-counter {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .journal-contents select {
+    display: none;
+  }
+  .journal-contents .study-section-links {
+    display: grid;
+    gap: 2px;
+    position: relative;
+    overflow: auto;
+    border-block: 1px solid var(--lab-line);
+    padding: 12px 0;
+  }
+  .journal-link {
+    text-align: left;
+    padding: 10px 12px;
+    font-size: 1rem;
+    line-height: 1.4;
+    min-height: 44px;
+    border-radius: 10px;
+    color: var(--lab-ink);
+    overflow-wrap: anywhere;
+  }
+  .journal-link:hover {
+    background: var(--lab-soft);
+  }
+  .journal-link[aria-current] {
+    background: var(--lab-action);
+    color: var(--lab-action-ink);
+    font-weight: 650;
+  }
+  .journal-sheet {
+    min-width: 0;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: clamp(1.25rem, 4vw, 3rem) clamp(1rem, 4vw, 3rem)
+      max(4rem, env(safe-area-inset-bottom));
+    scroll-padding-block: 24px;
+  }
+  .journal-sheet:focus-visible,
+  .journal-link:focus-visible {
+    outline-offset: -3px;
+  }
+  .has-study-focus .journal-sheet {
+    padding-bottom: 10rem;
+    scroll-padding-bottom: 8rem;
+  }
+  .journal-sheet .study-document {
+    max-width: 64ch;
+    font-size: 1.125rem;
+    line-height: 1.65;
+  }
+  :root .study-guide-dialog .study-document p {
+    font-size: 1.125rem;
+    line-height: 1.65;
+  }
+  :root .study-guide-dialog .study-document .eyebrow {
+    font-size: 0.875rem;
+    color: var(--lab-brand-deep);
+    margin: 0 0 8px;
+    line-height: 1.45;
+  }
+  .journal-sheet .study-document h3 {
+    font: 565 clamp(1.4rem, 2vw, 1.7rem)/1.24 var(--guide-title);
+    letter-spacing: -0.02em;
+    scroll-margin: 0;
+  }
+  .journal-sheet .journal-intro h3 {
+    font-size: clamp(2rem, 4vw, 3rem);
+    margin: 0;
+  }
+  .journal-intro {
+    border-bottom: 1px solid var(--lab-line);
+    margin-bottom: 24px;
+  }
+  .journal-sheet .study-figure .science-diagram {
+    display: block;
+    width: min(100%, 25rem);
+    margin: 16px auto;
+  }
+  .journal-sheet .illustration-preview {
+    height: auto;
+    aspect-ratio: 1.8;
+  }
+  .journal-sheet .study-example {
+    border: 0;
+    border-left: 4px solid var(--lab-brand);
+    background: var(--lab-soft);
+    border-radius: 0 12px 12px 0;
+  }
+  .journal-sheet .study-remember {
+    padding: 0;
+    border: 0;
+  }
+  .journal-sheet .study-terms {
+    border-inline: none;
+    border-radius: 0;
+    background: transparent;
+    padding-inline: 0;
+  }
+  .journal-sheet .study-terms dl {
+    margin: 16px 0 0;
+    gap: 24px;
+  }
+  .journal-sheet .study-citations small {
+    font-size: 0.9rem;
+  }
+  .journal-sheet .study-self-check .button {
+    margin-top: 12px;
+    min-height: 46px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    max-width: 100%;
+  }
+  .journal-sheet .study-self-check small {
+    display: block;
+    margin-block-start: 8px;
+  }
+  .featured-word {
+    background: var(--lab-soft);
+    padding: 16px;
+    border-radius: 12px;
+  }
+  @media (max-width: 900px), (max-height: 480px) {
+    .journal-layout {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr);
+    }
+    .journal-contents {
+      flex-direction: row;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 16px;
+      border-inline: none;
+      border-bottom: 1px solid var(--lab-line);
+    }
+    .journal-position {
+      padding: 0;
+      font-size: 0.9375rem;
+    }
+    .journal-contents select {
+      display: block;
+      flex: 1;
+      min-width: 0;
+      min-height: 44px;
+      padding: 4px 8px;
+      font-size: 1rem;
+      text-overflow: ellipsis;
+    }
+    .journal-contents .study-section-links,
+    .journal-position > span:first-child {
+      display: none;
+    }
+    .journal-sheet .study-document,
+    :root .study-guide-dialog .study-document p {
+      font-size: 1.0625rem;
+    }
+    :root .study-guide-dialog .modal-heading {
+      gap: 8px;
+    }
+    :root .study-guide-dialog .modal-identity {
+      display: none;
+    }
+    :root .study-guide-dialog .study-focus-launch {
+      font-size: 0.9375rem;
+      max-width: 65%;
+      white-space: normal;
+    }
+  }
+}
+.formal-meaning {
+  display: block;
+  font-size: 0.94em;
+  margin-block-start: 8px;
+  color: var(--lab-muted);
+}
+@media print {
+  .journal-contents,
+  .study-guide-dialog .focus-dock {
+    display: none !important;
+  }
+  .journal-sheet .study-check:not([open]) p {
+    display: block;
+  }
+}
+@media screen {
+  .journal-specimen {
+    background: var(--lab-soft) var(--guide-art) center 46% / cover;
+    aspect-ratio: 2.48;
+    border-radius: 12px;
+    margin-bottom: 20px;
+  }
+  @media (min-width: 680px) {
+    .journal-intro:has(.journal-specimen) {
+      display: grid;
+      align-items: center;
+      grid-template-columns: minmax(0, 1fr) 43%;
+      column-gap: 24px;
+    }
+    .journal-specimen {
+      grid-area: 1/2/4/3;
+      border: 5px solid var(--lab-surface);
+      outline: 1px solid var(--lab-line);
+      border-radius: 4px;
+      box-shadow: 0 3px 8px #39281324;
+      transform: rotate(1deg);
+    }
+  }
+}

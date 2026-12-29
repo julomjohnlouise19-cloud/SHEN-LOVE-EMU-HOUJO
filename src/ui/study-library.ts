@@ -1,11 +1,17 @@
-import { branches, deckById } from "../data/catalog";
+import "../styles/reading.css";
+import { currentUser, getState } from "../store";
+import { levelOf } from "../core/rules";
+import { wordExamples } from "../data/word-examples";
+import { openJournal } from "./journal";
+
+import { branches, deckById, branchById } from "../data/catalog";
 import { guideByDeck } from "../data/study-guides";
 import { referencesFor } from "../data/references";
 import { handbookFile, handbookTopics } from "../core/reading-documents";
 import { h, button, modal } from "./dom";
 import { illustrationPreview, illustrationExplorer } from "./science-figures";
 import { figureById } from "../data/science-figures";
-import { icon } from "./svg";
+import { icon, diagram } from "./svg";
 import { HANDBOOK_EDITION } from "../data/handbook-edition";
 import { studyFocusButton } from "./study-focus";
 
@@ -124,10 +130,25 @@ function handbookLinks(branchId: string) {
     ),
   );
 }
-export function studyGuideModal(deckId: string) {
+export function studyGuideModal(deckId: string, term?: string) {
   const guide = guideByDeck(deckId),
     deck = deckById(deckId);
   if (!guide || !deck) return;
+  const user = currentUser();
+  if (!user) return;
+  const rules = getState().rules;
+  const locked =
+    deck.branch === "skills" && levelOf(user, rules) < rules.skillsLevel;
+  const practice = button(
+    h("span", null, "Practise " + deck.name, icon("arrow", 18)),
+    async () => {
+      const learn = await import("./learn");
+      if (!practice.isConnected || currentUser()?.id !== user.id) return;
+      learn.openDeck(deckId, undefined, practice);
+    },
+    "button primary journal-practice",
+    { disabled: locked },
+  );
   const check = h(
     "details",
     { class: "study-check" },
@@ -139,27 +160,18 @@ export function studyGuideModal(deckId: string) {
     { class: "study-document" },
     studyFocusButton(deck.name, deckId),
     h(
-      "p",
-      { class: "eyebrow" },
-      `LAB-AUTHORED STUDY GUIDE · GRADES ${deck.grades.join(" / ")}`,
-    ),
-    h("p", { class: "study-introduction" }, guide.introduction),
-    h(
-      "nav",
-      { class: "study-section-links", "aria-label": "In this guide" },
-      ...guide.ideas.map(([title], i) =>
-        button(
-          title,
-          () => {
-            const target = content.querySelector<HTMLElement>(
-              `[data-study-section="${i}"]`,
-            );
-            target?.scrollIntoView({ behavior: "auto", block: "start" });
-            target?.focus({ preventScroll: true });
-          },
-          "text-button",
-        ),
+      "header",
+      { class: "journal-intro" },
+      h(
+        "p",
+        { class: "eyebrow" },
+        branchById(deck.branch)!.name + " · Grades " + deck.grades.join(" / "),
       ),
+      h("h3", null, deck.name),
+      h("p", { class: "study-introduction" }, guide.introduction),
+      deck.id === "life.cells"
+        ? h("div", { class: "journal-specimen", "aria-hidden": true })
+        : null,
     ),
     ...guide.ideas.map(([title, body], i) =>
       h(
@@ -168,31 +180,6 @@ export function studyGuideModal(deckId: string) {
         h("h3", { tabindex: -1, "data-study-section": i }, title),
         h("p", null, body),
       ),
-    ),
-    h(
-      "section",
-      { class: "study-terms" },
-      h("h3", null, "Words to keep"),
-      h(
-        "dl",
-        null,
-        ...guide.terms.map(([term, meaning]) =>
-          h("div", null, h("dt", null, term), h("dd", null, meaning)),
-        ),
-      ),
-    ),
-    h(
-      "section",
-      { class: "study-example" },
-      h("p", { class: "eyebrow" }, "TRY THE IDEA"),
-      h("h3", null, guide.example[0]),
-      h("p", null, guide.example[1]),
-    ),
-    h(
-      "aside",
-      { class: "study-remember" },
-      icon("sparkles", 20),
-      h("p", null, h("strong", null, "Remember: "), guide.remember),
     ),
     ...guide.figures.slice(0, 1).map((id) =>
       h(
@@ -208,12 +195,73 @@ export function studyGuideModal(deckId: string) {
         ),
       ),
     ),
+    ...(!guide.figures.length
+      ? [
+          h(
+            "section",
+            { class: "study-figure" },
+            h("h3", null, "Picture the idea"),
+            diagram(deck.diagram),
+            h("p", null, "A simplified model · " + deck.description),
+          ),
+        ]
+      : []),
+    h(
+      "section",
+      { class: "study-example" },
+      h("p", { class: "eyebrow" }, "TRY THE IDEA"),
+      h("h3", null, guide.example[0]),
+      h("p", null, guide.example[1]),
+    ),
+    h(
+      "aside",
+      { class: "study-remember" },
+      icon("sparkles", 20),
+      h("p", null, h("strong", null, "Remember: "), guide.remember),
+    ),
+    h(
+      "section",
+      { class: "study-terms" },
+      h("h3", null, "Words to keep"),
+      h(
+        "dl",
+        null,
+        ...guide.terms.map(([term, meaning]) =>
+          h(
+            "div",
+            null,
+            h("dt", null, term),
+            h(
+              "dd",
+              null,
+              wordExamples[term],
+              h(
+                "span",
+                { class: "formal-meaning" },
+                h("strong", null, "Scientific meaning · "),
+                meaning,
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
     h(
       "section",
       { class: "study-self-check" },
       h("h3", null, "Check your thinking"),
       h("p", null, guide.check[0]),
       check,
+      practice,
+      locked
+        ? h(
+            "small",
+            null,
+            "Practice opens at Level " +
+              rules.skillsLevel +
+              ". You can read all the notes now.",
+          )
+        : null,
     ),
     h(
       "section",
@@ -250,8 +298,7 @@ export function studyGuideModal(deckId: string) {
       button("Print this topic", () => window.print(), "button outline"),
     ),
   );
-  const { dialog } = modal(`${deck.name} · study notes`, [content], true);
-  dialog.classList.add("study-guide-dialog");
+  openJournal(deckId, deck.name, content, term);
 }
 export function studyGuideButton(deckId: string) {
   return button(

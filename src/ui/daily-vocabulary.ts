@@ -8,7 +8,8 @@ import { currentUser } from "../store";
 import { soundEnabled } from "../store/experience";
 import { learningToday, watchLearningDay } from "./learning-day";
 import { h, button } from "./dom";
-import { icon } from "./svg";
+import { subjectArt } from "./subject-art";
+import { wordExamples } from "../data/word-examples";
 import { studyGuideModal } from "./study-library";
 import { activitySound } from "./activity-audio";
 import { openDeck } from "./learn";
@@ -25,9 +26,10 @@ export function vocabularyCard() {
     const word = vocabularyForDay(words, today)!;
     const deck = deckById(word.deckId)!;
     const meaning = h(
-      "p",
+      "div",
       { class: "vocabulary-meaning", id: "daily-word-meaning", hidden: true },
-      word.meaning,
+      h("p", null, wordExamples[word.term]),
+      h("p", null, h("strong", null, "Scientific meaning · "), word.meaning),
     );
     const reveal = button(
       "Reveal the meaning",
@@ -58,7 +60,7 @@ export function vocabularyCard() {
         h(
           "span",
           { class: "vocabulary-icon", "aria-hidden": true },
-          icon("sprout", 27),
+          subjectArt(deck.branch),
         ),
         h("div", null, h("h2", null, "Vocabulary of the day")),
       ),
@@ -76,7 +78,7 @@ export function vocabularyCard() {
         { class: "vocabulary-actions" },
         button(
           "Read its notes & sources",
-          () => studyGuideModal(word.deckId),
+          () => studyGuideModal(word.deckId, word.term),
           "button outline",
         ),
         button("Try this topic", () => openDeck(word.deckId), "button outline"),

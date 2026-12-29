@@ -2,7 +2,7 @@ import { branches, deckById, decks } from "../data/catalog";
 import { activeLearningStreak, learningGrowth } from "./growth";
 import { LEARNING_DAY_GOAL } from "./learning-calendar";
 import { notebooks } from "./notebooks";
-import { questDefinitions } from "./rules";
+import { questDefinitions, dueReview } from "./rules";
 import type { AppState, User } from "./types";
 
 type Article = {
@@ -778,9 +778,7 @@ export function helpArticle(
   }
   if (user) {
     const growth = learningGrowth(user, state.rules);
-    const due = user.review.filter(
-      (c) => c.due <= today && c.lastReviewed !== today,
-    );
+    const due = dueReview(user, today);
     const todayCount = user.daily[today]?.answers ?? 0;
     const run = [...state.runs]
       .reverse()

@@ -1,36 +1,36 @@
 {
   "version": 1,
-  "sourceHash": "825d650d2d4b18d4f0e06955d107d2b922b5a28f3cb4ed9143c3b679aa2eaa6d",
+  "sourceHash": "13b75b9c5c01f239a6e0f00d9d295b921be7d5f9b570d6db4e64d02253f24d35",
   "files": [
     {
       "branch": "life",
       "path": "study-guides/life-study-handbook.pdf",
-      "sha256": "eaaa067ce46d13b93cd682c3464cacf2baff129ae1d81f68d15b6f518b055f59",
-      "bytes": 183560
+      "sha256": "85342a7125b2bf04469bcfce6604f851636723606b6569adc4faeac9e6b1e59a",
+      "bytes": 184348
     },
     {
       "branch": "chemistry",
       "path": "study-guides/chemistry-study-handbook.pdf",
-      "sha256": "0ae4588a82d20e61aef5a1b502410bc04380616655ab5ca7b9a38b240026f3b5",
-      "bytes": 194269
+      "sha256": "85942e960ac87880f4a1a5020685dc42e6338604560a5c0b7423c409f1f36128",
+      "bytes": 195067
     },
     {
       "branch": "physics",
       "path": "study-guides/physics-study-handbook.pdf",
-      "sha256": "f512dac70260c407fbf7558107fa1203247d926b69e34fd99c326ab21ae5d3c0",
-      "bytes": 152667
+      "sha256": "68a99261ce07b3e6338aaafc568f984fc2acc195c4158b4b29713fa7ab2f2142",
+      "bytes": 153308
     },
     {
       "branch": "earth",
       "path": "study-guides/earth-study-handbook.pdf",
-      "sha256": "95121e3824f4919e8bf8ba3c500d1c7b1bedcf3c44167126f551a2c439c6511e",
-      "bytes": 188587
+      "sha256": "c52fcaf4e574ef58c71ba8d685a78d937a6c2bc9aa1513ce46272a4600541181",
+      "bytes": 189368
     },
     {
       "branch": "skills",
       "path": "study-guides/skills-study-handbook.pdf",
-      "sha256": "0605c401bce61221f943d4a8990c8da5c27929c7912ab4e166faed293e668a68",
-      "bytes": 103032
+      "sha256": "3ba18b0bcddd09f22af9a971287ad56edd2bd9917cc625d7024196fa6ce781f1",
+      "bytes": 103363
     }
   ]
 }

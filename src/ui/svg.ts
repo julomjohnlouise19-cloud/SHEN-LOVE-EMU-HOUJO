@@ -170,7 +170,25 @@ export function mascot(name: string, className = "", label?: string) {
   );
 }
 const diagramArt: Record<string, string> = {
-  cell: '<ellipse cx="160" cy="100" rx="125" ry="75" fill="#e6eecf"/><ellipse cx="160" cy="100" rx="125" ry="75"/><ellipse cx="150" cy="95" rx="35" ry="28" fill="#d1bfe2"/><circle cx="155" cy="94" r="10" fill="#ab93bf"/><path d="M85 66q30-30 36 2t-28 4m101 60q25-29 35 0t-26 3" fill="#eec59a"/><path d="M181 64q28-14 43 2M70 119q20 18 33-2M171 143q-25-17-35 2"/><circle cx="200" cy="92" r="4"/><circle cx="98" cy="95" r="4"/>',
+  // Animal cell model. Inner folds distinguish mitochondria from vesicles.
+  cell: `
+    <path d="M25 109C21 55 88 15 151 17c67 2 146 31 144 91-2 60-69 87-143 84-62-2-124-30-127-83Z" fill="#deebd2" stroke="#387660" stroke-width="4"/>
+    <path d="M31 108C27 58 91 21 151 23c64 2 140 29 138 85-2 56-66 81-137 78-59-2-118-29-121-78Z" stroke="#589078" stroke-width="1.5"/>
+    <ellipse cx="139" cy="99" rx="43" ry="39" fill="#d5c3e2" stroke="#725a88" stroke-width="3"/>
+    <ellipse cx="139" cy="99" rx="38" ry="34" stroke="#977da9" stroke-width="1.5"/>
+    <path d="M110 99q6-22 15-13t-5 22q-6 14 12 11t9-9M147 79q16-10 13 6t9 12m-6 9q-10 18-16 11" stroke="#9073a4"/>
+    <circle cx="141" cy="94" r="12" fill="#9573b1" stroke="#725a88"/>
+    <g fill="#f2bc82" stroke="#9c5833">
+      <path d="M55 88c6-19 24-34 34-24 10 10-7 15-14 30s-26 13-20-6Z"/>
+      <path d="M183 146c5-17 21 1 32-2 19-4 22 16 5 20s-41-4-37-18Z"/>
+      <path d="M207 53c12-9 46 15 42 26-7 16-21-6-33-9-9-2-16-11-9-17Z"/>
+      <path d="m60 96 9-5-6-9 12 1-1-12 10 3m106 71 4 10 8-8 6 12 9-11 5 10m-9-92 5-10 5 15 9-8 1 14 10-4" fill="none"/>
+    </g>
+    <path d="M178 65q21 14 12 43t-29 36m26-82q23 20 11 50t-33 40M112 142q-33-6-26-48m18 54q-26-6-25-33" stroke="#468b87" stroke-width="4"/>
+    <path d="M220 98q9 26 33 22m-26-25q11 22 29 19m-22-20q9 15 26 13" stroke="#b88942" stroke-width="4"/>
+    <g fill="#81b1ac" stroke="#427474"><circle cx="64" cy="121" r="9"/><circle cx="247" cy="137" r="6"/><circle cx="126" cy="161" r="8"/><circle cx="166" cy="44" r="6"/></g>
+    <path d="M175 53h.5m9 0h.5m12 13h.5m9 11h.5m2 11h.5m-1 12h.5m-4 15h.5m-7 12h.5M85 143h.5m11 10h.5m45 16h.5m10-8h.5m-43-107h.5m7-6h.5m10 3h.5" stroke="#486b68" stroke-width="4"/>
+  `,
   plant:
     '<rect x="37" y="22" width="246" height="156" rx="18" fill="#e0eac9"/><rect x="47" y="32" width="226" height="136" rx="13"/><ellipse cx="168" cy="100" rx="66" ry="49" fill="#f5f4db"/><circle cx="76" cy="80" r="20" fill="#d6c6df"/><ellipse cx="239" cy="67" rx="21" ry="12" fill="#a9c581"/><ellipse cx="77" cy="139" rx="21" ry="12" fill="#a9c581"/>',
   punnett:

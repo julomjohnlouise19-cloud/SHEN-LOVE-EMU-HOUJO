@@ -275,7 +275,9 @@ async function enterCloud(profile: CloudProfile) {
     : Promise.resolve());
   await createSession(profile.user_id);
   void hydratePhoto(profile.user_id, profile).catch(() => undefined);
-  await recoverCloudRuns(state.runs);
+  // The session is confirmed. A queued cross-tab write must not leave the
+  // sign-in form waiting to redirect a student who has already navigated.
+  void recoverCloudRuns(state.runs);
 }
 export async function guestSession() {
   if (cloudEnabled) await cloudLogout();

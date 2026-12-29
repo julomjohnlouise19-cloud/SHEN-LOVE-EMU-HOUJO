@@ -480,8 +480,10 @@
 }
 @media (max-width: 760px) {
   :root {
+    --mobile-tool-size: max(48px, 1.1rem + 24px);
     --mobile-tools-height: calc(
-      1px + 8px + 48px + max(8px, env(safe-area-inset-bottom))
+      1px + 8px + var(--mobile-tool-size) +
+        max(8px, env(safe-area-inset-bottom))
     );
     scroll-padding-bottom: calc(var(--mobile-tools-height) + 8px);
   }
@@ -504,13 +506,15 @@
     grid-template-columns: 1fr;
   }
   .mobile-lab-tools .tool-trigger {
-    height: 48px;
+    height: var(--mobile-tool-size);
     width: 100%;
     padding: 0 4px;
     background: transparent;
     color: var(--lab-ink);
     border: 0;
-    font-size: 12px;
+    font-size: 0.875rem;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
   }
   .mobile-lab-tools .tool-trigger > span {
     flex-direction: column;
@@ -532,7 +536,7 @@
     left: calc(8px + env(safe-area-inset-left));
     bottom: max(8px, env(safe-area-inset-bottom)) !important;
     width: 96px;
-    height: 48px;
+    height: var(--mobile-tool-size);
     border-radius: 16px;
     background: var(--lab-soft);
     border: 1px solid var(--lab-line);

@@ -89,18 +89,11 @@
   flex-direction: column;
 }
 .branch-page .deck-art .recommended-tag {
-  top: 8px;
-  right: 8px;
-  font-size: 12px;
-  letter-spacing: 0.04em;
+  font-size: 0.875rem;
+  line-height: 1.35;
+  letter-spacing: normal;
   font-weight: 600;
   padding: 4px 8px;
-  border-radius: 8px;
-  background: var(--lab-surface);
-  color: var(--lab-ink);
-}
-.branch-page .deck-art:has(.recommended-tag) {
-  padding-top: 24px;
 }
 :root[data-color-mode="dark"] :is(.deck-art, .deck-sheet-art) .science-diagram {
   border: none;
@@ -124,7 +117,7 @@
   padding: 16px;
 }
 .branch-page .deck-card-body p {
-  font-size: 14px;
+  font-size: var(--guide-reading);
   line-height: 1.55;
   margin: 8px 0 16px;
   flex: auto;
@@ -142,11 +135,61 @@
   background: var(--subject-paper);
   color: var(--lab-ink);
 }
+/* The lower edge of the existing guide print is the specimen desk.
+   Keep each actual teaching diagram on a quiet, high-contrast paper mount. */
+:root :is(.branch-page .deck-art, .deck-sheet-art[data-branch]) {
+  isolation: isolate;
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: auto;
+  padding: 14px;
+  overflow: hidden;
+  background: var(--subject-paper) var(--guide-art) center bottom /
+    max(100%, 540px) auto no-repeat;
+}
+:is(.branch-page .deck-art, .deck-sheet-art[data-branch])::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: color-mix(in srgb, var(--subject-paper) 25%, transparent);
+}
+:root
+  :is(.branch-page .deck-art, .deck-sheet-art[data-branch])
+  .science-diagram {
+  background: var(--lab-surface);
+  width: min(100%, 242px);
+  height: 146px;
+  border-radius: 4px;
+  border: 1px solid var(--lab-line);
+  outline: 1px solid var(--lab-line);
+  outline-offset: -6px;
+  box-shadow: 0 3px 7px #39281333;
+  padding: 8px;
+}
+.branch-page .deck-art .recommended-tag {
+  top: auto;
+  right: 0;
+  bottom: 0;
+  border-radius: 10px 0 0;
+  gap: 6px;
+  max-width: 100%;
+  background: var(--lab-action);
+  color: var(--lab-action-ink);
+}
+:root .branch-page .deck-art:has(.recommended-tag) {
+  padding-bottom: max(26px, 1.9rem);
+}
+:root .deck-sheet-art[data-branch] .science-diagram {
+  width: min(100%, 270px);
+  height: 168px;
+}
 :root .branch-page .deck-card .button,
 :root .play-page .answer-controls .button,
 :root .modal:has(.deck-sheet-art) .button.primary {
   min-height: 48px;
-  font-size: 15px;
+  font-size: 1rem;
 }
 :root .deck-sheet-art[data-branch] {
   border-radius: 16px;
@@ -159,10 +202,10 @@
   box-shadow: none;
 }
 :root .modal .difficulty-option strong {
-  font-size: 14px;
+  font-size: var(--guide-label);
 }
 :root .modal .difficulty-option small {
-  font-size: 13px;
+  font-size: 0.875rem;
   margin-top: 4px;
 }
 :root .modal .difficulty-option.selected {

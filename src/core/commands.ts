@@ -426,6 +426,18 @@ export function execute(
           (rich || (text.length > 0 && command.text.length <= 4000)),
         "Add a title and a note.",
       );
+      // Two open tabs can try to keep the same review idea. Check inside
+      // the write transaction, without restricting intentional personal copies.
+      if (command.fromReview)
+        requireThat(
+          !user.notes.some(
+            (n) =>
+              n.topic === command.topic &&
+              n.text === text &&
+              (n.notebookId ?? "general") === notebookId,
+          ),
+          "This thought is already in your notebook.",
+        );
       const note = {
         id: existing?.id ?? command.createId ?? `note-${state.rev + 1}`,
         title: command.title.trim(),

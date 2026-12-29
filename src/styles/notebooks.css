@@ -535,3 +535,84 @@
 :root .writer .ql-container .ql-editor {
   font-size: 1.125rem;
 }
+
+.review-ideas {
+  border: 1px solid var(--lab-line);
+  background: var(--lab-soft);
+  padding: 6px 18px;
+  margin-bottom: 20px;
+  border-radius: var(--control-radius);
+  color: var(--lab-ink);
+}
+.review-ideas summary {
+  color: var(--lab-brand-deep);
+  min-height: 44px;
+  padding-block: 10px;
+  font-weight: 650;
+  font-size: 1rem;
+  cursor: pointer;
+}
+.review-ideas > div {
+  border-top: 1px solid var(--lab-line);
+  padding-block: 16px 8px;
+}
+.review-ideas p {
+  font-size: var(--guide-reading);
+  line-height: 1.6;
+  margin: 6px 0;
+}
+.review-ideas .text-button {
+  font-size: 1rem;
+}
+.lab-note {
+  border-top: 3px solid var(--lab-brand);
+  box-shadow:
+    0 3px 0 var(--lab-soft),
+    0 4px 0 var(--lab-line);
+  gap: 12px;
+}
+.lab-note .page-name,
+.empty-pages h2 {
+  font: 565 1.45rem/1.25 var(--guide-title);
+  letter-spacing: -0.02em;
+}
+.lab-note p {
+  background: repeating-linear-gradient(
+    transparent 0 calc(1.58em - 1px),
+    color-mix(in srgb, var(--lab-line) 58%, transparent) calc(1.58em - 1px)
+      1.58em
+  );
+  color: var(--lab-ink);
+}
+.note-topic,
+.personal-topic {
+  align-self: start;
+  max-width: 100%;
+  border-radius: 10px;
+  background: var(--lab-soft);
+  color: var(--lab-brand-deep);
+  padding: 8px 12px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-height: 44px;
+}
+.note-topic span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.note-topic:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.lab-note time {
+  font-size: 0.9rem;
+  color: var(--lab-muted);
+}
+.empty-pages p {
+  max-width: 46ch;
+  line-height: 1.65;
+}

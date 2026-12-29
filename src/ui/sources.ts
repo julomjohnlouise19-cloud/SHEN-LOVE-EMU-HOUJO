@@ -277,7 +277,11 @@ async function createStudyRoom(
     const matching = decks.filter(
       (d) =>
         (!branch.value || d.branch === branch.value) &&
-        `${d.name} ${d.description} ${d.sourceNote} ${guideByDeck(d.id)?.introduction ?? ""}`
+        `${d.name} ${d.description} ${d.sourceNote} ${guideByDeck(d.id)?.introduction ?? ""} ${guideByDeck(
+          d.id,
+        )
+          ?.terms.map(([word]) => word)
+          .join(" ")}`
           .toLowerCase()
           .includes(search.value.toLowerCase().trim()),
     );
@@ -419,3 +423,5 @@ async function createStudyRoom(
   if (currentUser()?.id === owner) mountedRoom = { owner, node: room, choose };
   return room;
 }
+
+export { studyGuideModal };

@@ -80,7 +80,7 @@
   z-index: -1;
 }
 .welcome-description {
-  font-size: clamp(16px, 1.45vw, 19px);
+  font-size: clamp(var(--guide-reading), 1.45vw, 1.1875rem);
   line-height: 1.6;
   max-width: 44ch;
   color: var(--lab-muted);
@@ -117,7 +117,6 @@
 }
 .welcome-storage {
   color: var(--lab-muted);
-  font-size: 13px;
   margin: 16px 0 0;
   line-height: 1.55;
 }
@@ -325,7 +324,6 @@
     padding-inline: 16px;
   }
   .welcome-storage {
-    font-size: 12px;
     margin-top: 8px;
   }
   .welcome-print {

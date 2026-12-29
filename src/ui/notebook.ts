@@ -1,5 +1,7 @@
 import { currentUser, dispatch, loadDeck } from "../store";
 import { notebooks, type Notebook, type ScienceNote } from "../core/notebooks";
+import { studyGuideModal } from "./study-library";
+import { topicLabel } from "./topic-label";
 import { deckById } from "../data/catalog";
 import { h, button, modal, input, field, download, toast } from "./dom";
 import { icon } from "./svg";
@@ -133,11 +135,16 @@ export async function notebookPage(query = "") {
     const visible = pages.filter(
       (n) =>
         (!book || book.id === (n.notebookId ?? "general")) &&
-        [n.title, n.text, n.topic].some((s) => s.toLowerCase().includes(q)),
+        [n.title, n.text, topicLabel(n.topic)].some((s) =>
+          s.toLowerCase().includes(q),
+        ),
     );
     shelf.replaceChildren(
       ...visible.map((n) => {
         const open = () => openPage(n);
+        const date = new Date(n.created);
+        const deck = deckById(n.topic);
+        const label = topicLabel(n.topic);
         return h(
           "article",
           { class: "lab-note" },
@@ -155,19 +162,28 @@ export async function notebookPage(query = "") {
             }),
           ),
           h("h2", null, button(n.title, open, "page-name")),
+          deck
+            ? button(
+                h("span", null, icon("library", 17), label),
+                () => studyGuideModal(deck.id),
+                "note-topic",
+                { title: "Open study notes" },
+              )
+            : label
+              ? h("small", { class: "personal-topic" }, label)
+              : null,
           h("p", null, n.text.slice(0, 200)),
           h(
             "div",
             { class: "book-row" },
             h(
-              "small",
-              null,
-              n.topic ||
-                new Date(n.created).toLocaleDateString("en-PH", {
-                  day: "numeric",
-                  month: "short",
-                  year: "numeric",
-                }),
+              "time",
+              { dateTime: date.toISOString() },
+              date.toLocaleDateString("en-PH", {
+                day: "numeric",
+                month: "short",
+                year: "numeric",
+              }),
             ),
             button(
               h("span", null, "Edit", icon("edit", 16)),
@@ -190,7 +206,7 @@ export async function notebookPage(query = "") {
             null,
             q
               ? "Try a shorter search."
-              : "Sketch out an idea in words, paste a picture or save a question for class.",
+              : "Try starting with an observation. “The leaves near the window face the light. I wonder why.”",
           ),
           q
             ? button(
@@ -202,26 +218,33 @@ export async function notebookPage(query = "") {
                 },
                 "button outline",
               )
-            : button("Start my first page", newPage, "button outline"),
+            : null,
         ),
       );
   }
   search.oninput = showPages;
   showPages();
+  let unavailable = false;
   const suggestions = (
     await Promise.all(
-      [
-        ...new Set(
-          user.review.filter((c) => c.misconception).map((c) => c.deckId),
-        ),
-      ]
-        .slice(0, 4)
-        .map((id) => loadDeck(id)),
+      [...new Set(user.review.map((c) => c.deckId))].slice(0, 4).map((id) =>
+        loadDeck(id).catch(() => {
+          unavailable = true;
+          return [];
+        }),
+      ),
     )
   )
     .flat()
-    .filter((q) =>
-      user.review.some((c) => c.questionId === q.id && c.misconception),
+    .filter((q) => user.review.some((c) => c.questionId === q.id))
+    .filter(
+      (q) =>
+        !pages.some(
+          (n) =>
+            n.topic === q.deckId &&
+            n.text === q.explanation.trim() &&
+            (n.notebookId ?? "general") === (book?.id ?? "general"),
+        ),
     )
     .slice(0, 3);
   const drafts = unfinishedPages(user.id);
@@ -278,22 +301,36 @@ export async function notebookPage(query = "") {
       ),
       h("div", { class: "search-field" }, icon("search", 18), search),
     ),
-    shelf,
+    unavailable
+      ? h(
+          "p",
+          { role: "status" },
+          "Some Review Box ideas couldn’t load. Your pages are still available. ",
+          button("Try again", () => go(location.hash.slice(1)), "text-button"),
+        )
+      : null,
     suggestions.length
       ? h(
           "details",
-          { class: "lab-note" },
+          {
+            class: "review-ideas",
+            open: new URLSearchParams(location.hash.split("?")[1]).has(
+              "review",
+            ),
+          },
           h("summary", null, "Save ideas from your Review Box"),
           ...suggestions.map((q) =>
             h(
               "div",
               null,
+              h("strong", null, deckById(q.deckId)?.name),
               h("p", null, q.explanation),
               button(
                 "Keep this thought",
                 async () => {
                   await dispatch({
                     type: "SaveNote",
+                    fromReview: true,
                     title: "A-ha: " + deckById(q.deckId)?.name,
                     text: q.explanation,
                     topic: q.deckId,
@@ -307,6 +344,7 @@ export async function notebookPage(query = "") {
           ),
         )
       : null,
+    shelf,
     pages.length
       ? button(
           h("span", null, icon("download", 16), "Export my science notes"),

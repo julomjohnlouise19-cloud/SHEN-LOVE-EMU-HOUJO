@@ -1,3 +1,4 @@
+import "../styles/island.css";
 import { topicProgress } from "./topic-progress";
 import { studyGuideModal } from "./study-library";
 import { lessonIndex } from "../core/tutor";
@@ -5,6 +6,7 @@ import { studyTools, quickPreferences } from "./tools";
 import { reducedMotion } from "../store/experience";
 import { subjectArt } from "./subject-art";
 import { diarySticker } from "./diary-art";
+import { topicLabel } from "./topic-label";
 import { branches, decks, deckById, branchById } from "../data/catalog";
 import { currentUser, getState, dispatch, loadDeck, clock } from "../store";
 import { dayKey } from "../core/time";
@@ -168,7 +170,7 @@ function topicFinder(beforeOpen?: () => void) {
           "topic-result",
         );
       const notes = user.notes.filter((n) =>
-        contains([n.title, n.text, n.topic].join(" ")),
+        contains([n.title, n.text, topicLabel(n.topic)].join(" ")),
       );
       const guides = lessonIndex.filter((g) => contains(g.search));
       results.prepend(
@@ -436,7 +438,7 @@ export function islandPage() {
   );
   return island;
 }
-export function branchPage(id: string) {
+export function branchPage(id: string, previous: HTMLElement | null) {
   const b = branchById(id);
   if (!b)
     return h(
@@ -462,7 +464,11 @@ export function branchPage(id: string) {
     );
   const search = input("search", "Find a little discovery…");
   search.required = false;
+  search.id = "deck-search";
   search.setAttribute("aria-label", "Search decks");
+  // Rebuild results from current progress, keeping only this view's controls.
+  search.value =
+    previous?.querySelector<HTMLInputElement>("#deck-search")?.value ?? "";
   const list = h("div", { class: "deck-grid" });
   const summary = h("span", { class: "deck-count", role: "status" });
   const topics = decks.filter((d) => d.branch === id);
@@ -477,7 +483,10 @@ export function branchPage(id: string) {
       accepts: (d: (typeof topics)[number]) => !u.mastery[d.id]?.completed,
     },
   ];
-  let selected = filters[0];
+  const prior = previous?.querySelector(
+    '.deck-filters [aria-pressed="true"]',
+  )?.textContent;
+  let selected = filters.find((filter) => filter.name === prior) ?? filters[0];
   const choices = filters.map((filter) =>
     button(
       filter.name,
@@ -515,7 +524,7 @@ export function branchPage(id: string) {
                     "span",
                     { class: "recommended-tag" },
                     icon("sparkles", 12),
-                    "FOR YOUR GRADE",
+                    "For your grade",
                   )
                 : null,
             ),
@@ -531,7 +540,7 @@ export function branchPage(id: string) {
             h(
               "div",
               { class: "deck-meta" },
-              h("span", null, icon("box", 14), "36 cards"),
+              h("span", null, icon("box", 14), "8 cards per round"),
               h("span", null, icon("clock", 14), "5 min / run"),
             ),
             topicProgress(u, d.id, getState().runs),
@@ -597,7 +606,11 @@ export function branchPage(id: string) {
     list,
   );
 }
-export function openDeck(id: string, defaultLevel?: Difficulty) {
+export function openDeck(
+  id: string,
+  defaultLevel?: Difficulty,
+  returnFocus?: HTMLElement,
+) {
   const d = deckById(id);
   if (!d) return;
   const b = branchById(d.branch)!,
@@ -607,90 +620,95 @@ export function openDeck(id: string, defaultLevel?: Difficulty) {
   const pending = getState().runs.find(
     (run) => run.userId === currentUser()?.id && !run.completed,
   );
-  const { close } = modal(d.name, [
-    pending && pending.answers.length
-      ? h(
-          "div",
-          { class: "pending-round" },
-          button(
-            `Resume ${deckById(pending.deckId)?.name ?? "quiz"} · ${pending.answers.length} of ${pending.ids.length}`,
-            () => {
-              close();
-              go("/play/" + pending.id);
-            },
-            "button primary full",
-          ),
-          h(
-            "p",
-            { class: "muted" },
-            "Starting a new round replaces this unfinished round. Your earned points stay.",
-          ),
-        )
-      : null,
-    h(
-      "div",
-      { class: `deck-sheet-art ${b.color}`, "data-branch": b.id },
-      diagram(d.diagram),
-    ),
-    h("p", { class: "muted" }, d.description),
-    h("p", { class: "eyebrow" }, "Choose a difficulty"),
-    levels,
-    h(
-      "div",
-      { class: "deck-meta centered" },
-      h("span", null, icon("box", 15), "8 cards"),
-      h("span", null, icon("clock", 15), "About 5 minutes"),
-      h("span", null, icon("coin", 15), "Merits + XP"),
-    ),
-    button(
-      h("span", null, "Let’s make a discovery", icon("arrow", 17)),
-      act(async () => {
-        await startDeck(id, level);
-        close();
-      }),
-      "button primary full",
-    ),
-    button(
-      "Share a little challenge",
-      () => {
-        const seed = crypto.getRandomValues(new Uint32Array(1))[0],
-          url = `${location.origin}${location.pathname}#/challenge/${id}?level=${level}&seed=${seed}`;
-        const link = input("challenge", "", url);
-        link.readOnly = true;
-        link.addEventListener("focus", () => link.select());
-        close();
-        modal("A discovery is better shared.", [
-          h(
-            "p",
-            { class: "muted" },
-            `Your friend can play the same ${level} cards in the same order. Their progress and merit cap stay their own.`,
-          ),
-          field("Your seeded challenge link", link),
-          button(
-            "Copy my little challenge",
-            act(async () => {
-              if (navigator.clipboard) {
-                await navigator.clipboard.writeText(url);
-                toast("Challenge link copied.");
-              } else {
-                link.select();
-                toast("Select and copy the challenge link above.");
-              }
-            }),
-            "button primary full",
-          ),
-        ]);
-      },
-      "text-button full share-challenge",
-    ),
-    h("p", { class: "source-note" }, d.sourceNote),
-    sourceButton(d.id),
-    h(
-      "p",
-      { class: "fine-print" },
-      "Hints are welcome. Mix-ups help you learn. Your daily play merits are capped so steady effort beats grinding.",
-    ),
-  ]);
+  const { close } = modal(
+    d.name,
+    [
+      pending && pending.answers.length
+        ? h(
+            "div",
+            { class: "pending-round" },
+            button(
+              `Resume ${deckById(pending.deckId)?.name ?? "quiz"} · ${pending.answers.length} of ${pending.ids.length}`,
+              () => {
+                close();
+                go("/play/" + pending.id);
+              },
+              "button primary full",
+            ),
+            h(
+              "p",
+              { class: "muted" },
+              "Starting a new round replaces this unfinished round. Your earned points stay.",
+            ),
+          )
+        : null,
+      h(
+        "div",
+        { class: `deck-sheet-art ${b.color}`, "data-branch": b.id },
+        diagram(d.diagram),
+      ),
+      h("p", { class: "muted" }, d.description),
+      h("p", { class: "eyebrow" }, "Choose a difficulty"),
+      levels,
+      h(
+        "div",
+        { class: "deck-meta centered" },
+        h("span", null, icon("box", 15), "8 cards"),
+        h("span", null, icon("clock", 15), "About 5 minutes"),
+        h("span", null, icon("coin", 15), "Merits + XP"),
+      ),
+      button(
+        h("span", null, "Let’s make a discovery", icon("arrow", 17)),
+        act(async () => {
+          await startDeck(id, level);
+          close();
+        }),
+        "button primary full",
+      ),
+      button(
+        "Share a little challenge",
+        () => {
+          const seed = crypto.getRandomValues(new Uint32Array(1))[0],
+            url = `${location.origin}${location.pathname}#/challenge/${id}?level=${level}&seed=${seed}`;
+          const link = input("challenge", "", url);
+          link.readOnly = true;
+          link.addEventListener("focus", () => link.select());
+          close();
+          modal("A discovery is better shared.", [
+            h(
+              "p",
+              { class: "muted" },
+              `Your friend can play the same ${level} cards in the same order. Their progress and merit cap stay their own.`,
+            ),
+            field("Your seeded challenge link", link),
+            button(
+              "Copy my little challenge",
+              act(async () => {
+                if (navigator.clipboard) {
+                  await navigator.clipboard.writeText(url);
+                  toast("Challenge link copied.");
+                } else {
+                  link.select();
+                  toast("Select and copy the challenge link above.");
+                }
+              }),
+              "button primary full",
+            ),
+          ]);
+        },
+        "text-button full share-challenge",
+      ),
+      h("p", { class: "source-note" }, d.sourceNote),
+      sourceButton(d.id),
+      h(
+        "p",
+        { class: "fine-print" },
+        "Hints are welcome. Mix-ups help you learn. Your daily play merits are capped so steady effort beats grinding.",
+      ),
+    ],
+    false,
+    returnFocus,
+  );
   levels.append(
     ...(["easy", "medium", "hard"] as Difficulty[]).map((l, i) =>
       button(

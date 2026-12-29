@@ -154,7 +154,7 @@
 .my-lab-details small {
   color: var(--lab-muted);
   font:
-    500 14px/1.5 "DM Sans",
+    500 var(--guide-label)/1.45 "DM Sans",
     sans-serif;
 }
 .my-lab-details dt {
@@ -202,8 +202,11 @@
   text-wrap: balance;
 }
 .my-lab .vocabulary-icon {
-  width: 44px;
-  height: 44px;
+  width: 92px;
+  height: 52px;
+  overflow: hidden;
+  border: 1px solid var(--lab-line);
+  border-radius: 12px;
 }
 .my-lab .vocabulary-word {
   margin: 16px 0 8px;
@@ -226,7 +229,9 @@
   white-space: nowrap;
 }
 .my-lab .vocabulary-actions .button {
-  flex: 1 0 auto;
+  flex: 1 1 auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .my-lab .vocabulary-actions {
   gap: 8px;
@@ -236,6 +241,27 @@
 .my-lab .daily-vocabulary .button {
   font-size: 14px;
   min-height: 44px;
+}
+.my-lab .vocabulary-meaning p {
+  margin: 0;
+  font-size: var(--guide-reading);
+  line-height: 1.55;
+}
+.my-lab .vocabulary-meaning p + p {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--lab-line);
+}
+.my-lab .vocabulary-icon .subject-art {
+  display: grid;
+  place-items: center;
+  height: 100%;
+}
+.my-lab .vocabulary-icon .subject-art:not([data-subject="skills"]) .icon {
+  display: none;
+}
+.my-lab .vocabulary-icon .subject-art[data-subject="skills"] {
+  background-image: none;
 }
 .my-lab .vocabulary-meaning {
   margin: 16px 0 0;
@@ -271,7 +297,7 @@
   }
   .my-lab-details dt,
   .my-lab-details small {
-    font-size: 12px;
+    font-size: 0.875rem;
   }
   .my-lab-details dt {
     flex-direction: column;
@@ -305,8 +331,8 @@
     font-size: 20px;
   }
   .my-lab .vocabulary-icon {
-    width: 36px;
-    height: 36px;
+    width: 76px;
+    height: 44px;
     border-radius: 12px;
   }
   .my-lab .daily-vocabulary .button {
@@ -334,7 +360,7 @@
     flex-direction: row;
     align-items: center;
     gap: 8px;
-    font-size: 13px;
+    font-size: var(--guide-label);
   }
   .my-lab-details dd {
     text-align: right;
@@ -342,5 +368,17 @@
   }
   .my-lab-details .progress {
     margin-top: 8px;
+  }
+}
+.my-lab-next-step .discovery-actions:has(.review-due) {
+  gap: 8px;
+  max-width: 100%;
+}
+@media (max-width: 760px) {
+  .my-lab .discovery-actions .button {
+    flex: 1 1 100%;
+  }
+  .my-lab-welcome-top .my-lab-introduction {
+    display: none;
   }
 }

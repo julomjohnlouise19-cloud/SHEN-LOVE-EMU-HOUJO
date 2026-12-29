@@ -1,3 +1,4 @@
+import "../styles/class-wheel.css";
 import { currentUser, getState } from "../store";
 import {
   cachedClassWheel,

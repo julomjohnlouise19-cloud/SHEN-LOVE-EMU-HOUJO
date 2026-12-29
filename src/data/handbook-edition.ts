@@ -1,1 +1,1 @@
-export const HANDBOOK_EDITION = "825d650d2d4b";
+export const HANDBOOK_EDITION = "13b75b9c5c01";

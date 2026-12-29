@@ -24,6 +24,11 @@ export const defaultRules: Rules = {
   spinMax: 12,
   skillsLevel: 4,
 };
+export function dueReview(user: Pick<User, "review">, today: string) {
+  return user.review.filter(
+    (card) => card.due <= today && card.lastReviewed !== today,
+  );
+}
 export const levelOf = (user: User, rules: Rules) =>
   Math.floor(user.xp / rules.xpPerLevel) + 1;
 export function recommendDifficulty(mastery?: {

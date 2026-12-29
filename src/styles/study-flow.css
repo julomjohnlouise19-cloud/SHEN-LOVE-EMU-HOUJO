@@ -25,12 +25,43 @@
   align-items: start;
   margin-block: 8px 0;
   gap: 8px;
-  font-size: 0.875rem;
+  font-size: var(--guide-label);
+  text-wrap: pretty;
 }
 .welcome-storage .icon {
   margin-top: 4px;
 }
+/* Anchor the question at the top and keep Next outside the reading area.
+   The answer list and longer explanations can scroll independently. */
+.modal.sample-dialog:has(.sample-reader) {
+  width: 36rem;
+  height: min(90dvh, 40rem);
+}
+.sample-dialog[open]:has(.sample-reader),
+.sample-body:has(.sample-reader) {
+  display: flex;
+  flex-direction: column;
+}
+.sample-dialog .modal-chrome {
+  position: static;
+  flex: none;
+}
+.sample-body:has(.sample-reader) {
+  min-height: 0;
+  flex: 1;
+}
+.sample-body:has(.sample-reader) > .button {
+  flex: none;
+  margin-top: auto;
+}
+.sample-body > .sample-feedback:not(:empty) {
+  max-height: min(32dvh, 13rem);
+  overflow-y: auto;
+  flex: none;
+}
 .sample-reader {
+  min-height: min(16dvh, 5rem);
+  overflow-y: auto;
   display: grid;
   align-content: start;
 }
@@ -265,24 +296,8 @@
       max(16px, env(safe-area-inset-bottom));
     background: var(--lab-surface);
   }
-  .sample-dialog[open]:has(.sample-reader),
-  .sample-body:has(.sample-reader) {
-    display: flex;
-    flex-direction: column;
-  }
   .sample-dialog .modal-chrome {
     margin-bottom: 8px;
-    position: static;
-    flex: none;
-  }
-  .sample-body:has(.sample-reader) {
-    min-height: 0;
-    flex: 1;
-  }
-  .sample-reader {
-    overflow-y: auto;
-    min-height: 0;
-    flex: 1;
   }
   .sample-dialog .sample-body .sample-reader h3 {
     padding: 4px;
@@ -387,8 +402,8 @@
 }
 
 @media (max-width: 760px) and (max-height: 680px) {
-  .sample-feedback:not(:empty) + small {
-    display: none;
+  .sample-body > .sample-feedback:not(:empty) {
+    padding: 6px 12px;
   }
   .sample-dialog .modal-heading {
     margin-bottom: 0;
@@ -397,4 +412,14 @@
     font-size: 1.25rem;
     margin-bottom: 0;
   }
+}
+.review-notebook {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding-block: 12px;
+  min-height: 44px;
+  color: var(--lab-brand-deep);
+  font-weight: 600;
+  text-underline-offset: 4px;
 }

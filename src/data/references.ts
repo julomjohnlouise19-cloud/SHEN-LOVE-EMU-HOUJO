@@ -73,12 +73,12 @@ const statistics: ScienceReference = {
   focus: "Reading tables, representing data and interpreting evidence.",
 };
 const curriculum: ScienceReference = {
-  title: "K to 12 Science Curriculum Guide",
+  title: "K to 12 Science Curriculum Guide (legacy)",
   publisher: "Philippine Department of Education",
   url: "https://www.deped.gov.ph/wp-content/uploads/2019/01/Science-CG_with-tagged-sci-equipment_revised.pdf",
   format: "PDF",
   focus:
-    "Curriculum context for the Grade 7–10 science areas; no official competency codes are claimed.",
+    "Historical Grade 7–10 reference. Check current requirements with your teacher. If the DepEd PDF is unavailable, use the study guide here.",
 };
 export function referencesFor(deckId: string): ScienceReference[] {
   const branch = deckId.split(".")[0];

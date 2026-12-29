@@ -17,7 +17,7 @@ import {
   refreshWheelReminder,
 } from "../store/daily-reminders";
 import { dayKey } from "../core/time";
-import { levelOf } from "../core/rules";
+import { levelOf, dueReview } from "../core/rules";
 import { learningGrowth } from "../core/growth";
 import { h, button, modal, progress } from "./dom";
 import { icon, mascot } from "./svg";
@@ -77,9 +77,7 @@ export function shell(
     s = getState();
   const previous = document.querySelector<HTMLElement>("#lab-sidebar");
   const today = dayKey({ now: () => Date.now() }, s.rules.timezone),
-    due =
-      user?.review.filter((c) => c.due <= today && c.lastReviewed !== today)
-        .length ?? 0;
+    due = user ? dueReview(user, today).length : 0;
   const level = user ? levelOf(user, s.rules) : 1;
   const teacherMode =
     cloudEnabled &&

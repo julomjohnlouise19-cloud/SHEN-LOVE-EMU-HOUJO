@@ -1,3 +1,4 @@
+import "../styles/learning-calendar.css";
 import {
   learningMonth,
   learningWeek,

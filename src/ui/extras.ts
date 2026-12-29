@@ -1,6 +1,11 @@
 import { currentUser, getState, clock, dispatch } from "../store";
 import { dayKey, addDays } from "../core/time";
-import { questDefinitions, levelOf, rankScientists } from "../core/rules";
+import {
+  questDefinitions,
+  levelOf,
+  rankScientists,
+  dueReview,
+} from "../core/rules";
 import { hashSeed } from "../core/random";
 import { seededRng } from "../core/random";
 import { generators, evaluateGenerated } from "../core/generators";
@@ -10,7 +15,7 @@ import {
 } from "./experience-controls";
 import { activitySound } from "./activity-audio";
 import { deckById } from "../data/catalog";
-import { button, h, field, input, progress, toast } from "./dom";
+import { button, h, field, input, progress, toast, modal } from "./dom";
 import { icon, mascot } from "./svg";
 import { act, go, refresh } from "./actions";
 import { empty, levelCard, pageHeading } from "./shell";
@@ -24,7 +29,7 @@ import { reducedMotion } from "../store/experience";
 export async function reviewPage() {
   const u = currentUser()!,
     today = dayKey(clock, getState().rules.timezone),
-    due = u.review.filter((c) => c.due <= today && c.lastReviewed !== today);
+    due = dueReview(u, today);
   const groups = [...new Set(u.review.map((c) => c.deckId))];
   // Preserve the daily challenge seed even when the student reviews a card.
   const challenge = groups.length
@@ -94,6 +99,15 @@ export async function reviewPage() {
           : button("Discover a deck", () => go("/island"), "button primary"),
       ),
     ),
+    groups.length
+      ? h(
+          "a",
+          { class: "review-notebook", href: "#/notebook?review=1" },
+          icon("notebook", 18),
+          "Save ideas in My notebook",
+          icon("arrow", 16),
+        )
+      : null,
     !groups.length
       ? null
       : h(
@@ -106,7 +120,7 @@ export async function reviewPage() {
               "article",
               { class: "paper review-deck" },
               icon("box", 27),
-              h("h2", null, deckById(id)?.name ?? id),
+              h("h2", null, deckById(id)?.name ?? "Science review"),
               h(
                 "p",
                 { class: "muted" },
@@ -116,15 +130,44 @@ export async function reviewPage() {
                 ready.length
                   ? `Review ${Math.min(8, ready.length)} ${ready.length === 1 ? "question" : "questions"}`
                   : "Up to date",
-                act(() =>
-                  startDeck(
-                    id,
-                    "medium",
-                    "review",
-                    undefined,
-                    ready.map((c) => c.questionId),
-                  ),
-                ),
+                act(async () => {
+                  const start = () =>
+                    startDeck(
+                      id,
+                      "medium",
+                      "review",
+                      undefined,
+                      ready.map((c) => c.questionId),
+                    );
+                  const pending = getState().runs.find(
+                    (r) =>
+                      r.userId === u.id && !r.completed && r.answers.length > 0,
+                  );
+                  if (!pending) return start();
+                  const { close } = modal("Keep your place?", [
+                    h(
+                      "p",
+                      null,
+                      "Starting this review replaces your unfinished round. Earned points stay.",
+                    ),
+                    button(
+                      "Resume " + (deckById(pending.deckId)?.name ?? "quiz"),
+                      () => {
+                        close();
+                        go("/play/" + pending.id);
+                      },
+                      "button primary full",
+                    ),
+                    button(
+                      "Start review instead",
+                      async () => {
+                        await start();
+                        close();
+                      },
+                      "button outline full",
+                    ),
+                  ]);
+                }),
                 "button primary full",
                 { disabled: !ready.length },
               ),

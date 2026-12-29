@@ -16,6 +16,7 @@ test("Science Island opens a complete activities subcategory and clear return tr
       exact: true,
     }),
   ).toBeVisible();
+  await expect(page).toHaveURL(/activities\?topic=life$/);
   for (const name of [
     "Match Lab",
     "Word Hunt",

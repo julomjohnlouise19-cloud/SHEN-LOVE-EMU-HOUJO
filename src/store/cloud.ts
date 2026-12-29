@@ -398,14 +398,17 @@ async function refreshPending() {
   }
 }
 export async function recoverCloudRuns(runs: Run[]) {
-  if (!identity || !adapter) return;
+  const owner = identity;
+  if (!owner || !adapter) return;
   try {
     await adapter.transaction([OUTBOX_KEY], (tx) => {
+      if (identity !== owner) return;
       for (const run of runs)
-        if (run.userId === identity && run.completed) stageCloudRun(tx, run);
+        if (run.userId === owner && run.completed) stageCloudRun(tx, run);
     });
-    requestCloudSync();
+    if (identity === owner) requestCloudSync();
   } catch (e) {
+    if (identity !== owner) return;
     status(
       e instanceof Error ? e.message : "The cloud upload queue needs recovery.",
     );

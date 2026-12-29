@@ -1,5 +1,9 @@
 # The Cozy Science Lab · Release handoff
 
+## Field journal and steady practice
+
+The learning release includes the full-window Study Room, vocabulary examples, stable preview feedback, review-to-notebook actions, due-review recommendations and sign-in recovery. It requires no SQL or new account data. In-tab reading offsets are private to the current account and disappear on reload. Restore the previous website through Pages if necessary. Leave saved student data and the cloud queue in place.
+
 The starting website commit for the database release is `3571c1b795dbf5620b62800f820496bdc64c567d`. The previous owner diagnostic showed a two-account v4 pilot, seven screening requests and zero approved or saved texts. No paid processor is needed for the optional fixed-phrase pilot. Follow the [database guide](DATABASE.md) for the owner-only upgrade and recovery steps. Publishing the compatible frontend leaves hosted configuration unchanged.
 
 ## Historical context

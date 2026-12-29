@@ -779,3 +779,9 @@ Application commit 857acff0e42d0dbe3982219eb1cd1af852bc47e0 is published. [Run 4
 - [x] Improve measured reads and bound profile work without changing existing migrations or student visibility.
 - [x] Use the existing thread for a server-selected set of study phrases, without processing custom drafts or pictures. Keep rollout separate from migration.
 - [x] Verify clean installation, repeated upgrades, concurrent requests, rollbacks and the two-friend browser flow. Document one owner path and the schema.
+
+### Castella’s guest review · journal and practice
+- [x] Reproduce feedback motion at the original desktop and tablet sizes and anchor the answers. Add targeted coaching and guest study after the score.
+- [x] Give the reading view a persistent index, topic practice, section focus and an in-tab place for each reader. Pair every daily word with a plain example and the existing definition.
+- [x] Show due review with the active round, link notebook topics to the journal, and prevent simultaneous review saves from creating two copies.
+- [x] Hold a second tab’s write lock immediately after sign-in. Separate quiz upload recovery from navigation and tie the delayed work to its original account.

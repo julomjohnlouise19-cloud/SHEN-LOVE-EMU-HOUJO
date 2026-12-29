@@ -1,3 +1,4 @@
+import { topicLabel } from "./topic-label";
 import Quill, { Delta, type Parchment } from "quill";
 import "quill/dist/quill.core.css";
 import {
@@ -46,9 +47,10 @@ export function writePage(note?: ScienceNote, book?: string, recover?: string) {
     maxlength: 100,
     class: "writer-title",
   });
+  const originalTopic = data?.topic ?? "";
   const topic = h("input", {
     "aria-label": "Topic (optional)",
-    value: data?.topic ?? "",
+    value: topicLabel(originalTopic),
     placeholder: "Topic (optional)",
     maxlength: 100,
   });
@@ -215,7 +217,8 @@ export function writePage(note?: ScienceNote, book?: string, recover?: string) {
       id,
       createId: id ? undefined : createId,
       title: title.value.trim() || "Untitled page",
-      topic: topic.value,
+      topic:
+        topic.value === topicLabel(originalTopic) ? originalTopic : topic.value,
       notebookId: category.value,
       content: editor.getContents().ops as PageOp[],
       expectedRevision: revision,

@@ -124,3 +124,33 @@ test("saved learning titles and badges stay with the right account without chang
     page.getByRole("combobox", { name: "Animation style", exact: true }),
   ).toHaveValue("reduce");
 });
+
+test("a signed-in student can open Growth while a different tab holds the quiz sync lock", async ({
+  page,
+}) => {
+  await page.goto("./");
+  await page.evaluate(() => {
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      original.call(this, key, value);
+      if (key !== "csl:session") return;
+      Storage.prototype.setItem = original;
+      void navigator.locks.request("csl:tx", () => {
+        document.documentElement.dataset.held = "true";
+        return new Promise<void>((resolve) =>
+          window.addEventListener("release-sync", () => resolve(), {
+            once: true,
+          }),
+        );
+      });
+    };
+  });
+  await signIn(page);
+  await expect(page.locator("html")).toHaveAttribute("data-held", "true");
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
+  await visitRenderedRoute(page, "/growth");
+  await page.evaluate(() => window.dispatchEvent(new Event("release-sync")));
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
+  await expect(page).toHaveURL(/#\/growth$/);
+  await expect(page.locator(".growth-hero h2")).toBeVisible();
+});
