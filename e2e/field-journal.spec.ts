@@ -181,3 +181,38 @@ test("only due questions surface on My lab and a review thought survives repeat 
     ),
   ).toBe("life.cells");
 });
+
+test("landscape practice keeps both rows of choices visible beside the explanation and Next", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 568, height: 320 });
+  await page.goto("/");
+  await page.locator(".welcome-try").press("Enter");
+  await page.evaluate(() => document.fonts.ready);
+  const options = page.locator(".sample-options");
+  const top = await options.evaluate((el) => el.getBoundingClientRect().top);
+  await page
+    .getByRole("button", { name: "Nucleus", exact: true })
+    .press("Enter");
+  await expect(options).toBeInViewport({ ratio: 1 });
+  expect(await options.evaluate((el) => el.getBoundingClientRect().top)).toBe(
+    top,
+  );
+  for (const [width, height] of [
+    [568, 320],
+    [844, 390],
+    [640, 436],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await expect(options).toBeInViewport({ ratio: 1 });
+    await expect(page.locator(".sample-feedback")).toBeInViewport({ ratio: 1 });
+    await expect(
+      page.getByRole("button", { name: "Next question" }),
+    ).toBeInViewport({ ratio: 1 });
+    expect(
+      await page
+        .locator(".sample-reader")
+        .evaluate((el) => el.scrollHeight - el.clientHeight),
+    ).toBe(0);
+  }
+});
