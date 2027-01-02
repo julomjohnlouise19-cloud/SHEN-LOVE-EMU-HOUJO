@@ -193,10 +193,14 @@ export const sharedPhoto = (id: string, path?: string) => {
 };
 export async function loadSharedPhotos(
   cards: Pick<ScientistCard, "photo_path" | "user_id">[],
+  refreshDesigns = false,
 ) {
   const actor = cloudUserId();
   if (!actor || !communityReady()) return;
-  void loadProfileDesigns(cards.map((card) => card.user_id));
+  void loadProfileDesigns(
+    cards.map((card) => card.user_id),
+    refreshDesigns,
+  );
   if (photoOwner !== actor) {
     photos.clear();
     photoPaths.clear();

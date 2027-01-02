@@ -235,8 +235,7 @@
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  background: var(--note-tint) url("../illustrations/postcards.webp") var(--x)
-    var(--y) / 410% auto;
+  background: var(--note-tint);
 }
 .letter-snippet,
 .letter-meta {
@@ -567,11 +566,18 @@
   flex: none;
   aspect-ratio: 1;
 }
-.pen-pal img {
+.pen-pal > :is(img, svg) {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
+}
+/* Keep the same footprint when a shared border arrives asynchronously. */
+.message-desk .pen-pal.framed-avatar {
+  transform: scale(0.76);
+}
+.pen-pal .profile-frame-face {
+  box-shadow: 0 0 0 2px var(--note-paper);
 }
 :root .message-desk .thread-profile {
   max-width: 100%;
@@ -741,22 +747,14 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
-.friend-print {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  height: 104px;
-  background: var(--note-tint) url("/illustrations/living-guide.webp") center
-    42% / cover;
+.friend-print.profile-cover {
+  min-height: 80px;
+  aspect-ratio: 3.2;
   border-radius: 16px;
 }
-.friend-print .profile-banner-layer,
-.friend-print .profile-cover-image {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+:root[data-color-mode="dark"] .friend-print:not(.has-custom-banner) {
+  background-image:
+    linear-gradient(#112f2d80, #112f2d80), var(--profile-cover-gradient);
 }
 .friend-name {
   display: grid;
@@ -770,6 +768,12 @@
   width: 88px;
   height: 88px;
   box-shadow: 0 0 0 4px var(--note-paper);
+}
+:root .friend-name .framed-avatar {
+  transform: scale(0.82);
+  margin-bottom: 8px;
+  background: transparent;
+  box-shadow: none;
 }
 .friend-bio {
   text-align: center;
@@ -1085,15 +1089,37 @@
   cursor: pointer;
   overflow-wrap: anywhere;
 }
-.private-appearance label,
 .private-appearance > div {
-  margin-block: 16px;
-}
-.private-appearance > div {
+  margin-block: 12px;
   display: flex;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+}
+.private-appearance .chat-fields {
+  gap: 12px;
+  align-items: end;
+}
+.private-appearance .chat-fields label {
+  flex: 1 1 9rem;
+  font-weight: 650;
+  color: var(--note-text);
+  margin: 0;
+}
+:root .letter-dialog .chat-save > button {
+  flex: 1 1 auto;
+  min-height: 46px;
+}
+:root .friend-sheet .private-appearance {
+  border: 0;
+  padding-bottom: 0;
+}
+.friend-sheet .chat-save {
+  margin-bottom: 0;
+}
+.friend-sheet .private-appearance [role="status"]:not(:empty) {
+  padding-top: 10px;
+  text-align: center;
 }
 :root .letter-dialog .private-appearance :is(input, select) {
   box-sizing: border-box;
@@ -1106,6 +1132,11 @@
   padding: 8px;
   border: 1px solid var(--note-meta);
   border-radius: 16px;
+}
+.private-appearance input::placeholder {
+  font-size: inherit;
+  font-weight: 400;
+  color: var(--note-meta);
 }
 .private-appearance :focus-visible {
   outline: 3px solid var(--note-fern);
@@ -1178,6 +1209,12 @@
   border: 1px solid var(--note-edge);
   background: var(--note-page);
   gap: 6px;
+}
+:root .friend-sheet .theme-sample {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px;
+  font-size: 0.9375rem;
 }
 .theme-sample span {
   justify-self: start;

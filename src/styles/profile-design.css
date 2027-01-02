@@ -115,6 +115,9 @@
   min-height: 0;
   background: #fffefa;
   color: #2e443c;
+}
+.scientist-card.profile-composition,
+.friend-print.profile-cover {
   --profile-cover-gradient:
     radial-gradient(ellipse at 15% 20%, #fff0ba, transparent 65%),
     linear-gradient(120deg, #d4eee0, #d9e7f8 65%, #e6d7f3);

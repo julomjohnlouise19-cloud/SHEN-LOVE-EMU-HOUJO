@@ -137,11 +137,14 @@ export async function loadProfileDesign(id: string): Promise<ProfileDesign> {
 }
 let peerLoaded = 0;
 const peerPending = new Set<string>();
-export async function loadProfileDesigns(ids: string[]) {
+export async function loadProfileDesigns(ids: string[], refresh = false) {
   if (!profileStylesVersion() || !cloudUserId()) return;
   const captured = context();
   const targets = [...new Set(ids)].filter((id) => id !== cloudUserId());
   if (!targets.length) return;
+  // On an explicit profile open, recheck sharing before using any cached
+  // signed banner. A missing or failed reply leaves the default portrait.
+  if (refresh) for (const id of targets) designs.delete(id);
   const requestKey = targets.slice().sort().join(",");
   if (
     peerPending.has(requestKey) ||
@@ -165,8 +168,12 @@ export async function loadProfileDesigns(ids: string[]) {
         }
         const design = readProfileDesign(row.design, id);
         designs.set(id, design);
-        if (design.banner_path) void hydrateCover(id, design, captured);
-        else covers.delete(id);
+        // Lists need portrait frames, but only a mounted profile needs a
+        // signed banner. Its bannerUrl() call handles loading after notify().
+        if (covers.get(id)?.path !== design.banner_path) {
+          covers.delete(id);
+          coverAttempt.delete(id);
+        }
       }
       notify();
     }

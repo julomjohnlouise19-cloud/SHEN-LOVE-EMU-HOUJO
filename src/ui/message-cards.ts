@@ -1,8 +1,5 @@
-import {
-  scientistCard,
-  loadSharedPhotos,
-  sharedPhoto,
-} from "../store/community";
+import { scientistCard, loadSharedPhotos } from "../store/community";
+import type { ScientistCard } from "../core/community";
 import { withProfileBanner } from "./profile-banner";
 import {
   previewLine,
@@ -178,29 +175,12 @@ export function photoPicker(friend: string, send: (bytes: string) => void) {
   choose.focus();
 }
 
-export function paintPortrait(
-  host: HTMLElement,
-  id: string,
-  path?: string | null,
-) {
-  const url = path && sharedPhoto(id, path);
-  const old = host.querySelector("img");
-  if (old && old.src !== url) old.remove();
-  if (url && !host.firstChild)
-    host.append(
-      h("img", {
-        src: url,
-        alt: "",
-        onError: (event: Event) => (event.target as HTMLImageElement).remove(),
-      }),
-    );
-}
-
 export function friendProfile(
   id: string,
-  avatar: HTMLElement,
   allowed: () => boolean,
-  updatePhoto: (path: string | null) => void,
+  update: (
+    card: ScientistCard | null,
+  ) => { avatar: HTMLElement; settings?: HTMLElement } | undefined,
 ) {
   const body = h("div", { class: "friend-sheet-body" });
   const { dialog, close } = modal("Science friend", [body]);
@@ -211,22 +191,24 @@ export function friendProfile(
       const card = await scientistCard(id);
       if (!dialog.open || !allowed()) return;
       if (!card || card.user_id !== id || card.relationship !== "friends") {
-        updatePhoto(null);
+        update(null);
         body.replaceChildren(
           h("p", { role: "status" }, "This profile is no longer shared."),
         );
         return;
       }
-      updatePhoto(card.photo_path);
+      void loadSharedPhotos([card], true);
+      const details = update(card);
+      if (!details) return;
       const name = h("h3", null, card.display_name);
       const banner = withProfileBanner(
-        h("div", { class: "friend-print", "aria-hidden": true }),
+        h("div", { class: "friend-print profile-cover", "aria-hidden": true }),
         id,
       );
       const identity = h(
         "div",
         { class: "friend-name" },
-        avatar,
+        details.avatar,
         name,
         card.grade ? h("small", null, "Grade " + card.grade) : null,
       );
@@ -236,15 +218,19 @@ export function friendProfile(
         ...(card.bio
           ? [h("p", { class: "friend-bio" }, previewLine({ text: card.bio }))]
           : []),
-        h(
-          "small",
-          { class: "friend-sharing" },
-          icon("lock", 16),
-          "Only shared profile details appear here.",
+        details.settings ??
+          h(
+            "small",
+            { class: "friend-sharing" },
+            icon("lock", 16),
+            "Only shared profile details appear here.",
+          ),
+        button(
+          "Back to Messages",
+          close,
+          details.settings ? "button outline" : "letter-main",
         ),
-        button("Back to Messages", close, "letter-main"),
       );
-      void loadSharedPhotos([card]);
     } catch {
       if (dialog.open && allowed())
         body.replaceChildren(

@@ -12,9 +12,9 @@ import {
   postcardPicker,
   postcard,
   letterMenu,
-  paintPortrait,
   friendProfile,
 } from "./message-cards";
+import { paintCommunityAvatar } from "./community-avatar";
 import {
   type Message as Letter,
   type Change,
@@ -74,7 +74,6 @@ type Friend = {
   nickname?: string | null;
   theme?: string;
   paperId?: string | null;
-  avatar: number;
   revision?: number;
   photo_path?: string | null;
   unread: number;
@@ -119,12 +118,8 @@ const portrait = (f: Friend) => {
     "data-portrait": f.key,
     class: "pen-pal",
     "aria-hidden": true,
-    style: {
-      "--x": [0.7, 33.7, 66.25, 99][f.avatar % 4] + "%",
-      "--y": f.avatar < 4 ? "65.9%" : "94.4%",
-    },
   });
-  paintPortrait(node, f.key, f.photo_path);
+  paintCommunityAvatar(node, f.key, f.name, f.photo_path ?? null);
   return node;
 };
 const tool = (label: string, shape: string, fn: () => unknown) =>
@@ -284,7 +279,7 @@ export function messagesPage() {
       .querySelectorAll<HTMLElement>("[data-portrait]")
       .forEach((node) => {
         const f = friends.find((item) => item.key === node.dataset.portrait);
-        if (f) paintPortrait(node, f.key, f.photo_path);
+        if (f) paintCommunityAvatar(node, f.key, f.name, f.photo_path ?? null);
       });
   }
   async function loadPortraits() {
@@ -305,24 +300,36 @@ export function messagesPage() {
     }
     paintPhotos();
     await loadSharedPhotos(
-      selected
-        .filter((f) => f.photo_path)
-        .map((f) => ({ user_id: f.key, photo_path: f.photo_path! })),
+      // Shared frames are independent of the optional profile photo.
+      selected.map((f) => ({
+        user_id: f.key,
+        photo_path: f.photo_path ?? null,
+      })),
     );
   }
   function showProfile(f: Friend) {
     if (!valid() || profile?.dialog.open) return;
     const id = f.key;
+    const fromInbox =
+      (document.activeElement as HTMLElement)?.dataset.contact === id;
     const dialog = friendProfile(
       id,
-      portrait(f),
       () => valid() && friends.some((item) => item.key === id),
-      (path) => {
+      (card) => {
         const current = friends.find((item) => item.key === id);
-        if (current) {
-          current.photo_path = path;
-          paintPhotos();
+        if (!current) return;
+        current.photo_path = card?.photo_path ?? null;
+        paintPhotos();
+        if (!card) return;
+        if (current.name !== card.display_name) {
+          current.name = card.display_name;
+          if (active(id)) applyAppearance(current);
+          renderList();
         }
+        return {
+          avatar: portrait(current),
+          settings: modernReactions ? appearance(current, true) : undefined,
+        };
       },
     );
     profile = { id, dialog };
@@ -330,6 +337,14 @@ export function messagesPage() {
     dialog.addEventListener("close", () => {
       if (profile?.dialog !== dialog) return;
       profile = undefined;
+      // A name change can replace the original button while the dialog is open.
+      if (fromInbox && valid()) {
+        (
+          list.querySelector<HTMLElement>(
+            '[data-contact="' + CSS.escape(id) + '"]',
+          ) ?? search
+        ).focus({ preventScroll: true });
+      }
       if (
         history.state?.friendProfile === id &&
         valid() &&
@@ -353,6 +368,7 @@ export function messagesPage() {
   const life = new AbortController();
   const options = { signal: life.signal };
   window.addEventListener("csl:community-photo", paintPhotos, options);
+  window.addEventListener("csl:profile-design", paintPhotos, options);
   let timer = 0;
   let channel: ReturnType<NonNullable<typeof client>["channel"]> | undefined;
   let wakePending = false;
@@ -893,7 +909,8 @@ export function messagesPage() {
   const hold = h("span", { class: "letter-hold" });
   const composer = h("div", { class: "letter-compose" });
   function selectMode(friend?: Friend) {
-    localText = !!friend && hasTypedChat(friend) && !privatePaper && !legacyText;
+    localText =
+      !!friend && hasTypedChat(friend) && !privatePaper && !legacyText;
     screened = legacyText || localText;
     restricted = holdText && !screened;
   }
@@ -1629,7 +1646,6 @@ export function messagesPage() {
             key: row.user_id,
             name: row.display_name,
             photo_path: row.photo_path,
-            avatar: Number.parseInt(row.user_id.slice(-2), 16) % 8,
             unread: 0,
             muted: false,
           });
@@ -2021,7 +2037,7 @@ export function messagesPage() {
       message,
     );
   }
-  function appearance(f: Friend) {
+  function appearance(f: Friend, inProfile = false) {
     const nickname = h("input", {
       type: "text",
       value: f.nickname || "",
@@ -2047,6 +2063,7 @@ export function messagesPage() {
       {
         class: "theme-sample",
         "data-paper": theme.value,
+        role: "group",
         "aria-label": "Chat theme preview",
       },
       h("span", null, "Kumusta?"),
@@ -2059,12 +2076,14 @@ export function messagesPage() {
     const save = button(
       "Save for me",
       async () => {
+        const latest = friends.find((friend) => friend.key === f.key);
+        if (!valid() || !latest) return;
         const value = nickname.value.trim();
         const paper = theme.value;
         status.textContent = "Saving…";
         nickname.disabled = theme.disabled = reset.disabled = true;
         try {
-          if (nicknameGuard && value && value !== f.nickname) {
+          if (nicknameGuard && value && value !== latest.nickname) {
             status.textContent = "Checking nickname…";
             await api("screen", f.key, {
               kind: "nickname",
@@ -2079,14 +2098,16 @@ export function messagesPage() {
             });
             if (!receipt?.ok) throw Error("Missing confirmation");
           }
-          if (!active(f.key)) return;
+          if (!valid()) return;
           const current = friends.find((friend) => friend.key === f.key);
           if (!current) return;
           inboxRevision++;
           lastInbox = "";
           current.nickname = value;
           current.theme = paper;
-          applyAppearance(current);
+          // The inbox avatar also opens this panel, even while another
+          // conversation is selected. Never restyle the wrong thread.
+          if (active(current.key)) applyAppearance(current);
           renderList();
           nickname.value = value;
           status.textContent = "Saved for you in this chat.";
@@ -2112,18 +2133,35 @@ export function messagesPage() {
       "button outline",
     );
     const section = h(
-      "details",
-      { class: "private-appearance" },
-      h("summary", null, catalog ? "Customize chat" : "Nickname and theme"),
+      inProfile ? "section" : "details",
+      { class: "private-appearance", "aria-label": "Chat personalization" },
+      inProfile
+        ? h(
+            "small",
+            { class: "friend-sharing" },
+            icon("lock", 16),
+            "Only you see these chat settings.",
+          )
+        : [
+            h(
+              "summary",
+              null,
+              catalog ? "Customize chat" : "Nickname and theme",
+            ),
+            h(
+              "p",
+              null,
+              "Only you see these choices in this conversation. Your friend’s profile stays the same.",
+            ),
+          ],
       h(
-        "p",
-        null,
-        "Only you see these choices in this conversation. Your friend’s profile stays the same.",
+        "div",
+        { class: "chat-fields" },
+        h("label", null, "Private nickname", nickname),
+        h("label", null, "Chat theme", theme),
       ),
-      h("label", null, "Private nickname", nickname),
-      h("label", null, "Chat theme", theme),
       example,
-      h("div", null, save, reset),
+      h("div", { class: "chat-save" }, save, reset),
       status,
     );
     section.addEventListener("input", () => {
@@ -2362,7 +2400,7 @@ export function messagesPage() {
       }
       const chosen = friends.find((f) => f.key === selectedPeer());
       if (chosen) void openFriend(chosen, false);
-      else back();
+      else if (peer) back();
     },
     options,
   );

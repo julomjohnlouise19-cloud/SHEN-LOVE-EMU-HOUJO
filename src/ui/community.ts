@@ -328,6 +328,7 @@ async function openScientist(
       );
       return;
     }
+    void loadSharedPhotos([card], true);
     body.replaceChildren(
       withProfileBanner(
         h(
@@ -369,7 +370,6 @@ async function openScientist(
         changed();
       }),
     );
-    void loadSharedPhotos([card]);
   } catch (e) {
     if (body.isConnected)
       body.replaceChildren(
