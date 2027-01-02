@@ -1,4 +1,4 @@
-import { button, h, modal } from "./dom";
+import { button, closeViaHistory, h, modal } from "./dom";
 import { icon } from "./svg";
 import { currentUser } from "../store";
 import "./journal.css";
@@ -54,10 +54,18 @@ export function openJournal(
     },
     article,
   );
+  const home = location.hash;
+  const marker = crypto.randomUUID();
+  const topLevel = !document.querySelector("dialog[open]");
   const { dialog, close } = modal(
     title + " · study notes",
     [h("div", { class: "journal-layout" }, contents, sheet)],
     true,
+    undefined,
+    closeViaHistory(
+      () =>
+        topLevel && history.state?.journal === marker && location.hash === home,
+    ),
   );
   dialog.classList.add("study-guide-dialog");
   const back = dialog.querySelector<HTMLButtonElement>(".dialog-close")!;
@@ -66,9 +74,6 @@ export function openJournal(
   heading.prepend(back);
   const focus = article.querySelector(".study-focus-launch")!;
   heading.append(focus);
-  const home = location.hash;
-  const marker = crypto.randomUUID();
-  const topLevel = document.querySelectorAll("dialog[open]").length === 1;
   if (topLevel) history.pushState({ ...history.state, journal: marker }, "");
   function leave() {
     if (!dialog.open) return;
@@ -88,15 +93,7 @@ export function openJournal(
   window.addEventListener("popstate", leave);
   dialog.addEventListener(
     "close",
-    () => {
-      window.removeEventListener("popstate", leave);
-      if (
-        topLevel &&
-        history.state?.journal === marker &&
-        location.hash === home
-      )
-        history.back();
-    },
+    () => window.removeEventListener("popstate", leave),
     { once: true },
   );
   let selected = -1;

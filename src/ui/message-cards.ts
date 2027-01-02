@@ -8,7 +8,7 @@ import {
   type Message,
 } from "../core/messages";
 
-import { h, button, modal } from "./dom";
+import { h, button, closeViaHistory, modal } from "./dom";
 import { icon } from "./svg";
 import { openPostcard } from "./quick-practice";
 import { postcards, type Postcard } from "../core/messages";
@@ -183,7 +183,18 @@ export function friendProfile(
   ) => { avatar: HTMLElement; settings?: HTMLElement } | undefined,
 ) {
   const body = h("div", { class: "friend-sheet-body" });
-  const { dialog, close } = modal("Science friend", [body]);
+  const { dialog, close } = modal(
+    "Science friend",
+    [body],
+    false,
+    undefined,
+    closeViaHistory(
+      () =>
+        history.state?.friendProfile === id &&
+        location.hash === "#/messages" &&
+        allowed(),
+    ),
+  );
   dialog.classList.add("letter-dialog", "friend-sheet");
   async function load() {
     body.replaceChildren(h("p", { role: "status" }, "Opening profile…"));

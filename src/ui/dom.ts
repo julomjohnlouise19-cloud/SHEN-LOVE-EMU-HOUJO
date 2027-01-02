@@ -162,6 +162,19 @@ export function toast(
   el.addEventListener("focusout", () => queueMicrotask(scheduleDismiss));
   scheduleDismiss();
 }
+// Let popstate dismiss a history-backed dialog. Waiting until the native close
+// event to go back can cancel the user's next navigation or reload.
+export function closeViaHistory(ownsEntry: () => boolean) {
+  let returning = false;
+  return async () => {
+    if (!ownsEntry()) return true;
+    if (!returning) {
+      returning = true;
+      history.back();
+    }
+    return false;
+  };
+}
 export function modal(
   title: string,
   content: Child[],

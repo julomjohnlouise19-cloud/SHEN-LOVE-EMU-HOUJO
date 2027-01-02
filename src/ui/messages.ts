@@ -345,12 +345,13 @@ export function messagesPage() {
           ) ?? search
         ).focus({ preventScroll: true });
       }
-      if (
-        history.state?.friendProfile === id &&
-        valid() &&
-        location.hash === "#/messages"
-      )
-        history.back();
+      // Access can be revoked while the card is open. Clear that marker
+      // without navigating away from the user's current page.
+      if (history.state?.friendProfile === id && valid()) {
+        const state = { ...history.state };
+        delete state.friendProfile;
+        history.replaceState(state, "");
+      }
     });
   }
   let read = 0,
